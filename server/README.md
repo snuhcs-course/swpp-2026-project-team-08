@@ -13,6 +13,9 @@
 <!-- AI-generated with GPT-6, 2026-11-20, reviewed by Haechan Jung -->
 <!-- Changed: 커밋된 재료 assets로 이미지 빌드와 서버 적용 안내 -->
 
+<!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
+<!-- Changed: 실제 모델로 합성 음식 추천을 확인하는 명령 안내 -->
+
 # 서버
 
 목차: [설치와 실행](#설치와-실행) · [검증](#검증) · [의존성과 빌드](#의존성과-빌드) · [문서](#문서)
@@ -71,6 +74,9 @@ DB 스키마 변경에 사용하는 명령은 다음과 같다. 모두 `server/`
 | 전체 테스트 커버리지 | `uv run python scripts/coverage_report.py` ([범위·Layer 기준](tests/docs/test.md#커버리지-측정)) |
 | 린트 | `uv run ruff check .` |
 | 포맷 검사 | `uv run ruff format --check .` |
+
+실제 모델 연결은 `OPENROUTER_API_KEY`가 설정된 환경에서 `uv run python -m scripts.check_recommendation`으로
+확인한다. 합성 식사 기록으로 추천 한 장을 생성하고 [시도별 로그](docs/recommendation-policy.md#추천-요청-기록)에 남긴다.
 
 포맷을 자동 수정하려면 `uv run ruff format .`을 실행한다.
 

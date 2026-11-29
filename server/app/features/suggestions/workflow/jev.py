@@ -1,6 +1,9 @@
 # AI-generated with Claude Sonnet 5.5, 2026-11-18, reviewed by Jaemin Kim
 # Changed: OpenRouter Decisions API 로 Jev 에 yes/no 확률을 묻는 비동기 클라이언트 추가
 
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 가드레일 호출 실패의 HTTP 상태 보존
+
 """Jev(TypeSafe 결정 모델) 호출 클라이언트.
 
 Jev 는 채팅 모델이 아니라 `state` 와 질문을 받아 확률만 돌려주는 결정 모델이다.
@@ -21,6 +24,10 @@ DEFAULT_TIMEOUT_SECONDS = 15.0
 
 class JevError(Exception):
     """Jev 호출이 실패했거나 응답을 해석할 수 없을 때."""
+
+    def __init__(self, message: str, *, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def _without_self(inputs: Mapping[str, Any]) -> dict[str, Any]:
@@ -77,7 +84,9 @@ class JevClient:
         except httpx.HTTPError as error:
             raise JevError(f"Jev 호출 실패: {type(error).__name__}") from error
         if response.status_code != 200:
-            raise JevError(f"Jev 응답 오류: HTTP {response.status_code}")
+            raise JevError(
+                f"Jev 응답 오류: HTTP {response.status_code}", status_code=response.status_code
+            )
         try:
             return response.json()
         except ValueError as error:

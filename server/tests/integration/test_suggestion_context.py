@@ -11,8 +11,10 @@
 
 # AI-generated with GPT-6, 2026-11-09, reviewed by Haechan Jung
 # Changed: 영어 추천 카탈로그 fixture 적용
-# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
-# Changed: 온보딩 연령대·음식·추천 이력 전달 및 최근 조회 한도 전 UNCLEAR 제외 검증
+# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
+# Changed: 홈 화면 추천의 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력 입력 검증으로 재작성
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 온보딩 연령대 전달 및 최근 조회 한도 전 UNCLEAR 제외 검증
 
 """추천 생성이 LLM에 넘기는 맥락 검증. 실제 API·서비스·SQLite를 거치고 LLM만 가짜로 바꾼다."""
 

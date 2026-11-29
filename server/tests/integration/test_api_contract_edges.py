@@ -13,8 +13,10 @@
 
 # AI-generated with GPT-6, 2026-11-11, reviewed by Haechan Jung
 # Changed: 영어 추천 fixture와 공용 재료 적재 상태 테이블 계약
-# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
-# Changed: 홈 추천 생성·거절 계약과 빈 재료 이름이 섞인 추천의 재시도 검증
+# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
+# Changed: 홈 화면 추천 한 장 생성 API의 실패 원자성·응답 필드·프로필 계약과 이유 없는 거절
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 빈 재료 이름이 섞인 추천의 재시도 검증
 
 """Contract edge cases for authenticated meals, reviews, and suggestions."""
 

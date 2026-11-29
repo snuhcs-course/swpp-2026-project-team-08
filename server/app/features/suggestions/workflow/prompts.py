@@ -15,8 +15,10 @@
 # Changed: 영어 전환 전후 카탈로그 재료명 그대로 사용
 # AI-generated with Claude Sonnet 5.5, 2026-11-18, reviewed by Jaemin Kim
 # Changed: 시스템 프롬프트 구역 재구성, 이유·결과·조리법 코드를 설명으로 풀고 가드레일 피드백 추가
-# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
-# Changed: 연령대·편식 가설·거부 음식·추천 이력 반영 및 빈 재료 항목 수정 안내
+# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
+# Changed: 연령대·편식 가설·거부 음식·추천 이력을 바탕으로 음식을 추천하는 프롬프트로 개편
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 추천 재료의 빈 항목 수정 안내
 
 """워크플로가 LLM에 보내는 프롬프트 모음.
 

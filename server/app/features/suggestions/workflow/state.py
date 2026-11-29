@@ -15,6 +15,8 @@
 # Changed: 가드레일 입력(restrictions)·판정기(RiskJudge)·restriction_risk 문제 추가
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 홈 화면 음식 추천 입력(연령대·편식 가설·추천 이력)과 출력(음식·재료·제공 방법)으로 개편
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 잘 먹지 못한 음식의 결과 기준 명시
 
 """워크플로의 입출력 값과 그래프 상태. ORM 객체가 아니라 평범한 값만 담는다."""
 
@@ -43,7 +45,7 @@ class IngredientResult:
 
 @dataclass(frozen=True)
 class DifficultFood:
-    """최근 식후 리뷰에서 아이가 잘 먹지 못한(`EATEN` 이 아닌) 음식.
+    """최근 음식 단위 식후 결과가 `TASTED` 또는 `UNTOUCHED` 인 음식.
 
     `difficulty_reasons` 는 보호자가 추정한 이유(가설)이며 사실로 단정하지 않는다.
     `outcome` 은 `EatingOutcome` 값이고 `difficulty_reasons` 는 `DifficultyReason` 값이다.

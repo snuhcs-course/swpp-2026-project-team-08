@@ -1,9 +1,12 @@
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 아이가 잘 먹지 못한 음식과 보호자가 추정한 이유(편식 가설)를 읽는 로더 추가
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 최근 조회 한도 전에 TASTED·UNTOUCHED 음식만 선택
 
 """DB 에서 아이 한 명이 최근 잘 먹지 못한 음식을 읽어 `DifficultFood` 로 만든다.
 
-식후 리뷰의 결과가 있고 `EATEN` 이 아닌 음식을 최근 것부터 읽으며, 같은 이름은 한 번만 남긴다.
+음식 단위 식후 결과가 `TASTED` 또는 `UNTOUCHED` 인 기록만 최근 조회 한도 전에 SQL에서 고른다.
+해당 음식을 최근 것부터 읽으며, 같은 이름은 한 번만 남긴다.
 보호자가 기록한 어려움 이유는 아이의 편식 성향에 대한 가설로 프롬프트에 전달된다.
 """
 
@@ -29,8 +32,7 @@ async def load_difficult_foods(session: AsyncSession, user_id: int) -> tuple[Dif
             .join(Meal, MealFood.meal_id == Meal.id)
             .where(
                 Meal.user_id == user_id,
-                MealFood.outcome.is_not(None),
-                MealFood.outcome != EatingOutcome.EATEN,
+                MealFood.outcome.in_((EatingOutcome.TASTED, EatingOutcome.UNTOUCHED)),
             )
             .order_by(Meal.meal_date.desc(), Meal.saved_at.desc(), MealFood.id.desc())
             .limit(DIFFICULT_SCAN_LIMIT)

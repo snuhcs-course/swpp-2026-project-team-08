@@ -12,7 +12,7 @@
 # AI-generated with GPT-6, 2026-11-09, reviewed by Haechan Jung
 # Changed: 영어 추천 카탈로그 fixture 적용
 # AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
-# Changed: 온보딩 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력의 프롬프트 전달 검증
+# Changed: 온보딩 연령대·음식·추천 이력 전달 및 최근 조회 한도 전 UNCLEAR 제외 검증
 
 """추천 생성이 LLM에 넘기는 맥락 검증. 실제 API·서비스·SQLite를 거치고 LLM만 가짜로 바꾼다."""
 
@@ -197,17 +197,22 @@ async def test_same_named_foods_are_listed_once_with_the_latest_record(
 
 
 @pytest.mark.asyncio
-async def test_only_the_most_recent_records_are_listed(
+async def test_최근_기록_한도_전에_불명확한_음식을_제외한다(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(familiar, "EATEN_FOOD_LIMIT", 2)
     monkeypatch.setattr(difficulties, "DIFFICULT_FOOD_LIMIT", 2)
+    monkeypatch.setattr(difficulties, "DIFFICULT_SCAN_LIMIT", 2)
     model = install_model(monkeypatch, [batch()])
     headers = await owner(api_client)
     for outcome, prefix in (("EATEN", "잘 먹은"), ("UNTOUCHED", "못 먹은")):
         await reviewed_meal(api_client, headers, "2026-10-14", outcome, food(f"{prefix} 옛 음식"))
         await reviewed_meal(api_client, headers, "2026-10-16", outcome, food(f"{prefix} 중간 음식"))
-        await reviewed_meal(api_client, headers, "2026-10-18", outcome, food(f"{prefix} 최근 음식"))
+        recent_outcome = "TASTED" if outcome == "UNTOUCHED" else outcome
+        await reviewed_meal(
+            api_client, headers, "2026-10-18", recent_outcome, food(f"{prefix} 최근 음식")
+        )
+    await reviewed_meal(api_client, headers, "2026-10-20", "UNCLEAR", food("불명확한 음식"))
 
     await request_suggestion(api_client, headers)
 
@@ -216,6 +221,9 @@ async def test_only_the_most_recent_records_are_listed(
         listed = section(prompt, heading)
         assert f"{prefix} 옛 음식" not in listed
         assert listed.index(f"{prefix} 최근 음식") < listed.index(f"{prefix} 중간 음식")
+    difficult = section(prompt, DIFFICULT_HEADING)
+    assert "불명확한 음식" not in difficult
+    assert difficult.count("- name:") == 2
 
 
 @pytest.mark.asyncio

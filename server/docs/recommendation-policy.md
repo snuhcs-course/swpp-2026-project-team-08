@@ -20,6 +20,8 @@
 <!-- AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim -->
 <!-- Changed: 식후 음식별 변형 추천을 홈 화면의 프로필 기반 음식 추천 한 장으로 개편, -->
 <!-- 거부 음식 입력과 감각 프로필 ToDo 정리, 이유 없는 거절 허용 -->
+<!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
+<!-- Changed: 잘 먹지 못한 음식의 결과 기준과 조회 순서 명시 -->
 
 # 추천 정책
 
@@ -43,8 +45,9 @@
 사용자 프롬프트는 다음을 전달한다.
 
 - 아이의 연령대(프로필의 `age_group`).
-- 편식 성향 가설: 최근 식후 리뷰에서 `EATEN`이 아닌 음식의 결과(`outcome`)와 어려워한 이유
-  (`difficulty_reasons`), 따로 리뷰한 재료의 결과와 이유. 같은 이름의 음식은 최근 것 하나만 쓴다.
+- 편식 성향 가설: 음식 단위 식후 결과(`outcome`)가 `TASTED` 또는 `UNTOUCHED`인 음식과 어려워한 이유
+  (`difficulty_reasons`), 따로 리뷰한 재료의 결과와 이유. 최근 조회 한도 전에 SQL에서 음식 결과로
+  필터링하며, 같은 이름의 음식은 최근 것 하나만 쓴다.
 - 아이가 잘 먹는다고 기록된 음식([`familiar.py`](../app/features/suggestions/familiar.py)):
   과거 식사에서 `EATEN`으로 리뷰된 음식(최근 것부터, 같은 이름은 한 번만). 추천을 익숙한 것과 잇는
   근거로만 쓰며, 이 음식의 재료라도 쓸 수 있는 재료 목록에 없으면 추천에 쓰지 않는다.

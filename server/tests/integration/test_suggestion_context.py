@@ -11,8 +11,8 @@
 
 # AI-generated with GPT-6, 2026-11-09, reviewed by Haechan Jung
 # Changed: 영어 추천 카탈로그 fixture 적용
-# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
-# Changed: 홈 화면 추천의 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력 입력 검증으로 재작성
+# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
+# Changed: 온보딩 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력의 프롬프트 전달 검증
 
 """추천 생성이 LLM에 넘기는 맥락 검증. 실제 API·서비스·SQLite를 거치고 LLM만 가짜로 바꾼다."""
 
@@ -276,21 +276,25 @@ async def test_other_users_records_never_reach_the_prompt(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("age_group", "expected_age"), [("AGE_4_5", "만 4~5세"), ("AGE_9_12", "만 9~10세")]
+)
 async def test_age_and_restrictions_alone_are_enough_to_recommend(
-    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, age_group: str, expected_age: str
 ) -> None:
     model = install_model(monkeypatch, [batch()])
     headers = await auth_headers(api_client, "owner@example.com")
-    assert (
-        await api_client.put("/api/v1/onboarding", headers=headers, json=request_body())
-    ).status_code == 200
+    payload = request_body()
+    payload["profile"]["age_group"] = age_group
+    response = await api_client.put("/api/v1/onboarding", headers=headers, json=payload)
+    assert response.status_code == 200, response.text
     await seed_ingredient("Rice")
 
     created = await request_suggestion(api_client, headers)
 
     assert created["what_to_try"] == "Rice porridge"
     prompt = user_prompt(model)
-    assert "- 연령대: 만 4~5세" in prompt
+    assert f"- 연령대: {expected_age}" in prompt.splitlines()
     for heading in ("잘 먹지 못한 음식", "과거 식사에서", "아이가 거부한 음식", "지금까지"):
         assert heading not in prompt
 

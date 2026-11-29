@@ -1,5 +1,5 @@
-# AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
-# Changed: 자녀 연령대(AgeGroup) 코드를 프롬프트에 풀어 쓰기 위한 설명 사전 추가
+# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
+# Changed: 자녀 연령대 코드를 온보딩에서 표시하는 나이 범위로 풀어 쓰는 설명 사전 추가
 
 """자녀 연령대(`AgeGroup`) 코드의 프롬프트용 설명.
 
@@ -14,7 +14,8 @@ AGE_GROUP_DESCRIPTIONS: dict[AgeGroup, str] = {
     AgeGroup.AGE_2_3: "만 2~3세",
     AgeGroup.AGE_4_5: "만 4~5세",
     AgeGroup.AGE_6_8: "만 6~8세",
-    AgeGroup.AGE_9_12: "만 9~12세",
+    # 온보딩의 9~10세 선택지는 기존 프로필 코드 AGE_9_12로 저장된다.
+    AgeGroup.AGE_9_12: "만 9~10세",
     AgeGroup.AGE_13_PLUS: "만 13세 이상",
 }
 

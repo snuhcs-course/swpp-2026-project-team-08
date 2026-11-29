@@ -13,8 +13,8 @@
 
 # AI-generated with GPT-6, 2026-11-11, reviewed by Haechan Jung
 # Changed: 영어 추천 fixture와 공용 재료 적재 상태 테이블 계약
-# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
-# Changed: 홈 화면 추천 한 장 생성 API의 실패 원자성·응답 필드·프로필 계약과 이유 없는 거절
+# AI-generated with Claude Opus 5.5, GPT-6, 2026-11-29, reviewed by Jaemin Kim, Haechan Jung
+# Changed: 홈 추천 생성·거절 계약과 빈 재료 이름이 섞인 추천의 재시도 검증
 
 """Contract edge cases for authenticated meals, reviews, and suggestions."""
 
@@ -179,6 +179,25 @@ async def test_home_generation_failure_is_atomic_and_the_response_has_only_home_
     assert created["what_to_try"] == "Rice porridge"
     assert created["status"] == "PENDING" and created["dismiss_reasons"] == []
     assert created["ingredients"] == ["Rice"] and created["preparation_method"]
+    assert await stored_suggestion_names() == ["Rice porridge"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blank_name", ["", " \t"], ids=["empty", "whitespace"])
+async def test_generation_retries_a_draft_with_a_blank_ingredient_name(
+    api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, blank_name: str
+) -> None:
+    owner = await login(api_client, "owner@example.com")
+    await save_profile(api_client, owner)
+    await seed_ingredient("Rice")
+    invalid = batch("Invalid dish")
+    invalid.suggestions[0].ingredients = ["Rice", blank_name]
+    model = install_model(monkeypatch, [invalid, batch("Rice porridge")])
+
+    created = await request_suggestion(api_client, owner)
+
+    assert len(model.compose_inputs) == 2
+    assert created["ingredients"] == ["Rice"]
     assert await stored_suggestion_names() == ["Rice porridge"]
 
 

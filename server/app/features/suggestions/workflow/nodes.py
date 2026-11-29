@@ -8,6 +8,8 @@
 # Changed: guardrail 노드 추가, compose 가 초안과 피드백을 대화 이력에 남기도록 변경
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 연령대·편식 가설·추천 이력을 첫 대화에 담고 추천 개수·이력으로 검증
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 생성 프롬프트에 점수표를 전달하고 검증·가드레일 실패를 시도별 기록
 
 """그래프의 노드.
 
@@ -42,6 +44,7 @@ def prepare(state: InputState) -> Update:
                     age_group=state["age_group"],
                     difficult_foods=state["difficult_foods"],
                     familiar=state["familiar"],
+                    scores=state["scores"],
                     history=state["history"],
                     catalog=state["catalog"],
                 )
@@ -60,6 +63,8 @@ async def compose(state: GraphState, runtime: Runtime[SuggestionContext]) -> Upd
     직전 검증·가드레일 문제가 있으면 피드백으로 함께 알린다. 모델의 초안과 피드백은 대화 이력에
     남겨서, 다시 쓸 때 자기가 쓴 초안과 지금까지 지적된 문제를 모두 볼 수 있게 한다.
     """
+    if runtime.context.record is not None:
+        runtime.context.record.begin_attempt(state["attempts"] + 1)
     structured = runtime.context.llm.with_structured_output(SuggestionsDraft)
     feedback = (
         [HumanMessage(prompts.build_retry_message(state["problems"]))] if state["problems"] else []
@@ -72,16 +77,17 @@ async def compose(state: GraphState, runtime: Runtime[SuggestionContext]) -> Upd
     }
 
 
-def validate(state: GraphState) -> Update:
+def validate(state: GraphState, runtime: Runtime[SuggestionContext]) -> Update:
     """결과를 요청 개수·추천 이력·쓸 수 있는 재료에 비춰 검증하는 노드 (순수 함수 호출)."""
-    return {
-        "problems": find_problems(
-            state["results"],
-            count=state["count"],
-            history=state["history"],
-            catalog=state["catalog"],
-        )
-    }
+    record = runtime.context.record
+    if record is not None:
+        record.stage = "validation"
+    problems = find_problems(
+        state["results"], count=state["count"], history=state["history"], catalog=state["catalog"]
+    )
+    if record is not None and problems:
+        record.rejected(problems)
+    return {"problems": problems}
 
 
 async def guardrail(state: GraphState, runtime: Runtime[SuggestionContext]) -> Update:
@@ -92,9 +98,15 @@ async def guardrail(state: GraphState, runtime: Runtime[SuggestionContext]) -> U
     """
     if not state["restrictions"]:
         return {"problems": []}
+    record = runtime.context.record
+    if record is not None:
+        record.stage = "guardrail"
     request = build_request(state["restrictions"], state["results"])
     probabilities = await runtime.context.judge.ask(request.state, request.questions)
-    return {"problems": find_risks(request, probabilities, runtime.context.risk_threshold)}
+    problems = find_risks(request, probabilities, runtime.context.risk_threshold)
+    if record is not None and problems:
+        record.rejected(problems)
+    return {"problems": problems}
 
 
 def route_after_validate(state: GraphState) -> str:

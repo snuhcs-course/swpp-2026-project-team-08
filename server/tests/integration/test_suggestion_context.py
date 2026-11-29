@@ -14,15 +14,21 @@
 # AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 # Changed: 홈 화면 추천의 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력 입력 검증으로 재작성
 # AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
-# Changed: 온보딩 연령대 전달 및 최근 조회 한도 전 UNCLEAR 제외 검증
+# Changed: 연령대·결과 필터와 특징 점수·로컬 전용 시도 기록의 API 연동 검증
 
 """추천 생성이 LLM에 넘기는 맥락 검증. 실제 API·서비스·SQLite를 거치고 LLM만 가짜로 바꾼다."""
+
+import json
 
 import pytest
 from httpx import AsyncClient
 from langchain_core.messages import HumanMessage
+from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.features.suggestions import difficulties, familiar
+from app.features.suggestions.service import FoodRecommendationService
+from app.models import UserProfile
 from tests.fixtures.onboarding import request_body
 from tests.helpers.auth import auth_headers
 from tests.helpers.suggestions import (
@@ -336,3 +342,281 @@ async def test_refused_foods_are_included_in_suggestion_context(
         "- Apple, cooking_method: 찌기, difficulty_reasons: 식감이 딱딱하고 단단해서"
     ) in prompt
     assert "TEXTURE.HARDNESS.HARD" not in prompt
+
+
+async def test_scored_attempts_are_logged_individually_across_requests(
+    api_client, monkeypatch, recommendation_log
+):
+    headers = await auth_headers(api_client, "scored@example.com")
+    profile = request_body()
+    profile["profile"]["refused_foods"] = [
+        {"id": "one", "name": "Lemon candy", "cooking_method": None, "reasons": ["SMELL.FRUIT"]},
+        {"id": "two", "name": "Lemon candy", "cooking_method": None, "reasons": ["SMELL.FRUIT"]},
+    ]
+    response = await api_client.put("/api/v1/onboarding", headers=headers, json=profile)
+    assert response.status_code == 200, response.text
+    await seed_ingredient("Rice")
+    lemon = food("Lemon", cooking_method="RAW")
+    meal = await save_meal(api_client, headers, "2026-10-01", lemon, lemon)
+    await review_meal(
+        api_client,
+        headers,
+        meal,
+        {"outcome": "TASTED"},
+        {"outcome": "UNTOUCHED", "difficulty_reasons": ["NOT_SURE"]},
+    )
+    carrot = food("Carrot", cooking_method="BOILED")
+    carrot["serving_note"] = "푹 삶아 으깼더니 아이가 뱉었다"
+    meal = await save_meal(api_client, headers, "2026-10-02", carrot, food("Lemon drink"))
+    await review_meal(
+        api_client,
+        headers,
+        meal,
+        {"outcome": "TASTED"},
+        {
+            "outcome": "EATEN",
+            "difficulty_reasons": ['CUSTOM:["TASTE",null,"유난히 셨고 다 먹었다"]'],
+        },
+    )
+    model = install_model(
+        monkeypatch, [batch("Rice porridge"), batch("Rice porridge"), batch("Rice bites")]
+    )
+    model.classification_rows = {
+        "FoodTraitsBatch": {0: {"traits": [{"feature": "TASTE.SOUR", "weight": 1}]}},
+        "ServingFormBatch": {0: {"methods": ["MASHED"], "features": [], "handling": []}},
+        "ReportedTraitsBatch": {
+            0: {
+                "traits": [
+                    {
+                        "feature": "TASTE.SOUR",
+                        "basis": "observed",
+                        "direction": "acceptance",
+                        "quote": "유난히 셨고 다 먹었다",
+                    },
+                ]
+            }
+        },
+    }
+    first = await request_suggestion(api_client, headers)
+    second = await request_suggestion(api_client, headers)
+    rows = [json.loads(line) for line in recommendation_log.read_text().splitlines()]
+    assert [row["selected_food"] for row in rows] == [
+        first["what_to_try"],
+        None,
+        second["what_to_try"],
+    ]
+    assert [row["status"] for row in rows] == ["success", "failure", "success"]
+    assert [row["attempt"] for row in rows] == [1, 1, 2]
+    assert rows[0]["request_id"] != rows[1]["request_id"] == rows[2]["request_id"]
+    assert rows[0]["failure_reason"] is rows[2]["failure_reason"] is None
+    assert rows[1]["failure_reason"] == {
+        "stage": "validation",
+        "problems": [{"kind": "repeated_food", "position": 0}],
+    }
+    assert len(model.compose_inputs) == 3
+    for row in rows:
+        assert row["child_id"] == int(first["user_id"])
+        assert row["evidence"]["TASTE.SOUR"] == {"refusal": 1, "acceptance": 2}
+        assert row["evidence"]["SMELL.FRUIT"] == {"refusal": 8, "acceptance": 0}
+        assert row["evidence"]["TEXTURE.HARDNESS.HARD"] == {"refusal": 0, "acceptance": 0}
+        assert row["top_5"] == [
+            {"difficulty": "SMELL.FRUIT", "score": 50},
+            {"difficulty": "TASTE.SOUR", "score": 9},
+        ]
+    assert "9점 (거부 근거량 1, 수용 근거량 2)" in user_prompt(model)
+    cold_inputs = model.classification_inputs["FoodTraitsBatch"]
+    assert len(cold_inputs) == 2  # 카드 재작성 동안에는 다시 분류하지 않는다.
+    for inputs in cold_inputs:
+        assert [entry["name"] for entry in inputs] == ["Lemon", "Carrot"]
+        assert inputs[1]["serving"]["methods"] == ["MASHED"]
+        encoded = json.dumps(inputs, ensure_ascii=False)
+        assert all(word not in encoded for word in ("뱉었다", "셨고", "outcome", "difficulty"))
+
+
+async def test_failure_records_computed_scores_without_selection(
+    api_client, monkeypatch, recommendation_log
+):
+    headers = await owner(api_client)
+    meal = await save_meal(api_client, headers, "2026-10-01", food("Lemon"))
+    reasons = [
+        "TASTE.SOUR",
+        "SMELL.FRUIT",
+        "COLOR.YELLOW",
+        "TEXTURE.MOISTURE.JUICY",
+        "TEXTURE.HARDNESS.FIRM",
+        "TASTE.BITTER",
+    ]
+    await review_meal(
+        api_client, headers, meal, {"outcome": "UNTOUCHED", "difficulty_reasons": reasons}
+    )
+    install_model(monkeypatch, [batch("one", "two") for _ in range(3)])
+    response = await api_client.post("/api/v1/suggestions", headers=headers)
+    assert response.status_code == 502
+    rows = [json.loads(line) for line in recommendation_log.read_text().splitlines()]
+    assert [row["attempt"] for row in rows] == [1, 2, 3]
+    for row in rows:
+        assert row["selected_food"] is None
+        assert row["status"] == "failure"
+        assert row["failure_reason"]["stage"] == "validation"
+        assert row["failure_reason"]["problems"][0] == {"kind": "wrong_count", "count": 2}
+        assert len(row["top_5"]) == 5
+        assert all(row["evidence"][reason]["refusal"] == 4 for reason in reasons)
+
+
+async def test_score_window_uses_twenty_reviewed_meals_and_independent_ingredient_outcomes(
+    api_client, monkeypatch, recommendation_log
+):
+    headers = await owner(api_client)
+    await reviewed_meal(api_client, headers, "2026-10-01", "TASTED", food("Outside window"))
+    meal = await save_meal(
+        api_client, headers, "2026-10-02", food("Soup", "Lemon", "Salt"), food("Other dish")
+    )
+    await review_meal(
+        api_client,
+        headers,
+        meal,
+        {
+            "outcome": "UNCLEAR",
+            "difficulty_reasons": ["TASTE.SALTY"],
+            "ingredient_outcomes": [
+                {
+                    "ingredient_id": meal["foods"][0]["ingredients"][0]["id"],
+                    "outcome": "UNTOUCHED",
+                    "difficulty_reasons": ["TASTE.SOUR"],
+                }
+            ],
+        },
+        {"outcome": "UNCLEAR"},
+    )
+    for day in range(3, 22):
+        await reviewed_meal(api_client, headers, f"2026-10-{day:02d}", "UNCLEAR", food("Unclear"))
+    await save_meal(api_client, headers, "2026-10-22", food("Unreviewed"))
+    model = install_model(monkeypatch, [batch()])
+    await request_suggestion(api_client, headers)
+    row = json.loads(recommendation_log.read_text())
+    assert row["top_5"] == [{"difficulty": "TASTE.SOUR", "score": 33}]
+    assert row["evidence"]["TASTE.SALTY"] == {"refusal": 0, "acceptance": 0}
+    assert (
+        not model.classification_inputs
+    )  # 기간 밖 음식·불명확한 음식·미리뷰 재료는 추정하지 않는다.
+
+
+@pytest.mark.parametrize(
+    "invalid_traits",
+    [
+        [{"feature": "TASTE.SOUR", "weight": 1}] * 4,
+        [{"feature": "NOT_SURE", "weight": 1}],
+        [{"feature": "TASTE.SOUR", "weight": 2}],
+    ],
+)
+async def test_invalid_inference_does_not_generate_or_log_invented_scores(
+    api_client, monkeypatch, recommendation_log, invalid_traits
+):
+    headers = await owner(api_client)
+    await reviewed_meal(api_client, headers, "2026-10-01", "TASTED", food("Lemon"))
+    model = install_model(monkeypatch, [batch()])
+    model.classification_rows = {"FoodTraitsBatch": {0: {"traits": invalid_traits}}}
+    response = await api_client.post("/api/v1/suggestions", headers=headers)
+    assert response.status_code == 502
+    assert not model.compose_inputs
+    row = json.loads(recommendation_log.read_text())
+    assert row["evidence"] is row["selected_food"] is row["top_5"] is None
+    assert row["status"] == "failure" and row["attempt"] == 1
+    assert row["failure_reason"]["stage"] == "feature_analysis"
+    assert row["failure_reason"]["causes"]
+
+
+async def test_eaten_form_without_reasons_is_only_used_as_familiar_food(
+    api_client, monkeypatch, recommendation_log
+):
+    headers = await owner(api_client)
+    carrot = food("Carrot", cooking_method="MASHED")
+    carrot["serving_note"] = "푹 삶아 으깸"
+    meal = await save_meal(api_client, headers, "2026-10-01", carrot)
+    await review_meal(
+        api_client, headers, meal, {"outcome": "EATEN", "difficulty_reasons": ["NOT_SURE"]}
+    )
+    model = install_model(monkeypatch, [batch()])
+    await request_suggestion(api_client, headers)
+    assert not model.classification_inputs
+    assert "Carrot" in section(user_prompt(model), EATEN_HEADING)
+    assert json.loads(recommendation_log.read_text())["top_5"] == []
+
+
+async def test_written_difficulty_is_grounded_even_if_no_feature_matches(
+    api_client, monkeypatch, recommendation_log
+):
+    headers = await owner(api_client)
+    meal = await save_meal(api_client, headers, "2026-10-01", food("Lemon"), food("Carrot"))
+    await review_meal(
+        api_client,
+        headers,
+        meal,
+        {
+            "outcome": "EATEN",
+            "difficulty_reasons": ['CUSTOM:["TASTE",null,"신맛을 좋아해서 잘 먹었다"]'],
+        },
+        {
+            "outcome": "UNTOUCHED",
+            "difficulty_reasons": ['CUSTOM:["OTHER",null,"잠들어서 먹지 않았다"]'],
+        },
+    )
+    model = install_model(monkeypatch, [batch()])
+    trait = {
+        "feature": "TASTE.SOUR",
+        "basis": "explicit",
+        "direction": "acceptance",
+        "quote": "신맛을 좋아해서 잘 먹었다",
+    }
+    model.classification_rows = {"ReportedTraitsBatch": {0: {"traits": [trait]}}}
+    await request_suggestion(api_client, headers)
+    assert "FoodTraitsBatch" not in model.classification_inputs
+    row = json.loads(recommendation_log.read_text())
+    assert row["top_5"] == [{"difficulty": "TASTE.SOUR", "score": 0}]
+    assert row["evidence"]["TASTE.SOUR"] == {"refusal": 0, "acceptance": 4}
+
+    trait["quote"] = "기록에 없는 문장"
+    model.classification_rows = {"ReportedTraitsBatch": {0: {"traits": [trait]}}}
+    response = await api_client.post("/api/v1/suggestions", headers=headers)
+    assert response.status_code == 502
+    rows = [json.loads(line) for line in recommendation_log.read_text().splitlines()]
+    assert len(rows) == 2 and rows[1]["evidence"] is None
+    assert any(
+        cause.get("code") == "ungrounded_reported_difficulty"
+        for cause in rows[1]["failure_reason"]["causes"]
+    )
+
+
+async def test_selected_food_only_logged_after_commit(
+    api_client, session_factory, monkeypatch, recommendation_log
+):
+    await owner(api_client)
+    model = install_model(monkeypatch, [batch()])
+    async with session_factory() as session:
+        profile = await session.scalar(select(UserProfile))
+        service = FoodRecommendationService(session)
+        created = await service.generate(user_id=profile.user_id)
+        assert created.what_to_try == "Rice porridge"
+        assert len(model.compose_inputs) == 1 and not recommendation_log.exists()
+        await session.rollback()
+    row = json.loads(recommendation_log.read_text())
+    assert row["status"] == "failure"
+    assert row["failure_reason"] == {"stage": "save", "code": "transaction_rolled_back"}
+    assert row["selected_food"] is None
+
+
+@pytest.mark.parametrize("environment", ["staging", "production"])
+async def test_deployed_recommendations_do_not_write_attempt_logs(
+    api_client, monkeypatch, recommendation_log, environment
+):
+    headers = await owner(api_client)
+    monkeypatch.setattr(get_settings(), "ENVIRONMENT", environment)
+    install_model(monkeypatch, [batch("one", "two"), batch("Rice bites")])
+    created = await request_suggestion(api_client, headers)
+    assert created["what_to_try"] == "Rice bites"
+    assert not recommendation_log.exists()
+
+    install_model(monkeypatch, [batch("one", "two") for _ in range(3)])
+    failed = await api_client.post("/api/v1/suggestions", headers=headers)
+    assert failed.status_code == 502
+    assert not recommendation_log.exists()

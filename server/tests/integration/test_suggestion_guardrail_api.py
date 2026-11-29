@@ -5,7 +5,12 @@
 # AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 # Changed: 홈 화면 추천 한 장 생성 API 기준으로 변경
 
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 가드레일 시도별 위험 사유와 HTTP 오류 기록 검증
+
 """실제 API·서비스·DB·그래프를 거쳐 가드레일 동작을 검증한다. LLM과 판정 모델만 가짜다."""
+
+import json
 
 from httpx import AsyncClient
 
@@ -50,7 +55,7 @@ async def test_the_childs_restrictions_reach_the_judge_as_readable_descriptions(
 
 
 async def test_a_risk_that_persists_is_not_saved_and_ends_as_a_generation_failure(
-    api_client: AsyncClient, monkeypatch
+    api_client: AsyncClient, monkeypatch, recommendation_log
 ) -> None:
     owner = await owner_with_profile(api_client)
     model = install_model(monkeypatch, [batch()] * MAX_ATTEMPTS)
@@ -60,19 +65,35 @@ async def test_a_risk_that_persists_is_not_saved_and_ends_as_a_generation_failur
 
     assert failed.status_code == 502
     assert failed.json()["error_code"] == "GENERATION_FAILED"
+    rows = [json.loads(line) for line in recommendation_log.read_text().splitlines()]
+    assert [row["attempt"] for row in rows] == list(range(1, MAX_ATTEMPTS + 1))
+    assert len({row["request_id"] for row in rows}) == 1
+    for row in rows:
+        assert row["status"] == "failure" and row["selected_food"] is None
+        assert row["failure_reason"] == {
+            "stage": "guardrail",
+            "problems": [
+                {"kind": "restriction_risk", "position": 0, "ingredient": "Rice", "risk": 0.95}
+            ],
+        }
     assert len(model.compose_inputs) == len(judge.calls) == MAX_ATTEMPTS
     assert await stored_suggestion_names() == []
 
 
 async def test_a_failing_judgement_is_a_generation_failure_and_saves_nothing(
-    api_client: AsyncClient, monkeypatch
+    api_client: AsyncClient, monkeypatch, recommendation_log
 ) -> None:
     owner = await owner_with_profile(api_client)
     install_model(monkeypatch, [batch()])
-    install_judge(monkeypatch, ScriptedJudge(error=JevError("Jev 응답 오류: HTTP 429")))
+    install_judge(
+        monkeypatch, ScriptedJudge(error=JevError("Jev 응답 오류: HTTP 429", status_code=429))
+    )
 
     failed = await api_client.post(PATH, headers=owner)
 
     assert failed.status_code == 502
     assert failed.json()["error_code"] == "GENERATION_FAILED"
     assert await stored_suggestion_names() == []
+    row = json.loads(recommendation_log.read_text())
+    assert row["failure_reason"]["stage"] == "guardrail"
+    assert {"type": "JevError", "http_status": 429} in row["failure_reason"]["causes"]

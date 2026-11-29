@@ -8,6 +8,8 @@
 # Changed: 아이의 제한 설명과 가드레일 판정기·임계값을 그래프에 넘기도록 변경
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 연령대·편식 가설·추천 이력을 받아 음식 추천을 만드는 진입점으로 개편
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 특징 점수 계산과 생성 시도 기록 연결
 
 """서비스가 부르는 제안 생성의 단일 진입점.
 
@@ -21,8 +23,12 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.features.suggestions.ingredients import Catalog
+from app.features.suggestions.preference_records import ReviewedFood
+from app.features.suggestions.preference_scores import score_evidence
+from app.features.suggestions.recommendation_log import RequestRecord
 from app.features.suggestions.workflow.graph import graph
 from app.features.suggestions.workflow.llm import build_chat_model, build_judge
+from app.features.suggestions.workflow.preference_analysis import extract_evidence
 from app.features.suggestions.workflow.state import (
     DifficultFood,
     FamiliarFoods,
@@ -56,6 +62,8 @@ async def generate_suggestions(
     familiar: FamiliarFoods | None = None,
     history: tuple[PastRecommendation, ...] = (),
     restrictions: tuple[str, ...] = (),
+    records: list[ReviewedFood] | None = None,
+    record: RequestRecord | None = None,
     llm: BaseChatModel | None = None,
     judge: RiskJudge | None = None,
     risk_threshold: float | None = None,
@@ -69,6 +77,13 @@ async def generate_suggestions(
     비어 있으면 판정하지 않는다.
     `llm`, `judge`, `risk_threshold`를 넘기지 않으면 설정에서 만든다 (테스트는 가짜를 넘긴다).
     """
+    if record is not None:
+        record.stage = "feature_analysis"
+    model = llm or build_chat_model()
+    scores = score_evidence(await extract_evidence(records or [], model))
+    if record is not None:
+        record.scores = scores
+        record.stage = "prepare"
     output = await graph.ainvoke(
         {
             "count": count,
@@ -76,11 +91,13 @@ async def generate_suggestions(
             "difficult_foods": difficult_foods,
             "familiar": familiar or FamiliarFoods(),
             "history": history,
+            "scores": scores,
             "catalog": catalog,
             "restrictions": restrictions,
         },
         context=SuggestionContext(
-            llm=llm or build_chat_model(),
+            llm=model,
+            record=record,
             judge=judge or build_judge(),
             risk_threshold=(
                 risk_threshold

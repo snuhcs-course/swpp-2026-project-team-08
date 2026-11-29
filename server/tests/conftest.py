@@ -6,6 +6,9 @@
 # AI-generated with Claude Sonnet 5.5, 2026-11-18, reviewed by Jaemin Kim
 # Changed: 가드레일의 실제 판정 호출을 막는 기본 가짜 판정기 fixture 추가
 
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: API 테스트 추천 요청 로그를 임시 파일로 격리
+
 """테스트 픽스처: 인메모리 SQLite + get_session 오버라이드.
 
 실제 Postgres 없이 라우터~서비스~모델 전 계층을 검증한다.
@@ -43,7 +46,7 @@ async def session_factory() -> AsyncGenerator[async_sessionmaker[AsyncSession], 
 
 
 @pytest_asyncio.fixture
-async def api_client(session_factory) -> AsyncGenerator[AsyncClient, None]:
+async def api_client(session_factory, recommendation_log) -> AsyncGenerator[AsyncClient, None]:
     async def _override_get_session() -> AsyncGenerator[AsyncSession, None]:
         async with session_factory() as session:
             try:
@@ -63,6 +66,13 @@ async def api_client(session_factory) -> AsyncGenerator[AsyncClient, None]:
     finally:
         app.dependency_overrides.clear()
         app.dependency_overrides.update(previous_overrides)
+
+
+@pytest.fixture
+def recommendation_log(monkeypatch, tmp_path):
+    path = tmp_path / "recommendation-log.jsonl"
+    monkeypatch.setattr("app.features.suggestions.recommendation_log.LOG_PATH", path)
+    return path
 
 
 @pytest.fixture(autouse=True)

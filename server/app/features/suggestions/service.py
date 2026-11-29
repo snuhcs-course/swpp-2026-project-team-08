@@ -17,6 +17,8 @@
 # Changed: 시도 이력을 보존하는 저장 목록 제거와 재저장
 # AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 # Changed: 식후 음식별 생성·추가 생성을 프로필 기반 홈 화면 추천 한 장 생성으로 대체
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 식사별 근거 조회와 로컬 추천 시도·트랜잭션 결과 기록
 
 """인증된 사용자의 음식 추천을 만들고 조회하고 결정한다."""
 
@@ -24,9 +26,10 @@ import asyncio
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.timezone import now_kst
 from app.features.suggestions.catalog import load_catalog
@@ -35,6 +38,8 @@ from app.features.suggestions.familiar import load_familiar_foods
 from app.features.suggestions.generator import generate_suggestions
 from app.features.suggestions.history import load_history
 from app.features.suggestions.ingredients import ChildRestrictions
+from app.features.suggestions.preference_records import load_preference_records
+from app.features.suggestions.recommendation_log import RequestRecord, record_request
 from app.features.suggestions.workflow.restrictions import describe_restrictions
 from app.features.suggestions.workflow.state import GeneratedSuggestion
 from app.models import FoodRecommendation, MealFood, UserProfile
@@ -96,6 +101,29 @@ class FoodRecommendationService:
 
         생성·검증에 실패하면 아무것도 저장하지 않고 `GenerationFailedError` 를 던진다.
         """
+        if get_settings().ENVIRONMENT != "local":
+            return await self._generate(user_id)
+        with record_request(user_id) as record:
+            created = await self._generate(user_id, record)
+            # 요청 세션이 실제로 커밋된 뒤 최종 선택을 확정한다.
+            selected = created.what_to_try
+            session = self._session.sync_session
+            event.listen(
+                session, "after_commit", lambda _: record.finish(selected_food=selected), once=True
+            )
+            event.listen(
+                session,
+                "after_soft_rollback",
+                lambda *_: record.finish(
+                    failure={"stage": "save", "code": "transaction_rolled_back"}
+                ),
+                once=True,
+            )
+            return created
+
+    async def _generate(
+        self, user_id: int, record: RequestRecord | None = None
+    ) -> FoodRecommendation:
         profile = await self._session.scalar(
             select(UserProfile).where(UserProfile.user_id == user_id)
         )
@@ -106,6 +134,7 @@ class FoodRecommendationService:
         difficult_foods = await load_difficult_foods(self._session, user_id)
         familiar = await load_familiar_foods(self._session, user_id)
         history = await load_history(self._session, user_id)
+        records = await load_preference_records(self._session, user_id)
         try:
             async with asyncio.timeout(GENERATION_TIMEOUT_SECONDS):
                 generated = await generate_suggestions(
@@ -115,10 +144,14 @@ class FoodRecommendationService:
                     difficult_foods=difficult_foods,
                     familiar=familiar,
                     history=history,
+                    records=records,
+                    record=record,
                     restrictions=describe_restrictions(restrictions.types),
                 )
         except Exception as error:
             raise GenerationFailedError() from error
+        if record is not None:
+            record.stage = "validate_result"
         if (
             not isinstance(generated, list)
             or len(generated) != SUGGESTION_COUNT
@@ -130,6 +163,8 @@ class FoodRecommendationService:
             )
         ):
             raise GenerationFailedError()
+        if record is not None:
+            record.stage = "save"
         item = generated[0]
         created = FoodRecommendation(
             user_id=user_id,

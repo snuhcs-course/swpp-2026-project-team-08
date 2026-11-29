@@ -16,7 +16,7 @@
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 홈 화면 음식 추천 입력(연령대·편식 가설·추천 이력)과 출력(음식·재료·제공 방법)으로 개편
 # AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
-# Changed: 잘 먹지 못한 음식의 결과 기준 명시
+# Changed: 잘 먹지 못한 음식 결과·특징별 점수 및 시도 기록 컨텍스트 정의
 
 """워크플로의 입출력 값과 그래프 상태. ORM 객체가 아니라 평범한 값만 담는다."""
 
@@ -29,6 +29,8 @@ from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 
 from app.features.suggestions.ingredients import Catalog
+from app.features.suggestions.preference_scores import FeatureScore
+from app.features.suggestions.recommendation_log import RequestRecord
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,7 @@ class InputState(TypedDict):
     # 편식 성향 가설: 최근 잘 먹지 못한 음식과 보호자가 추정한 이유.
     difficult_foods: tuple[DifficultFood, ...]
     familiar: FamiliarFoods
+    scores: tuple[FeatureScore, ...]
     # 지금까지의 추천. 같은 음식을 다시 추천하지 않는 데 쓴다.
     history: tuple[PastRecommendation, ...]
     catalog: Catalog
@@ -197,3 +200,4 @@ class SuggestionContext:
     llm: BaseChatModel
     judge: RiskJudge
     risk_threshold: float
+    record: RequestRecord | None = None

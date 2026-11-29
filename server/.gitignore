@@ -1,4 +1,7 @@
 # AI-generated with Claude Sonnet 5.5, 2026-10-15, reviewed by Jaemin Kim
+# AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
+# AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
+# Changed: 추천 요청 로컬 기록 파일 제외
 # Python
 __pycache__/
 *.py[cod]
@@ -17,13 +20,13 @@ __pycache__/
 # DB / local
 *.sqlite3
 *.db
+/recommendation-log.jsonl
 
 # IDE / OS
 .idea/
 .vscode/
 .DS_Store
 
-# AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 # Generated coverage data and reports
 coverage/
 .coverage*

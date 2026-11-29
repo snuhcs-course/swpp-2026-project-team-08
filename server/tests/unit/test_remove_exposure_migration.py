@@ -20,8 +20,8 @@
 # Changed: 추천 보관 해제 마이그레이션 이력 연결 확인
 # AI-generated with GPT-6, 2026-11-17, reviewed by Haechan Jung
 # Changed: 선택 장소 마이그레이션 head와 이전 이력 연결 확인
-# AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
-# Changed: 추천 근거 음식 선택값 마이그레이션(0035) head 와 SQL 검증
+# AI-generated with Claude Opus 5.5, 2026-11-29, reviewed by Jaemin Kim
+# Changed: 추천 근거 음식 선택값 마이그레이션(0035) head 와 SQL 검증, revision ID 길이 검사
 
 """Unit: 마이그레이션의 이력·SQL 생성 계약. DB 적용이나 Postgres 동작은 검사하지 않는다."""
 
@@ -36,12 +36,19 @@ from alembic.script import ScriptDirectory
 MIGRATIONS = Path(__file__).resolve().parents[2] / "migrations"
 
 
+def test_every_revision_id_fits_the_alembic_version_column():
+    # Postgres 의 alembic_version.version_num 은 VARCHAR(32) 다.
+    # 더 길면 upgrade 가 버전을 기록하다 실패한다.
+    scripts = ScriptDirectory(str(MIGRATIONS))
+    too_long = [rev.revision for rev in scripts.walk_revisions() if len(rev.revision) > 32]
+    assert too_long == []
+
+
 def test_removal_joins_both_existing_heads():
     scripts = ScriptDirectory(str(MIGRATIONS))
-    assert scripts.get_heads() == ["0035_optional_recommendation_origin"]
+    assert scripts.get_heads() == ["0035_optional_origin_food"]
     assert (
-        scripts.get_revision("0035_optional_recommendation_origin").down_revision
-        == "0034_refused_food_table"
+        scripts.get_revision("0035_optional_origin_food").down_revision == "0034_refused_food_table"
     )
     assert scripts.get_revision("0032_refused_foods").down_revision == "0031_sensory_profile"
     assert (

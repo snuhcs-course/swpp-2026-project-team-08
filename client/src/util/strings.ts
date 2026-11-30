@@ -54,11 +54,19 @@
 // Changed: 홈 추천 진입·카드 양면·하단 버튼·저장 목록·재생성 문구
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
+// AI-generated with GPT-6, 2026-11-30, reviewed by Haechan Jung
+// Changed: 공통 연결 실패 화면과 Alert 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
 
 const en = {
+  connectionError: {
+    title: 'Unable to connect',
+    message: 'Please check your network connection.',
+    confirm: 'OK',
+    retrying: 'Retrying…',
+  },
   common: {
     privacyPolicy: 'Privacy Policy',
     openLinkFailed: 'Could not open the link. Please try again.',
@@ -323,6 +331,12 @@ const en = {
 };
 
 const ko = {
+  connectionError: {
+    title: '연결할 수 없어요',
+    message: '네트워크 연결을 확인해주세요',
+    confirm: '확인',
+    retrying: '다시 시도 중…',
+  },
   common: {
     privacyPolicy: '개인정보처리방침',
     openLinkFailed: '링크를 열지 못했어요. 다시 시도해 주세요.',

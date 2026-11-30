@@ -2,6 +2,8 @@
 // Changed: 식사 기록·로그인 기능 추가
 // AI-generated with GPT-6, 2026-10-17, reviewed by Haechan Jung
 // Changed: 추천 카드·저장된 추천 기능 추가
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: Telemetry 경계 컴포넌트 연결
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,6 +18,7 @@ import { AuthProvider } from '../providers/AuthProvider';
 import { ProfileProvider } from '../providers/ProfileProvider';
 import { FontReadyContext } from '../components/FontReadyContext';
 import { QueryScopeBoundary } from '../providers/QueryScopeBoundary';
+import { TelemetryBoundary } from '../providers/TelemetryBoundary';
 import { colors } from '../util/colors';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
@@ -32,6 +35,7 @@ export default function RootLayout() {
           <AuthProvider>
             <ProfileProvider>
               <QueryScopeBoundary />
+              <TelemetryBoundary />
               <OnboardingProvider>
                 <View style={styles.root}>
                   <StatusBar style="dark" />

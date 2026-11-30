@@ -1,7 +1,10 @@
 // AI-generated with GPT-6, 2026-11-24, reviewed by Seoyeon Heo
 // Changed: 식사 초안 삭제 및 실행 취소
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: 식사 초안 삭제 Telemetry 기록
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { logTelemetryEvent } from '../device/telemetry';
 import { deleteMealDraft, restoreMealDraft } from '../storage/mealStorage';
 import { mealKeys } from './mealQueryKeys';
 import type { MealDraft } from '../../types/meal';
@@ -22,6 +25,7 @@ export function useDeleteMealDraft(childId: string) {
     try {
       await deleteMealDraft(childId);
       client.setQueryData(mealKeys.draft(childId), null);
+      logTelemetryEvent('checkin_discard', { step: draft.step });
       setError(null); setRemoved(draft);
       return true;
     } catch { setError('delete'); return false; }

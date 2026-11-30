@@ -12,14 +12,25 @@
 // Changed: 서버·로컬 저장 분리, 초안 재개와 단일 사진 확인 단계의 뒤로가기
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 기타 사유 연속 입력
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: 식후 리뷰 시작·단계·사유·저장·저장 실패 Telemetry 기록
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMeal, useMealDetail, useUpdateMealFoods } from '../../../data/queries/mealQueries';
 import { afterMealKeys, useSaveAfterMealReview } from '../../../data/queries/afterMealReviewQueries';
 import { pickMealPhoto, PhotoError } from '../../../data/device/mealPhotoPicker';
+import {
+  clearTelemetryFlow,
+  logTelemetryEvent,
+  setTelemetryFlow,
+  trackTelemetryExit,
+} from '../../../data/device/telemetry';
 import { readAfterMealDraft, saveAfterMealDraft } from '../../../data/storage/afterMealReviewStorage';
 import { newFood } from '../../../rules/foodDraft';
+import {
+  elapsedSeconds, hasIngredientResults, hoursSince, reviewTelemetrySummary,
+} from '../../../rules/telemetry';
 import type { AfterMealReviewDraft, DifficultyCategory, Outcome, ReviewStep } from '../../../types/afterMealReview';
 import type { FoodItem, PhotoSource } from '../../../types/meal';
 import type { ChildProfile } from '../../../types/profile';
@@ -56,6 +67,8 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
   const pickVersion = useRef(0);
   const editorBusy = useRef(false);
   const mounted = useRef(true);
+  const telemetryStartedAt = useRef<number | null>(null);
+  const telemetryFlags = useRef<{ resumed: 0 | 1; is_edit: 0 | 1 }>({ resumed: 0, is_edit: 0 });
   const key = `${childId}:${mealId}`;
   const meal = mealQuery.data ?? null;
   const detail = detailQuery.data ?? null;
@@ -91,12 +104,40 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
         setDraft(next);
         setLoadedKey(key);
         setLoadError(false);
+        telemetryStartedAt.current = Date.now();
+        telemetryFlags.current = {
+          resumed: resumedWithoutProgress.current ? 1 : 0,
+          is_edit: detail.review ? 1 : 0,
+        };
+        logTelemetryEvent('review_start', {
+          ...telemetryFlags.current,
+          hours_since_checkin: hoursSince(meal.savedAt, Date.now()),
+        });
       },
       () => { if (active) { setLoadError(true); setLoadedKey(key); } },
     );
     return () => { active = false; };
     // Reload only for a different Meal or an explicit retry; food edits reconcile in saveFood.
   }, [key, loadVersion, meal, detail, mealId, profile, childId, loadedKey]);
+
+  const telemetryStep = ready ? draft?.step : undefined;
+  useEffect(() => {
+    if (!telemetryStep) return;
+    setTelemetryFlow({
+      flow: 'review',
+      step: telemetryStep,
+      stepIndex: stepOrder.indexOf(telemetryStep) + 1,
+      stepCount: stepOrder.length,
+      unsaved: telemetryStep !== 'complete',
+    });
+  }, [telemetryStep]);
+  useEffect(() => () => {
+    const value = current.current;
+    if (value && value.step !== 'complete' && telemetryStartedAt.current !== null) {
+      trackTelemetryExit('closed');
+    }
+    clearTelemetryFlow('review');
+  }, []);
 
   const persist = useCallback((value: AfterMealReviewDraft) => {
     const version = ++saveVersion.current;
@@ -153,6 +194,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
     };
     const target = previous[step];
     if (!target) return false;
+    trackTelemetryExit('back');
     go(target);
     return true;
   };
@@ -214,6 +256,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
     const input = value?.difficultyInputs[targetId];
     if (!value || !input || !canAddDifficulty(input.category, input.value, input.note, input.subcategory)) return;
     const currentTags = value.difficulties[targetId] ?? [];
+    logTelemetryEvent('reason_add', { category: input.category! });
     update({
       difficulties: { ...value.difficulties, [targetId]: addDifficulty(currentTags, input.category!, input.value, input.note, input.subcategory) },
       difficultyInputs: { ...value.difficultyInputs, [targetId]: { category: input.category, value: input.category === 'other' ? 'other' : '', note: '', subcategory: '' } },
@@ -284,6 +327,18 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
     try {
       const review = reviewFromDraft(value, meal);
       await saveMutation.mutateAsync({ review, detail });
+      const summary = reviewTelemetrySummary(review.outcomes, review.difficulties);
+      if (summary.reason_count === 0 && difficultyTargets(meal.foods, review.outcomes).length > 0) {
+        logTelemetryEvent('reason_skip', {});
+      }
+      logTelemetryEvent('review_save', {
+        duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
+        ...summary,
+        has_photo: review.afterPhoto ? 1 : 0,
+        has_ingredient_results: hasIngredientResults(review.outcomes),
+        ...telemetryFlags.current,
+      });
+      telemetryStartedAt.current = null;
       if (mounted.current && current.current?.mealId === value.mealId) {
         update({ step: 'complete', difficulties: review.difficulties, difficultyInputs: {} });
         setSaveStatus('saved');
@@ -291,6 +346,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
       }
       return true;
     } catch {
+      logTelemetryEvent('review_save_fail', {});
       if (mounted.current && current.current?.mealId === value.mealId) setFinalSaveState('error');
       return false;
     }

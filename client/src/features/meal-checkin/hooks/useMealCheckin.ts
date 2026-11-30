@@ -19,6 +19,8 @@
 // Changed: 사진 교체·삭제 규칙 및 재개 후 진행 여부에 따른 Ongoing Meal 복귀
 // AI-generated with GPT-6, 2026-11-24, reviewed by Seoyeon Heo
 // Changed: 식전 사진 건너뛰기 시 초안 사진 초기화
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -33,6 +35,12 @@ import {
   saveMealDraft,
 } from '../../../data/storage/mealStorage';
 import { deleteMealPhoto, pickMealPhoto, PhotoError } from '../../../data/device/mealPhotoPicker';
+import {
+  clearTelemetryFlow,
+  logTelemetryEvent,
+  setTelemetryFlow,
+  trackTelemetryExit,
+} from '../../../data/device/telemetry';
 import type {
   FoodItem,
   MealDraft,
@@ -40,6 +48,7 @@ import type {
   PhotoSource,
 } from '../../../types/meal';
 import { newFood } from '../../../rules/foodDraft';
+import { elapsedSeconds, foodDetailFlags } from '../../../rules/telemetry';
 import type { MealSuggestionLinking, MealSuggestionOption } from '../types';
 import {
   confirmFoods,
@@ -85,6 +94,13 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
   const photoRequest = useRef(0);
   const version = useRef(0);
   const mounted = useRef(true);
+  const telemetryStartedAt = useRef<number | null>(null);
+  const telemetryResumed = useRef(false);
+  const startTelemetry = (resumed: boolean) => {
+    telemetryStartedAt.current = Date.now();
+    telemetryResumed.current = resumed;
+    logTelemetryEvent('checkin_start', { resumed: resumed ? 1 : 0 });
+  };
   const load = async () => {
     setLoadError(false);
     try {
@@ -98,6 +114,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
         current.current = value;
         setResumeRequired(!!stored && stored.step !== 'complete');
         setDraft(value);
+        if (value !== stored) startTelemetry(false);
       }
     } catch {
       if (mounted.current) setLoadError(true);
@@ -117,6 +134,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
           current.current = restored;
           setResumeRequired(!!value && value.step !== 'complete');
           setDraft(restored);
+          if (restored !== value) startTelemetry(false);
         }
       })
       .catch(() => {
@@ -127,6 +145,25 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       mounted.current = false;
     };
   }, [childId, startAfterMealId, freshAfterComplete]);
+  const telemetryStep = resumeRequired ? undefined : draft?.step;
+  const telemetryUnsaved = !!draft && draft.step !== 'complete' && hasMealDraftInput(draft);
+  useEffect(() => {
+    if (!telemetryStep) return;
+    setTelemetryFlow({
+      flow: 'checkin',
+      step: telemetryStep,
+      stepIndex: stepOrder.indexOf(telemetryStep) + 1,
+      stepCount: stepOrder.length,
+      unsaved: telemetryUnsaved,
+    });
+  }, [telemetryStep, telemetryUnsaved]);
+  useEffect(() => () => {
+    const value = current.current;
+    if (value && value.step !== 'complete' && telemetryStartedAt.current !== null) {
+      trackTelemetryExit('closed');
+    }
+    clearTelemetryFlow('checkin');
+  }, []);
   const persist = useCallback(async (value: MealDraft) => {
     const revision = ++version.current;
     setSaveStatus('saving');
@@ -220,6 +257,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       preview: 'photo',
       foods: current.current.photo ? 'preview' : 'photo',
     };
+    trackTelemetryExit('back');
     go(previous[step] ?? 'details');
     return true;
   };
@@ -294,6 +332,19 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     try {
       // Storage queues the final write after all preceding autosaves.
       const result = await saving.mutateAsync(meal);
+      logTelemetryEvent('checkin_save', {
+        duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
+        food_count: result.foods.length,
+        has_photo: value.photo ? 1 : 0,
+        resumed: telemetryResumed.current ? 1 : 0,
+      });
+      telemetryStartedAt.current = null;
+      for (const link of result.suggestionLinks ?? []) {
+        logTelemetryEvent('try_confirm', {
+          suggestion_id: link.suggestionId,
+          entry: link.suggestionId === linkSuggestionId ? 'try' : 'linked',
+        });
+      }
       if (mounted.current) {
         const complete: MealDraft = {
           ...value,
@@ -310,6 +361,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       }
       return mounted.current ? result.id : null;
     } catch {
+      logTelemetryEvent('checkin_save_fail', { step: value.step });
       if (mounted.current) setError('save');
       return null;
     } finally {
@@ -366,6 +418,10 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       confirmed: true,
     };
     const foods = value.foods;
+    logTelemetryEvent('food_save', {
+      ...foodDetailFlags(item),
+      is_edit: foods.some((old) => old.id === item.id) ? 1 : 0,
+    });
     const link = value.editingSuggestionLink;
     const links = (value.suggestionLinks ?? []).filter((old) =>
       old.foodId !== food.id && (!link || old.suggestionId !== link.suggestionId));
@@ -442,6 +498,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       if (!resumeRequired) return;
       resumedWithoutProgress.current = true;
       setResumeRequired(false);
+      startTelemetry(true);
     },
     loadError,
     removed,

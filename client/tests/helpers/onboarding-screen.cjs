@@ -4,6 +4,8 @@
 // Changed: 실제 온보딩·프로필 라우터와 재시작·서버 조회·저장소 실패 실행 환경
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 추천 재생성 요청 UUID 생성을 화면 테스트에서 지원
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 앱과 동일한 QueryClient 재시도 정책으로 화면 검증
 const { beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -94,7 +96,7 @@ const { ExpoRoot } = require('expo-router/build/ExpoRoot');
 const { Slot, usePathname } = require('expo-router');
 const { AuthProvider } = require('../../src/providers/AuthProvider.tsx');
 const { ProfileProvider, useProfile } = require('../../src/providers/ProfileProvider.tsx');
-const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
+const { QueryClientProvider } = require('@tanstack/react-query');
 const { OnboardingProvider } = require('../../src/features/onboarding/OnboardingProvider.tsx');
 const { useOnboarding } = require('../../src/features/onboarding/hooks/useOnboarding.ts');
 const { FontReadyContext } = require('../../src/components/FontReadyContext.tsx');
@@ -155,10 +157,11 @@ async function mountOnboarding(t, draft, {
   const context = Object.assign(key => routes[key], {
     keys: () => Object.keys(routes), resolve: key => key, id: 'onboarding-test',
   });
-  const client = new QueryClient({ defaultOptions: {
-    queries: { retry: false, gcTime: Infinity, staleTime: Infinity },
-    mutations: { retry: false, gcTime: Infinity },
-  } });
+  const { createAppQueryClient } = require('../../src/data/queries/createAppQueryClient.ts');
+  const client = createAppQueryClient({
+    queries: { retryDelay: 0, gcTime: Infinity, staleTime: Infinity },
+    mutations: { gcTime: Infinity },
+  });
   function Providers({ children }) {
     return React.createElement(QueryClientProvider, { client }, React.createElement(AuthProvider, null,
       React.createElement(ProfileProvider, null,

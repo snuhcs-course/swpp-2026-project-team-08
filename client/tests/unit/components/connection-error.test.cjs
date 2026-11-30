@@ -1,5 +1,5 @@
-// AI-generated with GPT-6, 2026-11-30, reviewed by Haechan Jung
-// Changed: 연결 안내의 언어·재시도 상태·부수 효과 없는 Alert 검증
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 연결 안내의 언어·재시도 상태·통합 Alert 닫기 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,10 +12,10 @@ mockModules(name => name === 'react-native'
   : undefined);
 
 const { ConnectionErrorView } = require('../../../src/components/ConnectionErrorView.tsx');
-const { showConnectionErrorAlert } = require('../../../src/components/showConnectionErrorAlert.ts');
+const { showRequestFailureAlert } = require('../../../src/components/showRequestFailureAlert.ts');
 const { AppButton } = require('../../../src/components/AppButton.tsx');
 
-test('connection failure shows localized guidance without requiring a retry action', () => {
+test('재시도 동작이 없어도 선택한 언어로 연결 실패 안내를 표시한다', () => {
   for (const [language, message] of [
     ['ko', '네트워크 연결을 확인해주세요'],
     ['en', 'Please check your network connection.'],
@@ -26,7 +26,7 @@ test('connection failure shows localized guidance without requiring a retry acti
   }
 });
 
-test('retry requires a user action and is disabled while a request is pending', () => {
+test('사용자가 버튼을 눌러야 재시도하고 요청 중에는 버튼을 비활성화한다', () => {
   let retries = 0;
   const props = { language: 'ko', onRetry: () => { retries += 1; } };
   const button = findElement(ConnectionErrorView(props), node => node.type === AppButton);
@@ -40,11 +40,14 @@ test('retry requires a user action and is disabled while a request is pending', 
   assert.equal(retries, 1);
 });
 
-test('native alert uses one confirmation button without navigation or data callbacks', () => {
-  showConnectionErrorAlert('ko');
-  showConnectionErrorAlert('en');
-  assert.deepEqual(alerts, [
-    ['연결할 수 없어요', '네트워크 연결을 확인해주세요', [{ text: '확인' }]],
-    ['Unable to connect', 'Please check your network connection.', [{ text: 'OK' }]],
+test('시스템 Alert의 확인 버튼은 공통 안내만 닫는다', () => {
+  showRequestFailureAlert('ko', 'connection');
+  assert.equal(alerts[0][2].length, 1);
+  alerts[0][2][0].onPress();
+  showRequestFailureAlert('en', 'connection');
+  assert.deepEqual(alerts.map(([title, message, buttons]) => [title, message, buttons[0].text]), [
+    ['연결할 수 없어요', '네트워크 연결을 확인해주세요', '확인'],
+    ['Unable to connect', 'Please check your network connection.', 'OK'],
   ]);
+  alerts[1][2][0].onPress();
 });

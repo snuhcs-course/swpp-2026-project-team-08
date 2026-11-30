@@ -3,6 +3,8 @@
 <!-- Changed: 인증·데이터 구조 현행화 및 규칙 정리 -->
 <!-- AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung -->
 <!-- Changed: 시작 언어 영어 설정 및 언어 전환 동작 명시 -->
+<!-- AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: 공통 요청 실패 안내와 오류별 자동 재시도 정책 -->
 
 # 클라이언트 아키텍처
 
@@ -102,6 +104,12 @@ MyPage 상단 버튼에서 한국어·영어를 전환할 수 있다.
 인증 토큰은 `data/storage/authStorage.ts`가 SecureStore에 저장한다. 웹 등 SecureStore를 지원하지 않거나
 지원 여부 확인에 실패한 환경에서는 AsyncStorage를 사용한다. `data/network/apiClient.ts`는 인증이 필요한 요청의 401 응답에 토큰 재발급을 시도하고 요청을 다시 보낸다.
 동시 재발급 요청은 하나의 Promise를 공유한다.
+
+서버 요청 실패는 `apiClient`가 `util/requestFailureNotice`로 알리고, 루트의
+`RequestFailureAlerts`가 현재 언어의 시스템 Alert를 표시한다. 데이터 계층은 UI를 직접 호출하지 않는다.
+연결 실패와 HTTP 오류 응답은 문구를 구분하며, 열린 Alert가 있으면 추가 Alert를 겹쳐 표시하지 않는다.
+`createAppQueryClient`는 안내 대상인 연결 실패·HTTP 오류를 자동 재시도하지 않고, 그 밖의 조회 오류만 한 번 재시도한다.
+취소된 요청과 인증 갱신 후 성공한 요청은 안내하지 않는다. 요청 오류는 기존 호출자에게도 전달한다.
 
 - Provider는 공통 타입과 `data`의 API·Storage·Query에 의존할 수 있지만 특정 Feature의 Screen·Hook·규칙에는 의존하지 않는다.
 - Feature는 Provider의 공개된 값과 `commitProfile`, `changeLanguage`, `signOut`처럼 의미가 분명한 명령을 사용한다. 다른 기능에 범용 `setState`를 노출하지 않는다.

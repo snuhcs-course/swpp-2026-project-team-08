@@ -55,12 +55,16 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with GPT-6, 2026-11-30, reviewed by Haechan Jung
-// Changed: 공통 연결 실패 화면과 Alert 문구
+// Changed: 공통 연결 실패 화면과 서버 요청 실패 Alert 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
 
 const en = {
+  requestError: {
+    title: 'Request failed',
+    message: 'The request could not be completed. Please try again.',
+  },
   connectionError: {
     title: 'Unable to connect',
     message: 'Please check your network connection.',
@@ -331,6 +335,10 @@ const en = {
 };
 
 const ko = {
+  requestError: {
+    title: '요청을 처리하지 못했어요',
+    message: '요청에 실패했어요. 다시 시도해주세요.',
+  },
   connectionError: {
     title: '연결할 수 없어요',
     message: '네트워크 연결을 확인해주세요',

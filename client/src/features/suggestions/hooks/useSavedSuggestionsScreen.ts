@@ -4,9 +4,12 @@
 // Changed: 공통 추천 요청에서 저장 목록 제거
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 추천이 식사에 묶이지 않아 원본 식사 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: 저장 추천 열기·제거·시도 시작 Telemetry 기록
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { logTelemetryEvent } from '../../../data/device/telemetry';
 import { useSavedSuggestionsForCheckin, useMealsForCheckin } from '../../../data/queries/checkinReferenceQueries';
 import { useRemoveSavedSuggestion } from '../../../data/queries/suggestionQueries';
 
@@ -25,10 +28,14 @@ export function useSavedSuggestionsScreen(userId: string, initialId: string) {
     void refetchSaved();
     void refetchMeals();
   }, [refetchSaved, refetchMeals]));
+  useEffect(() => {
+    if (initialId) logTelemetryEvent('saved_suggestion_open', { suggestion_id: initialId });
+  }, [initialId]);
   const linkedMeals = (meals.data ?? []).filter((meal) => meal.suggestionLinks.some((link) => link.suggestionId === selectedId));
   const setSelectedId = (id: string) => {
     if (removingRef.current) return false;
     selectId(id);
+    if (id) logTelemetryEvent('saved_suggestion_open', { suggestion_id: id });
     setRemoveFailed(false);
     setRemoveSucceeded(false);
     return true;
@@ -42,6 +49,7 @@ export function useSavedSuggestionsScreen(userId: string, initialId: string) {
     setRemoveSucceeded(false);
     try {
       await removal.mutateAsync(id);
+      logTelemetryEvent('saved_suggestion_remove', { suggestion_id: id });
       selectId('');
       setRemoveSucceeded(true);
       return true;
@@ -55,5 +63,6 @@ export function useSavedSuggestionsScreen(userId: string, initialId: string) {
   return {
     saved, meals, selectedId, selected, linkedMeals, removeFailed, removeSucceeded,
     removing: removal.isPending, setSelectedId, close, remove,
+    trackTryStart: (id: string) => logTelemetryEvent('try_start', { suggestion_id: id }),
   };
 }

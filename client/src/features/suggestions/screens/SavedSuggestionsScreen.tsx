@@ -8,6 +8,8 @@
 // Changed: 저장 추천 음식명과 원본 식사가 있는 날짜 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천 제목을 추천 음식 이름으로, 미리보기를 추천 이유로 표시하고 원본 식사 날짜 제거
+// AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
+// Changed: 시도 기록 버튼의 Telemetry 기록 호출
 
 import { AppHeader } from '../../../components/AppHeader';
 import { BottomSheet } from '../../../components/BottomSheet';
@@ -43,6 +45,7 @@ function SavedContent({ userId, initialId = '' }: { userId: string; initialId?: 
   }, [selectedId]);
   const navigateFromSheet = (kind: 'try' | 'meal', id: string) => {
     if (!model.close()) return;
+    if (kind === 'try') model.trackTryStart(id);
     pendingNavigation.current = { kind, id };
   };
   const mealLabel = (meal: { mealDate: string; mealType: keyof ReturnType<typeof copyFor>['mealCheckin']['types'] }) =>

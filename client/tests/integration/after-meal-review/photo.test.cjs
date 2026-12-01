@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 식후 사진 추가·실패 후 재선택·사진 없이 건너뛰기의 실제 화면 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, photoDevice } = require('../../helpers/meal-checkin-screen.cjs');
@@ -99,7 +101,7 @@ test('사진 선택을 취소하거나 실패한 뒤 다시 선택하면 기존 
 test('사진 없이 건너뛰면 기존 음식이 유지된 결과 입력 화면으로 이동하고 음식별 결과를 입력할 수 있다', async t => {
   const { app, original, meal } = await start(t);
   await click(button(app, 'Continue without photo'));
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   expectSameMeal(app);
   assert.ok(app.container.textContent.includes('2 food items'));
   assert.ok(app.container.textContent.includes('Rice'));

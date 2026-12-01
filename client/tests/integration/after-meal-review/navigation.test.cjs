@@ -3,7 +3,7 @@
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
+// Changed: Firm 대신 Hard 선택 및 식후 리뷰 단계 제목 축약 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -31,7 +31,7 @@ function pendingCard(app) {
   return [...app.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Lunch') && node.textContent.includes('Awaiting review'));
 }
-async function resume(app, title = 'What happened with each food item?') {
+async function resume(app, title = 'Food Outcomes') {
   await click(pendingCard(app));
   await expectStep(app, title);
 }
@@ -75,7 +75,7 @@ async function cancelFoodEdit(app, action) {
   await enter(modal(), 'Food name', 'Changed rice');
   await click(control(modal(), 'button', action));
   await waitFor(() => !document.querySelector('[role="dialog"]'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   assert.ok(control(app, 'button', 'Expand or collapse Rice'));
   assert.equal(app.container.textContent.includes('Changed rice'), false);
   await expectAnswers(app);
@@ -123,13 +123,13 @@ test('결과 화면을 재개해 음식 수정을 취소하면 답변이 유지�
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
   await resume(app);
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   await click(control(app, 'button', 'Go back'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await click(control(app, 'button', 'Go back'));
   await expectStep(app, 'Check your photo');
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
   await click(control(app, 'button', 'Save & exit'));
@@ -151,23 +151,23 @@ test('사진을 확대하고 돌아와도 재개 직후에는 홈으로 나가�
   await expectHome(app);
   await resume(app, 'Check your photo');
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await select(app, 'Soup', 'Unclear');
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   await addReason(app);
   const answered = await readAfterMealDraft('1', '10');
   await click(control(app, 'button', 'Go back'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   await click(control(app, 'button', 'Go back'));
   await expectStep(app, 'Check your photo');
   assert.deepEqual(await readAfterMealDraft('1', '10'), { ...answered, step: 'preview' });
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   assert.ok(control(editor(app), 'button', 'Remove: Colors: Yellow'));
   assert.ok(control(editor(app), 'button', 'Remove: Texture · How hard it feels: Hard'));
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
@@ -186,13 +186,13 @@ test('식사 상세에서 시작한 리뷰는 사진 유무에 맞는 이전 단
         await expectStep(app, 'Check your photo');
         await click(control(app, 'button', 'Use this photo'));
       } else await click(button(app, 'Continue without photo'));
-      await expectStep(app, 'What happened with each food item?');
+      await expectStep(app, 'Food Outcomes');
       await select(app, 'Soup', 'Unclear');
       await click(control(app, 'button', 'Continue'));
-      await expectStep(app, 'What made this food difficult?');
+      await expectStep(app, 'Difficulty Reasons');
       const answered = await readAfterMealDraft('1', '10');
       await click(control(app, 'button', 'Go back'));
-      await expectStep(app, 'What happened with each food item?');
+      await expectStep(app, 'Food Outcomes');
       await expectAnswers(app);
       await click(control(app, 'button', 'Go back'));
       await expectStep(app, withAfterPhoto ? 'Check your photo' : 'after-meal photo');

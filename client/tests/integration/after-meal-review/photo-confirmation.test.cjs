@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 식후 사진 확대·교체 재시도·삭제 후 결과 화면 이동과 기존 입력 보존 검증 · 통합 사진 확인 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, modal, waitForModal, act, photoDevice } = require('../../helpers/meal-checkin-screen.cjs');
@@ -55,7 +57,7 @@ function selectedOutcomes(app, name) {
     .map(node => node.textContent);
 }
 async function expectOutcomes(app, draft, meal) {
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   expectRoute(app);
   assert.ok(app.container.textContent.includes('Rice'));
   assert.ok(app.container.textContent.includes('Soup'));

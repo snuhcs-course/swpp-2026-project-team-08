@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: Sensory Traits 명칭 반영
+// Changed: Sensory Traits 명칭 반영 및 식후 리뷰 단계 제목 축약
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -173,7 +173,7 @@ const en = {
     dateLabel: (date: string, today: boolean) => `${today ? 'Today · ' : ''}${date}`,
   },
   afterMealReview: {
-    titles: { photo: 'after-meal photo', preview: 'Check your photo', compare: 'Review meal photos', comparing: 'Comparing photos', 'comparison-error': 'Analysis failed', outcomes: 'What happened with each food item?', difficulties: 'What made this food difficult?', suggestions: 'Did you try a saved suggestion?', },
+    titles: { photo: 'after-meal photo', preview: 'Check your photo', compare: 'Review meal photos', comparing: 'Comparing photos', 'comparison-error': 'Analysis failed', outcomes: 'Food Outcomes', difficulties: 'Difficulty Reasons', suggestions: 'Saved Suggestion', },
     fileHint: 'Files accept supported images only', draftSaved: 'Your review draft is saved as you go.', optional: 'Optional', photoIntro: 'Add after-meal photo', photoRequirement: 'Optional — keep a photo for your meal record.',
     replaceSourceTitle: 'Replace after-meal photo', enlarge: 'Tap to enlarge',
     replace: 'Replace photo', removePhoto: 'Remove photo', usePhoto: 'Use this photo',

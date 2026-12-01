@@ -3,7 +3,7 @@
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증 및 식후 리뷰 단계 제목 축약
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -94,7 +94,7 @@ test('홈에서 연 식사의 조회가 실패해도 Retry에 성공하면 같�
   assert.equal(withoutPhoto(app), undefined);
   assert.deepEqual(await readAfterMealDraft('1', '10'), stored);
   await click(control(app, 'button', 'Retry'));
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   await click(control(app, 'button', 'Expand or collapse Rice'));
   await waitFor(() => control(app, 'checkbox', 'Carrot'));
   expectMealRoute(app);

@@ -3,7 +3,7 @@
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 내비게이션 오버레이 아래 목록 여백 확보
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 검색창 접근성 이름과 예시가 든 placeholder 분리
+// Changed: 검색창 접근성 이름 분리, 음식 결과 필터 버튼과 펼침 패널 추가
 
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -13,10 +13,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '../../../components/AppButton';
 import { bottomNavigationHeight } from '../../../components/BottomNavigation';
 import type { Language } from '../../../types/profile';
+import type { Outcome } from '../../../types/reviewRecord';
 import { colors } from '../../../util/colors';
 import { copyFor } from '../../../util/strings';
 import type { MealLogRow } from '../screens/MealLogView';
 import { styles } from '../screens/mealLogStyles';
+import { OutcomeFilterPanel } from './OutcomeFilterPanel';
 
 type Props = {
   language: Language;
@@ -29,6 +31,9 @@ type Props = {
   onSearch: (value: string) => void;
   onSubmitSearch: () => void;
   onToggleUnreviewed: () => void;
+  outcomes: readonly Outcome[];
+  onToggleOutcome: (outcome: Outcome) => void;
+  onClearOutcomes: () => void;
   query: string;
   hasMeals: boolean;
   loading: boolean;
@@ -43,9 +48,11 @@ export function MealLogList(p: Props) {
   const s = copyFor(p.language);
   const m = s.mealLog;
   const [searchFocused, setSearchFocused] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const searching = !!p.query.trim();
-  const emptySearch = searching && !p.records.length;
-  const emptyFirst = !p.hasMeals && !searching;
+  const filtering = searching || p.outcomes.length > 0;
+  const emptyFiltered = filtering && !p.records.length;
+  const emptyFirst = !p.hasMeals && !filtering;
 
   return (
     <ScrollView
@@ -95,9 +102,29 @@ export function MealLogList(p: Props) {
               </View>
               <Text style={styles.filterLabel}>{m.unreviewedOnly}</Text>
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={m.outcomeFilter}
+              accessibilityState={{ expanded: filterOpen }}
+              onPress={() => setFilterOpen((open) => !open)}
+              hitSlop={6}
+              style={[styles.outcomeFilterButton, (filterOpen || p.outcomes.length > 0) && styles.outcomeFilterButtonOn]}
+            >
+              <Feather name="sliders" size={14}
+                color={filterOpen || p.outcomes.length > 0 ? colors.homePrimary : colors.homeMuted} />
+              {p.outcomes.length ? (
+                <View style={styles.outcomeFilterBadge}>
+                  <Text style={styles.outcomeFilterCount}>{p.outcomes.length}</Text>
+                </View>
+              ) : null}
+            </Pressable>
           </View>
+          {filterOpen ? (
+            <OutcomeFilterPanel language={p.language} outcomes={p.outcomes}
+              onToggle={p.onToggleOutcome} onClear={p.onClearOutcomes} />
+          ) : null}
         </View>
-        {!p.minimum && searching ? <Text style={styles.resultCount}>{m.mealCount(p.records.length)}</Text> : null}
+        {!p.minimum && filtering ? <Text style={styles.resultCount}>{m.mealCount(p.records.length)}</Text> : null}
       </View>
       {p.minimum ? null : p.loading ? (
         <View style={styles.state}>
@@ -139,9 +166,10 @@ export function MealLogList(p: Props) {
       ) : (
         <View style={styles.empty}>
           {emptyFirst ? <Feather name="calendar" size={28} color={colors.homeMuted} /> : null}
-          <Text style={styles.emptyTitle}>{emptySearch ? m.noMatchingTitle : m.emptyTitle}</Text>
+          <Text style={styles.emptyTitle}>{emptyFiltered ? m.noMatchingTitle : m.emptyTitle}</Text>
           <Text style={styles.emptyBody}>
-            {emptySearch ? m.noMatchingBody(p.query.trim()) : m.emptyBody}
+            {!emptyFiltered ? m.emptyBody
+              : searching ? m.noMatchingBody(p.query.trim()) : m.noMatchingOutcomeBody}
           </Text>
           {emptyFirst ? (
             <Pressable accessibilityRole="button" onPress={p.onGoCheckin} style={styles.checkinButton}>

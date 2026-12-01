@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: Sensory Traits 명칭 반영, 식후 리뷰 단계 제목 축약, 식사 기록 검색 예시 문구
+// Changed: Sensory Traits 명칭, 식후 리뷰 제목 축약, 식사 기록 검색 예시·결과 필터 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -247,6 +247,10 @@ const en = {
     emptyBody: 'Saved meals will show up here.',
     noMatchingTitle: 'No matching meals',
     noMatchingBody: (query: string) => `No meals include “${query}”.`,
+    outcomeFilter: 'Filter by food outcome',
+    outcomeFilterTitle: 'Food outcome',
+    clearOutcomeFilter: 'Clear food outcome filter',
+    noMatchingOutcomeBody: 'No reviewed meals include a food with the selected outcome.',
     mealDetails: 'Meal Details',
     continueReview: 'Continue Review',
     beforeImage: 'Before Image',
@@ -512,6 +516,10 @@ const ko = {
     emptyBody: '저장한 식사를 여기서 볼 수 있어요.',
     noMatchingTitle: '일치하는 식사가 없어요',
     noMatchingBody: (query: string) => `‘${query}’ 검색 결과가 없어요.`,
+    outcomeFilter: '음식 결과로 필터',
+    outcomeFilterTitle: '음식 결과',
+    clearOutcomeFilter: '음식 결과 필터 해제',
+    noMatchingOutcomeBody: '선택한 결과가 기록된 음식이 있는 식사가 없어요.',
     mealDetails: '식사 상세',
     continueReview: '식후 기록 이어하기',
     beforeImage: '식전 사진',

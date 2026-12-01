@@ -18,9 +18,12 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 추천 생성 실패 원인 Telemetry 기록
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
+import { requestFailureDetails } from '../../../rules/telemetry';
 import { useCurrentSuggestion, useSuggestionActions } from '../../../data/queries/suggestionQueries';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
 
@@ -43,12 +46,13 @@ export function useRecommendationFlow(userId: string) {
     logTelemetryEvent('suggestion_request', { source: regeneration ? 'regenerate' : 'recommendation' });
     generateOne(undefined, {
       onSuccess: suggestion => { setCurrentId(suggestion.id); },
-      onError: () => {
+      onError: (error: unknown) => {
         const startedAt = telemetryRequestedAt.current;
         telemetryRequestedAt.current = null;
         logTelemetryEvent('suggestion_fail', {
           error_type: regeneration ? 'regeneration' : 'generation',
           wait_ms: startedAt === null ? 0 : Date.now() - startedAt,
+          ...requestFailureDetails(error),
         });
       },
       onSettled: () => { inFlight.current = false; },

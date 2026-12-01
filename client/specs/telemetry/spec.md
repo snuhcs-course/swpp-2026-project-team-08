@@ -36,7 +36,7 @@
 | `review_save_fail` | 식후 리뷰 저장에 실패했을 때 | 없음 |
 | `suggestion_request` | 추천 화면이 추천 생성을 요청하거나 다시 생성할 때 | `source`(`recommendation`·`regenerate`) |
 | `suggestion_show` | 추천 카드가 처음 표시될 때 | `suggestion_id`, `wait_ms` |
-| `suggestion_fail` | 추천 생성 또는 재생성에 실패했을 때 | `error_type`(`generation`·`regeneration`), `wait_ms` |
+| `suggestion_fail` | 추천 생성 또는 재생성에 실패했을 때 | `error_type`(`generation`·`regeneration`), `wait_ms`, `reason`, `status`, `error_code` |
 | `suggestion_save` | 추천을 저장했을 때 | `suggestion_id`, `action`(`use_now`·`save`) |
 | `suggestion_dismiss` | 거절 사유를 고르고 추천을 거절했을 때 | `suggestion_id`, `reasons`, `reason_count` |
 | `suggestion_undo` | 저장·거절을 되돌렸을 때 | `suggestion_id` |
@@ -45,6 +45,9 @@
 | `try_start` | 저장한 추천에서 시도 기록을 눌렀을 때 | `suggestion_id` |
 | `try_confirm` | 추천을 연결한 식사 기록 저장에 성공했을 때, 연결한 추천마다 | `suggestion_id`, `entry`(`try`·`linked`) |
 
+- `reason`은 `network`(서버에 닿지 못함), `timeout`(대기 시간 초과), `server`(서버가 오류 응답),
+  `bad_response`(응답을 쓸 수 없음), `unknown` 중 하나다. `status`와 `error_code`는 `server`일 때만 보내며
+  오류 메시지 글은 보내지 않는다.
 - 앱이 직접 연 카메라·갤러리·파일 선택 화면에 있는 동안은 `left_app`을 기록하지 않는다.
 - `duration_sec`은 화면을 연 시점부터 저장까지의 시간이다. 초안을 이어서 작성하면 이어서 연 시점부터 잰다.
 - `hours_since_checkin`은 식사 기록을 저장한 시점부터 리뷰를 연 시점까지의 시간이며 소수 첫째 자리까지다.

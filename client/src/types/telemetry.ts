@@ -1,8 +1,14 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: Telemetry 이벤트 이름과 매개변수 타입 정의
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 추천 생성 실패 원인 매개변수 추가
 
 /** 1 = yes, 0 = no. Analytics accepts only strings and numbers. */
 export type TelemetryFlag = 0 | 1;
+
+/** Why a request failed, as far as the app can tell. */
+export type TelemetryFailureReason =
+  | 'network' | 'timeout' | 'server' | 'bad_response' | 'unknown';
 
 export type TelemetryFlow = 'checkin' | 'review';
 /** `back`: previous step; `closed`: left the flow unsaved; `left_app`: app in background. */
@@ -71,7 +77,14 @@ export type TelemetryEventParams = {
   review_save_fail: Record<string, never>;
   suggestion_request: { source: 'recommendation' | 'regenerate' };
   suggestion_show: { suggestion_id: string; wait_ms?: number };
-  suggestion_fail: { error_type: string; wait_ms: number };
+  suggestion_fail: {
+    error_type: string;
+    wait_ms: number;
+    reason: TelemetryFailureReason;
+    /** HTTP status and the server's fixed error code; only when `reason` is `server`. */
+    status?: number;
+    error_code?: string;
+  };
   /** `use_now`: saved and opened a check-in at once; `save`: saved for later. */
   suggestion_save: { suggestion_id: string; action: 'use_now' | 'save' };
   suggestion_dismiss: { suggestion_id: string; reasons: string; reason_count: number };

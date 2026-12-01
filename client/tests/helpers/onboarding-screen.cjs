@@ -5,7 +5,7 @@
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 추천 재생성 요청 UUID 생성을 화면 테스트에서 지원
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 앱과 동일한 QueryClient 재시도 정책으로 화면 검증
+// Changed: 공통 QueryClient 정책과 비로그인 회원가입·로그인 복구 화면 검증 지원
 const { beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -113,16 +113,16 @@ beforeEach(async () => {
 
 async function mountOnboarding(t, draft, {
   submit, loadProfile, signIn, completion = false, initialPath = draft ? `/onboarding/${draft.step}` : '/',
-  waitUntilReady = true,
+  waitUntilReady = true, authenticated = true,
 } = {}) {
-  await saveSession({ accessToken: 'access', refreshToken: 'refresh',
+  if (authenticated) await saveSession({ accessToken: 'access', refreshToken: 'refresh',
     user: { id: '1', email: 'parent@example.com', fullName: 'Parent' } });
   if (draft !== undefined) await saveDraft(draft);
   const submissions = [];
   t.mock.method(global, 'fetch', async (url, init = {}) => {
     const pathname = new URL(url).pathname;
     const method = init.method ?? 'GET';
-    if (signIn && (pathname === '/api/v1/auth/login' || pathname === '/api/v1/auth/me')) return signIn(pathname, init);
+    if (signIn && ['/api/v1/auth/signup', '/api/v1/auth/login', '/api/v1/auth/me'].includes(pathname)) return signIn(pathname, init);
     if (pathname === '/api/v1/onboarding') {
       if (method === 'PUT') {
         const body = JSON.parse(init.body);

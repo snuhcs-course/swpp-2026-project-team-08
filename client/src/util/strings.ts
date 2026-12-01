@@ -152,7 +152,7 @@ const en = {
     loginFailed: 'Email or password is incorrect.',
     emailTaken: 'This email is already registered. Log in instead.',
     signupFailed: 'Could not create this account. Try again.',
-    authNetwork: 'Could not reach the server. Use the same Wi-Fi as this computer and start the API with --host 0.0.0.0.',
+    authNetwork: 'Please check your network connection.',
   },
   mealCheckin: {
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },

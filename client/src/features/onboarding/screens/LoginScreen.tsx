@@ -2,6 +2,8 @@
 // Changed: 로그인 후 계정별 온보딩 초안 복원
 // AI-generated with Grok 4.6, 2026-10-15, reviewed by Doyeon Kim
 // Changed: 식사 기록·로그인 기능 추가
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 회원가입 후 로그인 전환 시 이메일 유지
 
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -21,7 +23,7 @@ export function LoginScreen() {
   const profile = useProfile();
   const onboarding = useOnboarding();
   const s = copyFor(profile.language);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(onboarding.draft.caregiverEmail);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | undefined>();

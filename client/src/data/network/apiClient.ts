@@ -31,6 +31,10 @@ export function requestFailureKind(error: unknown): RequestFailureKind | null {
   return null;
 }
 
+export function isConnectionError(error: unknown): boolean {
+  return requestFailureKind(error) === 'connection';
+}
+
 // 앱이 직접 취소한 요청인지 검사
 function isAbort(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';

@@ -9,6 +9,8 @@
 # Changed: 개별 조리법 저장·수정과 이전 통합값 조회 검증
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 추천 응답에서 조리법을 뺀 계약에 맞춰 레거시 조리법 조회 검증 변경
+# AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+# Changed: 다른 식사 검증용 입력을 중복되지 않는 내용으로 구분
 
 """인증된 식사 저장·수정·리뷰·삭제와 추천 시도 연결."""
 
@@ -392,10 +394,12 @@ async def test_update_foods_keeps_the_recommendation_tries_of_kept_foods(
 
 
 @pytest.mark.asyncio
-async def test_update_foods_rejects_unknown_or_foreign_food_ids(api_client: AsyncClient) -> None:
+async def test_존재하지_않거나_다른_식사의_음식_ID는_수정할_수_없다(
+    api_client: AsyncClient,
+) -> None:
     headers = await auth_headers(api_client, "edit@example.com")
     first = await save_meal(api_client, headers)
-    second = await save_meal(api_client, headers)
+    second = await save_meal(api_client, headers, meal_payload(food_payload("다른 식사")))
     before = (await api_client.get(f"/api/v1/meals/{first['id']}", headers=headers)).json()
     for food_id in ("9999", second["foods"][0]["id"]):
         response = await api_client.put(
@@ -570,10 +574,10 @@ async def test_review_rejects_malformed_results(api_client: AsyncClient, case: s
 
 
 @pytest.mark.asyncio
-async def test_invalid_review_preserves_previous_review(api_client: AsyncClient) -> None:
+async def test_잘못된_리뷰_요청은_이전_리뷰를_보존한다(api_client: AsyncClient) -> None:
     headers = await auth_headers(api_client, "review-recover@example.com")
     saved = await save_meal(api_client, headers)
-    other = await save_meal(api_client, headers)
+    other = await save_meal(api_client, headers, meal_payload(food_payload("다른 식사")))
     url = f"/api/v1/meals/{saved['id']}"
     written = await api_client.put(f"{url}/review", headers=headers, json=review_payload(saved))
     assert written.status_code == 200

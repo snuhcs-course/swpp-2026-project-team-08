@@ -5,8 +5,14 @@
 
 # AI-generated with GPT-6, 2026-11-04, reviewed by Haechan Jung
 # Changed: 최신 식사 동작 유지 및 입력·응답 모듈 경로 정리
+# AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+# Changed: 동일한 체크인 내용의 중복 저장 방지
 
 """인증된 사용자의 식사와 음식, 재료, 식후 리뷰를 저장한다."""
+
+from collections import Counter
+from collections.abc import Iterable
+from typing import NamedTuple
 
 from sqlalchemy import delete, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,8 +33,10 @@ from app.models import (
     Meal,
     MealFood,
     MealFoodIngredient,
+    User,
 )
 from app.models.food_recommendation_enums import FoodRecommendationStatus
+from app.models.meal_enums import MealCookingMethod
 
 # 식사에 연결(시도)할 수 있는 추천. 이미 시도한 추천도 다른 식사에 다시 연결할 수 있다.
 LINKABLE_STATUSES = (FoodRecommendationStatus.SAVED, FoodRecommendationStatus.TRIED)
@@ -68,6 +76,56 @@ def _is_reviewed(records: MealRecords) -> bool:
     return any(item.food.outcome is not None for item in records.foods)
 
 
+class MealSaveResult(NamedTuple):
+    records: MealRecords
+    already_saved: bool
+
+
+def _food_key(
+    name: str,
+    cooking_method: MealCookingMethod | None,
+    serving_note: str | None,
+    acceptance: int | None,
+    ingredients: Iterable[str],
+    recommendation_ids: Iterable[int],
+) -> tuple:
+    return (
+        name,
+        cooking_method,
+        serving_note,
+        acceptance,
+        tuple(sorted(ingredients)),
+        tuple(sorted(recommendation_ids)),
+    )
+
+
+def _same_foods(records: MealRecords, data: MealData) -> bool:
+    # 음식·재료·추천 연결의 표시 순서와 식후 리뷰는 체크인 내용에 포함하지 않는다.
+    requested = Counter(
+        _food_key(
+            food.name,
+            food.cooking_method,
+            food.serving_note,
+            food.acceptance,
+            (item.name for item in food.ingredients),
+            food.food_recommendation_ids,
+        )
+        for food in data.foods
+    )
+    stored = Counter(
+        _food_key(
+            item.food.name,
+            item.food.cooking_method,
+            item.food.serving_note,
+            item.food.acceptance,
+            (ingredient.name for ingredient in item.ingredients),
+            (attempt.food_recommendation_id for attempt, _ in item.tries),
+        )
+        for item in records.foods
+    )
+    return requested == stored
+
+
 class MealService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -97,10 +155,34 @@ class MealService:
         await self._session.delete(meal)
         await self._session.flush()
 
-    async def write(self, *, user_id: int, data: MealData) -> MealRecords:
+    async def write(self, *, user_id: int, data: MealData) -> MealSaveResult:
         # 검증에 실패한 식사가 일부만 저장되지 않도록 한 단위로 묶는다.
         async with self._session.begin_nested():
-            return await self._write(user_id=user_id, data=data)
+            # 같은 계정의 동시 저장도 기존 기록 확인 후 차례로 처리한다.
+            await self._session.scalar(select(User.id).where(User.id == user_id).with_for_update())
+            existing = await self._find_same_meal(user_id=user_id, data=data)
+            if existing is not None:
+                return MealSaveResult(records=existing, already_saved=True)
+            return MealSaveResult(
+                records=await self._write(user_id=user_id, data=data), already_saved=False
+            )
+
+    async def _find_same_meal(self, *, user_id: int, data: MealData) -> MealRecords | None:
+        candidates = (
+            await self._session.scalars(
+                select(Meal).where(
+                    Meal.user_id == user_id,
+                    Meal.meal_date == data.meal_date,
+                    Meal.meal_type == data.meal_type,
+                    Meal.setting == data.setting,
+                    Meal.before_photo_uri == data.before_photo_uri,
+                )
+            )
+        ).all()
+        for records in await meals_records(self._session, candidates):
+            if _same_foods(records, data):
+                return records
+        return None
 
     async def _write(self, *, user_id: int, data: MealData) -> MealRecords:
         if any(_has_duplicate_ingredient(food) for food in data.foods):

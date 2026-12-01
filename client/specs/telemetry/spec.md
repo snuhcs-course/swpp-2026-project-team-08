@@ -45,6 +45,7 @@
 | `try_start` | 저장한 추천에서 시도 기록을 눌렀을 때 | `suggestion_id` |
 | `try_confirm` | 추천을 연결한 식사 기록 저장에 성공했을 때, 연결한 추천마다 | `suggestion_id`, `entry`(`try`·`linked`) |
 
+- 앱이 직접 연 카메라·갤러리·파일 선택 화면에 있는 동안은 `left_app`을 기록하지 않는다.
 - `duration_sec`은 화면을 연 시점부터 저장까지의 시간이다. 초안을 이어서 작성하면 이어서 연 시점부터 잰다.
 - `hours_since_checkin`은 식사 기록을 저장한 시점부터 리뷰를 연 시점까지의 시간이며 소수 첫째 자리까지다.
 - `has_ingredient_results`는 음식 전체가 아니라 재료 단위로 결과를 고른 음식이 하나라도 있으면 1이다.

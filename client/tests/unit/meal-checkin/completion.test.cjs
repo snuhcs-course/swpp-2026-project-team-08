@@ -9,6 +9,8 @@
 // AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 완료 입력 경계·요청 변환·서버 ID 연결과 대기 중 중복 제출 검증
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 저장 결과 판별과 중복 응답의 동일 모델 변환 검증
 
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,7 +24,7 @@ const { values } = require('../../helpers/native-boundaries.cjs').nativeBoundari
 const { confirmFoods, mealFromDraft } = require('../../../src/features/meal-checkin/rules.ts');
 const { prepareMealWrite, writeMeal } = require('../../../src/data/api/mealWriteApi.ts');
 const { toMealDetail } = require('../../../src/data/dto/mealDto.ts');
-const { toLegacyMeal } = require('../../../src/data/dto/mealLegacyDto.ts');
+const { toLegacyMeal, toMealSaveResult } = require('../../../src/data/dto/mealLegacyDto.ts');
 const { useMealCheckin } = require('../../../src/features/meal-checkin/hooks/useMealCheckin.ts');
 const { saveMealDraft } = require('../../../src/data/storage/mealStorage.ts');
 const { completionDraft, expectedWrite, completionResponse } = require('../../fixtures/meal-completion.cjs');
@@ -85,7 +87,8 @@ test('사진이 있으면 저장 요청에 포함하고 없으면 미첨부로 �
 test('추천 ID는 연결된 음식에만 보내고, 저장 성공 후 연결 대상을 서버 음식 ID로 바꾼다', async t => {
   const meal = mealFromDraft(completionDraft({ linked: true }));
   const request = respond(t, completionResponse({ linked: true }));
-  const saved = await writeMeal(meal);
+  const { kind, meal: saved } = await writeMeal(meal);
+  assert.equal(kind, 'saved');
   assert.deepEqual(JSON.parse(request.mock.calls[0].arguments[1].body), expectedWrite({ linked: true }));
   assert.equal(saved.id, '900');
   assert.deepEqual(saved.foods, meal.foods.map((food, i) => ({ ...food, id: ['901', '902'][i] })));
@@ -125,4 +128,27 @@ test('저장 응답을 기다리는 동안 다시 저장해도 요청은 한 번
   await act(async () => { pending.resolve(Response.json(completionResponse())); await first; });
   assert.equal(h.current.draft.step, 'complete');
   assert.equal(h.current.draft.savedMealId, '900');
+});
+
+
+test('신규 저장과 중복 응답은 같은 식사 모델로 변환하고 서버 음식 순서와 ID를 따른다', () => {
+  const submitted = mealFromDraft(completionDraft({ linked: true }));
+  const response = completionResponse({ linked: true });
+  response.foods.reverse();
+  const saved = toMealSaveResult(response, submitted);
+  const duplicate = toMealSaveResult({ ...response, already_saved: true }, submitted);
+  assert.equal(saved.kind, 'saved');
+  assert.equal(duplicate.kind, 'duplicate');
+  assert.deepEqual(duplicate.meal, saved.meal);
+  assert.deepEqual(saved.meal.foods.map(food => food.id), ['902', '901']);
+  assert.deepEqual(saved.meal.suggestionLinks, [{ ...submitted.suggestionLinks[0], foodId: '901' }]);
+  assert.deepEqual(toMealSaveResult({ ...response, already_saved: false }, submitted), saved);
+});
+
+test('중복 여부가 불리언이 아니면 저장 응답을 거부한다', () => {
+  const submitted = mealFromDraft(completionDraft());
+  for (const already_saved of ['true', 1, null]) {
+    assert.throws(() => toMealSaveResult({ ...completionResponse(), already_saved }, submitted),
+      /Invalid meal save response/);
+  }
 });

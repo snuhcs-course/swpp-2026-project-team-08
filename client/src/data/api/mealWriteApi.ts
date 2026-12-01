@@ -3,9 +3,12 @@
 
 // AI-generated with GPT-6, 2026-11-19, reviewed by Haechan Jung
 // Changed: 고정 조리법 ID를 DTO에서 직접 저장
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 이미 저장된 식사 응답 구분
 
-import type { Meal as CheckinMeal } from '../../types/meal';
-import { toMealDetail, toMealWrite } from '../dto/mealDto';
+import type { Meal as CheckinMeal, ServerMealSaveResult } from '../../types/meal';
+import { toMealWrite } from '../dto/mealDto';
+import { toMealSaveResult } from '../dto/mealLegacyDto';
 import { apiRequest } from '../network/apiClient';
 
 
@@ -35,27 +38,11 @@ export function prepareMealWrite(meal: CheckinMeal) {
   return { body };
 }
 
-export async function writeMeal(meal: CheckinMeal): Promise<CheckinMeal> {
+export async function writeMeal(meal: CheckinMeal): Promise<ServerMealSaveResult> {
   const { body } = prepareMealWrite(meal);
-  const saved = toMealDetail(await apiRequest<unknown>('/api/v1/meals', {
+  const response = await apiRequest<unknown>('/api/v1/meals', {
     method: 'PUT',
     body: JSON.stringify(body),
-  }));
-  if (saved.userId !== meal.childId || saved.mealDate !== meal.mealDate
-    || saved.mealType !== meal.mealType || saved.setting !== meal.setting
-    || saved.foods.length !== meal.foods.length) {
-    throw new Error('Mismatched meal response');
-  }
-  // 응답의 음식은 요청 순서대로 서버 id 를 받는다.
-  const foodIds = new Map(meal.foods.map((food, index) => [food.id, saved.foods[index].id]));
-  return {
-    ...meal,
-    id: saved.id,
-    savedAt: saved.savedAt,
-    foods: meal.foods.map((food) => ({ ...food, id: foodIds.get(food.id)! })),
-    suggestionLinks: meal.suggestionLinks?.map((link) => ({
-      ...link,
-      foodId: foodIds.get(link.foodId)!,
-    })),
-  };
+  });
+  return toMealSaveResult(response, meal);
 }

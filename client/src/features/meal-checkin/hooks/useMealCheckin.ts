@@ -21,6 +21,8 @@
 // Changed: 식전 사진 건너뛰기 시 초안 사진 초기화
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 서버 저장 결과의 식사 참조 반영
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -331,7 +333,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     setError(null);
     try {
       // Storage queues the final write after all preceding autosaves.
-      const result = await saving.mutateAsync(meal);
+      const { meal: result } = await saving.mutateAsync(meal);
       logTelemetryEvent('checkin_save', {
         duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
         food_count: result.foods.length,

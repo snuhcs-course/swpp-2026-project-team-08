@@ -2,6 +2,8 @@
 // Changed: 연결된 음식·마지막 음식·동명 음식의 삭제와 Undo 사용자 흐름 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천 응답을 음식 이름·이유·준비 방법 필드로 지정
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 카드에 수용도 표시가 없음을 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor } = require('../../helpers/meal-checkin-screen.cjs');
@@ -67,13 +69,7 @@ async function expectCard(app, expected, index) {
     ...expected.suggestionLinks.filter(link => link.foodId === food.id).map(link => link.title)]) {
     assert.ok(texts.includes(text), `${food.name}: ${text}`);
   }
-  const label = [...container.querySelectorAll('*')]
-    .find(node => node.children.length === 0 && node.textContent === 'Acceptance');
-  assert.ok(label);
-  assert.ok(!label.parentElement.textContent.includes('Not entered'));
-  const fill = [...label.parentElement.querySelectorAll('[style]')].find(node => node.style.width.endsWith('%'));
-  assert.ok(fill);
-  assert.ok(Math.abs(parseFloat(fill.style.width) - food.acceptance / 3 * 100) < 0.000001);
+  assert.ok(!texts.includes('Acceptance'));
 }
 
 function expectUndoConsumed(app) {

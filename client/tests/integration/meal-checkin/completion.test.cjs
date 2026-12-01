@@ -4,6 +4,8 @@
 // Changed: 식후 사진 확인의 식전 사진 표시와 기기 식사 목록 저장 실패 후 새 식사 시작 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 원본 없는 추천 연결 및 체크인 뒤 식사별 추천 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 편집창에서 뺀 수용도 선택 단계 제거 및 수용도 없는 요청 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, input, click, enter, waitFor, act, deferred, modal, waitForModal,
@@ -25,7 +27,7 @@ async function start(t, { empty = false, linked = false, single = false, photo =
     if (method === 'PUT' && path === '/api/v1/meals') {
       const body = JSON.parse(init.body);
       server.requests.push(body);
-      assert.deepEqual(body, expectedWrite({ linked, single, photo }));
+      assert.deepEqual(body, expectedWrite({ linked, single, photo, entered: empty }));
       // 서버 경계만 대체한다. 시도 기록 생성 자체는 서버 테스트의 책임이다.
       const result = server.next ? await server.next.promise : 'success';
       server.next = null;
@@ -60,7 +62,6 @@ async function addFood(app) {
   await click(control(modal(), 'button', 'Steamed'));
   await waitFor(() => control(modal(), 'heading', 'Add food item'));
   await enter(modal(), 'Additional detail', 'Small bowl');
-  await click(control(modal(), 'radio', 'Often Accepted'));
   await click(control(modal(), 'button', 'Save food'));
   await waitFor(() => !document.querySelector('[role="dialog"]'));
   assert.ok(control(app, 'button', 'Carrot rice'));

@@ -19,6 +19,8 @@
 // Changed: 검토 테스트 분리 및 요약·미응답·명시적 없음·원본 보존 검증
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: Cover sensory and refused-food review rows
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 require("../../helpers/register.cjs");
@@ -46,7 +48,7 @@ test("현재 답변의 자녀·알레르기·식생활·감각·거부 음식 �
     },
     { step: "family", title: "Dietary Pattern", value: "Pescatarian" },
     {
-      step: "sensory", title: "Sensory Profile",
+      step: "sensory", title: "Sensory Traits",
       value: "Likes crisp food",
     },
     {

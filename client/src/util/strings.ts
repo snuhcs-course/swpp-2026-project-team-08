@@ -54,6 +54,8 @@
 // Changed: 홈 추천 진입·카드 양면·하단 버튼·저장 목록·재생성 문구
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -70,7 +72,7 @@ const en = {
     close: 'Close', back: 'Go back', home: 'Home', language: '한국어', empty: 'No records yet',
   },
   refusedFoods: { title: (name: string) => `${name}’s Refused foods`, description: (name: string) => `Add foods that ${name} has refused before, and the reason if identifiable. We can take these into account when generating suggestions.`, review: 'Refused foods', addFood: 'Add Refused Food', reasons: 'Reasons for Refusal', foodNameExample: 'e.g. apple slices', category: 'Select category', subcategory: 'Select texture characteristic', value: 'value', skip: 'Skip' },
-  sensory: { title: 'Sensory Profile', question: (name: string) => `Are there certain textures ${name} is sensitive to?`, category: 'texture category', value: 'value', before: 'foods with', especially: ', especially', after: 'trait causes refusal.', add: '+ Add', other: 'If there are any other sensory traits you would like us to notice, please write below.', note: 'Value', remove: 'Remove' },
+  sensory: { title: 'Sensory Traits', question: (name: string) => `Are there certain textures ${name} is sensitive to?`, category: 'texture category', value: 'value', before: 'foods with', especially: ', especially', after: 'trait causes refusal.', add: '+ Add', other: 'If there are any other sensory traits you would like us to notice, please write below.', note: 'Value', remove: 'Remove' },
   onboarding: {
     progress: (step: number, total: number) => `STEP ${step} OF ${total}`,
     reviewTitle: (name: string) => `Review ${name}’s profile`,
@@ -335,7 +337,7 @@ const ko = {
     loadFailed: '정보를 불러오지 못했어요. 다시 시도해 주세요.', empty: '아직 기록이 없어요',
   },
   refusedFoods: { title: (name: string) => `${name}의 거부 음식`, description: (name: string) => `${name}가 거부한 음식과 알고 있는 이유를 추가해 주세요. 추천을 생성할 때 참고해요.`, review: '거부 음식', addFood: '거부 음식 추가', reasons: '거부 이유', foodNameExample: '예: 사과 조각', category: '유형 선택', subcategory: '식감 특성 선택', value: '특징', skip: '건너뛰기' },
-  sensory: { title: '감각 프로필', question: (name: string) => `${name}에게 민감한 식감이 있나요?`, category: '식감 유형', value: '특징', before: '음식의', especially: ', 특히', after: '특징을 거부해요.', add: '+ 추가', other: '알려주고 싶은 다른 감각 특성이 있다면 적어 주세요.', note: '내용', remove: '삭제' },
+  sensory: { title: '감각 특성', question: (name: string) => `${name}에게 민감한 식감이 있나요?`, category: '식감 유형', value: '특징', before: '음식의', especially: ', 특히', after: '특징을 거부해요.', add: '+ 추가', other: '알려주고 싶은 다른 감각 특성이 있다면 적어 주세요.', note: '내용', remove: '삭제' },
   onboarding: {
     progress: (step: number, total: number) => `${total}단계 중 ${step}단계`,
     reviewTitle: (name: string) => `${name}의 프로필 확인`,

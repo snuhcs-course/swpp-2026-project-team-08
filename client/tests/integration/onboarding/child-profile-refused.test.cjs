@@ -2,6 +2,8 @@
 // Changed: 삭제된 Safe Food 기대값 제거
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 자녀 프로필 거부 음식 편집 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act, mountDraft, waitFor, click, enter, control } = require('../../helpers/onboarding-screen.cjs');
@@ -15,7 +17,7 @@ function profile() {
   return response;
 }
 async function openChild(app) {
-  assert.equal(app.container.textContent.includes('Sensory Profile'), false);
+  assert.equal(app.container.textContent.includes('Sensory Traits'), false);
   await click(control(app, 'button', 'Child 14-5 yearsView profile >'));
   await waitFor(() => app.pathname === '/child-profile');
 }
@@ -28,7 +30,7 @@ test('child profile displays refused foods and saves edits while preserving othe
   });
   await openChild(app);
   assert.ok(control(app, 'button', 'Refused foodsApple'));
-  assert.ok(app.container.textContent.includes('Sensory Profile'));
+  assert.ok(app.container.textContent.includes('Sensory Traits'));
   assert.equal(app.container.textContent.includes('Safe Foods'), false);
   await click(control(app, 'button', 'Refused foodsApple'));
   await waitFor(() => app.pathname === '/onboarding/refused-foods');

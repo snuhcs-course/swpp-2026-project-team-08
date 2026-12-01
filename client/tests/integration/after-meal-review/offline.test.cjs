@@ -85,7 +85,8 @@ test('오프라인 리뷰는 기기 완료 화면과 홈 대기 카드에 표시
   const card = () => [...app.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Submit review'));
   await waitFor(card);
-  assert.ok(card().textContent.includes('Saved on this device'));
+  assert.ok(app.container.textContent.includes('Saved on this device'));
+  assert.equal(app.container.textContent.includes('Awaiting review'), false, '기기에 저장한 리뷰는 리뷰 대기 구역에 남지 않는다');
   await click(card());
   await waitFor(() => control(app, 'button', 'Submit review'));
   await click(control(app, 'button', 'Submit review'));

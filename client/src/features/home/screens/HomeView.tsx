@@ -4,8 +4,8 @@
 // Changed: 홈 공통 카드와 MealDetail 기반 식후 리뷰·추천 대기 목록 표시
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식사 기록 옆 홈 추천 버튼 및 안내 표시
-// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인·식후 리뷰 기기 저장 상태와 수동 제출 표시
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인·식후 리뷰의 기기 저장 기록을 한 구역의 수동 제출 카드로 표시
 
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
@@ -31,7 +31,7 @@ export type HomeViewProps = {
   data: { loggedDates: Set<string>; suggestions: { id: string; title: string; description: string }[] } | null;
   meals: Meal[];
   pendingMeals: MealDetail[];
-  deviceReviewMealIds: Set<string>;
+  deviceReviews: MealDetail[];
   deviceReviewsError: boolean;
   deviceMeals: Meal[];
   deviceMealsError: boolean;
@@ -60,8 +60,17 @@ export function HomeView(p: HomeViewProps) {
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(p.now);
   const greeting = (p.now.getHours() < 12 ? h.greetingMorning : p.now.getHours() < 18 ? h.greetingAfternoon : h.greetingEvening)(caregiverName);
   const fresh = !p.loading && !p.error && !p.meals.length && !p.draft
-    && !p.data?.suggestions.length && !p.deviceMeals.length && !p.pendingMeals.length;
+    && !p.data?.suggestions.length && !p.deviceMeals.length && !p.deviceReviews.length;
   const logLabel = p.draftLoading ? s.common.loading : p.meals.length ? h.logNewMeal : h.logMeal;
+  // 기기에 저장한 체크인과 리뷰는 같은 모양의 카드로 보여 주고 제출 동작만 다르다.
+  const deviceSavedCard = (
+    key: string, meal: Pick<MealDetail, 'mealType' | 'mealDate'> & { foods: readonly { name: string }[] },
+    actionLabel: string, onPress: () => void,
+  ) => <HomeActionCard key={key}
+    title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
+    description={`${displayDate(meal.mealDate, p.language, true)} · ${meal.foods.map(food => food.name).join(', ')}`}
+    actionLabel={actionLabel}
+    onPress={onPress} />;
   const idea = p.data?.suggestions[0];
   return <View style={styles.root}>
     <ScrollView contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={p.refreshing} onRefresh={p.onRefresh} tintColor={colors.homePrimary} />}>
@@ -101,27 +110,23 @@ export function HomeView(p: HomeViewProps) {
           <Text accessibilityRole="alert" style={styles.stateText}>{s.afterMealReview.loadFailed}</Text>
           <AppButton secondary label={s.common.retry} onPress={p.onRefresh} />
         </View>}
-        {p.deviceMeals.length > 0 && <View style={styles.section}>
+        {(p.deviceMeals.length > 0 || p.deviceReviews.length > 0) && <View style={styles.section}>
           <Text style={styles.sectionTitle}>{s.mealCheckin.deviceSaved}</Text>
-          {p.deviceMeals.map(meal => <HomeActionCard key={meal.id}
-            title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
-            description={`${displayDate(meal.mealDate, p.language, true)} · ${meal.foods.map(food => food.name).join(', ')}`}
-            actionLabel={s.mealCheckin.submitDeviceMeal}
-            onPress={() => p.onDeviceMeal(meal.id)} />)}
+          {p.deviceMeals.map(meal => deviceSavedCard(
+            `checkin:${meal.id}`, meal, s.mealCheckin.submitDeviceMeal, () => p.onDeviceMeal(meal.id)))}
+          {p.deviceReviews.map(meal => deviceSavedCard(
+            `review:${meal.id}`, meal, s.afterMealReview.submitDeviceReview, () => p.onReviewMeal(meal.id)))}
         </View>}
         {p.pendingMeals.length > 0 && <View style={[styles.section, { marginBottom: -6 }]}>
           <Text style={styles.sectionTitle}>{h.afterMealTitle}</Text>
-          {p.pendingMeals.map(meal => {
-            const deviceSaved = p.deviceReviewMealIds.has(meal.id);
-            return <HomeActionCard key={meal.id}
-              title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
-              description={`${displayDate(meal.mealDate, p.language, true)} · ${deviceSaved ? s.mealCheckin.deviceSaved : s.mealCheckin.draftFoodCount(meal.foods.length)}`}
-              actionLabel={deviceSaved ? s.afterMealReview.submitDeviceReview : h.awaitingReview}
-              actionIcon={<HomeAssetIcon name="review" />}
-              accessibilityLabel={`${name} · ${s.mealCheckin.types[meal.mealType]} · ${displayDate(meal.mealDate, p.language, true)} · ${deviceSaved ? s.afterMealReview.submitDeviceReview : h.awaitingReview}`}
-              onPress={() => p.onReviewMeal(meal.id)}
-            />;
-          })}
+          {p.pendingMeals.map(meal => <HomeActionCard key={meal.id}
+            title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
+            description={`${displayDate(meal.mealDate, p.language, true)} · ${s.mealCheckin.draftFoodCount(meal.foods.length)}`}
+            actionLabel={h.awaitingReview}
+            actionIcon={<HomeAssetIcon name="review" />}
+            accessibilityLabel={`${name} · ${s.mealCheckin.types[meal.mealType]} · ${displayDate(meal.mealDate, p.language, true)} · ${h.awaitingReview}`}
+            onPress={() => p.onReviewMeal(meal.id)}
+          />)}
         </View>}
         {fresh && <>
           <HomeCalendarView language={p.language} now={p.now} meals={p.meals} onDate={p.onMealHistory} />

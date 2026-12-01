@@ -10,8 +10,8 @@
 // Changed: 홈 추천에 필요한 식사 기록 확인 및 저장 추천 음식명 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천을 음식 이름·이유로 표시하고 식사 기록 확인 제거
-// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 기기 체크인·리뷰 조회와 홈 자동 조회·사용자 재시도 안내 구분
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 기기 체크인·리뷰 목록 분리와 홈 자동 조회·사용자 재시도 안내 구분
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSavedSuggestionsForCheckin } from '../../../data/queries/checkinReferenceQueries';
@@ -28,11 +28,10 @@ export function useHome(profile: ChildProfile) {
   const draft = useMealDraft(profile.id);
   const local = useMeals(profile.id);
   const reviews = useDeviceReviews(profile.id);
-  const deviceReviews = reviews.data ?? [];
-  const deviceReviewDetails = new Map(deviceReviews.map(item => [item.review.mealId, item.detail]));
-  const deviceReviewMealIds = new Set(deviceReviewDetails.keys());
+  // 기기에 저장한 리뷰는 서버 목록과 별개로, 저장할 때 함께 보관한 식사 상세로 표시한다.
+  const deviceReviews = (reviews.data ?? []).map(item => item.detail);
+  const deviceReviewMealIds = new Set(deviceReviews.map(meal => meal.id));
   const details = meals.data ?? [];
-  const serverMealIds = new Set(details.map(item => item.id));
   const [now, setNow] = useState(() => new Date());
   const refetchMeals = meals.refetch;
   const refetchSaved = saved.refetch;
@@ -61,13 +60,9 @@ export function useHome(profile: ChildProfile) {
     now,
     deviceMeals: (local.data ?? []).filter(meal => meal.pendingUpload),
     deviceMealsError: local.isError,
-    pendingMeals: [
-      ...details.filter(item => item.review === null || deviceReviewMealIds.has(item.id))
-        .map(item => deviceReviewDetails.get(item.id) ?? item),
-      ...deviceReviews.filter(item => !serverMealIds.has(item.review.mealId)).map(item => item.detail),
-    ],
-    deviceReviewMealIds,
+    deviceReviews,
     deviceReviewsError: reviews.isError,
+    pendingMeals: details.filter(item => item.review === null && !deviceReviewMealIds.has(item.id)),
     storedMeals,
     draft: draft.data?.step !== 'complete' ? (draft.data ?? null) : null,
     lastSavedMealId: draft.data?.savedMealId ?? undefined,

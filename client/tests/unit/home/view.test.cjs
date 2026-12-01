@@ -30,8 +30,8 @@
 // Changed: 종합 UI 검증을 담당 기능·컴포넌트별 파일로 분리
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 식사 기록·추천 버튼 표시 검증
-// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 기기 저장 카드·리뷰 입력·조회 실패 표시 검증과 테스트 이름 한글화
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인·리뷰 기기 저장 카드·조회 실패 표시 검증과 테스트 이름 한글화
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -55,7 +55,7 @@ function homeProps() {
     draftLoading: false,
     draftError: false,
     pendingMeals: [],
-    deviceReviewMealIds: new Set(),
+    deviceReviews: [],
     deviceReviewsError: false,
     deviceMeals: [],
     deviceMealsError: false,
@@ -187,6 +187,12 @@ test('기기 기록 카드는 제출 동작을 표시하고 불러오기 실패�
     ...homeProps(), deviceMeals: [meal],
   }));
   assert.match(cardHtml, /Submit check-in/);
+  const reviewHtml = renderToStaticMarkup(React.createElement(HomeView, {
+    ...homeProps(), deviceReviews: [{ ...meal, id: 'reviewed-meal' }],
+  }));
+  assert.match(reviewHtml, /Saved on this device[\s\S]*Rice[\s\S]*Submit review/,
+    '기기에 저장한 리뷰도 체크인과 같은 구역의 카드로 표시한다');
+  assert.doesNotMatch(reviewHtml, /Awaiting review/);
   const errorHtml = renderToStaticMarkup(React.createElement(HomeView, {
     ...homeProps(), deviceMealsError: true,
   }));

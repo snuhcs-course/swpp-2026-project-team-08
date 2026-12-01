@@ -54,8 +54,8 @@
 // Changed: 홈 추천 진입·카드 양면·하단 버튼·저장 목록·재생성 문구
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 공통 실패 안내·확인 버튼과 체크인 기기 저장·수동 제출 문구
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 공통 실패·확인 버튼·체크인 기기 저장 실패·수동 제출 안내 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -157,6 +157,7 @@ const en = {
   mealCheckin: {
     alreadySaved: 'This meal has already been saved.',
     deviceSaved: 'Saved on this device',
+    deviceSaveFailed: 'Could not save this check-in on your device. Your entries are preserved. Free up storage and try again.',
     deviceSavedHint: 'This check-in is stored on this device only. Submit it when you are connected.',
     submitDeviceMeal: 'Submit check-in',
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },
@@ -437,6 +438,7 @@ const ko = {
   mealCheckin: {
     alreadySaved: '이미 저장된 식사입니다.',
     deviceSaved: '기기에 저장됨',
+    deviceSaveFailed: '체크인을 기기에 저장하지 못했습니다. 입력한 내용은 유지됩니다. 기기의 저장 공간을 확인하고 다시 시도해 주세요.',
     deviceSavedHint: '이 체크인은 기기에만 저장되어 있습니다. 네트워크 연결 후 제출해 주세요.',
     submitDeviceMeal: '체크인 제출하기',
     titles: { details: '식사 정보', photo: '식전 사진', preview: '사진 확인', method: '식사 기록', analyzing: '사진 분석 중', 'analysis-error': '분석 실패', foods: '음식 확인', complete: '식사 저장 완료' },

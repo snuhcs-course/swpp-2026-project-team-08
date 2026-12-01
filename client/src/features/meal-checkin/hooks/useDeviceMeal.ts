@@ -1,8 +1,9 @@
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 기기 저장 체크인 조회와 수동 제출
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 기기 저장 체크인 조회·수동 제출과 기기 저장 실패 구분
 
 import { useRef } from 'react';
 import { useMeals, useSaveMeal } from '../../../data/queries/mealQueries';
+import { DeviceSaveError } from '../../../data/storage/deviceSaveError';
 
 export function useDeviceMeal(childId: string, mealId: string) {
   const meals = useMeals(childId);
@@ -16,6 +17,7 @@ export function useDeviceMeal(childId: string, mealId: string) {
     reload: meals.refetch,
     saving: saving.isPending,
     saveError: saving.isError,
+    deviceSaveError: saving.error instanceof DeviceSaveError,
     submit: async () => {
       if (!meal?.pendingUpload || busy.current) return null;
       busy.current = true;

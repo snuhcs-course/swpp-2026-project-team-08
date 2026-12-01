@@ -13,8 +13,8 @@
 // Changed: 이전 초안의 조리법을 지원하는 ID 또는 미입력으로 복원
 // AI-generated with GPT-6, 2026-11-23, reviewed by Haechan Jung
 // Changed: 식사 완료 기록을 먼저 저장하고 홈 식사 요약의 중복 저장 제거
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장과 수동 제출
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인 기기 저장·수동 제출과 입력 검증·기기 쓰기 실패 구분
 
 import { hasMealDraftInput } from '../../rules/mealDraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,6 +22,7 @@ import type { FoodItem, Meal, MealDraft } from '../../types/meal';
 import { cookingMethodIds } from '../../types/recordValues';
 import { isDraft, isMeal } from './mealValidation';
 import { updateHomeRecords } from './homeStorage';
+import { DeviceSaveError } from './deviceSaveError';
 const draftKey = (id: string) => `nurturebites.meal-draft.${id}.v1`;
 const mealsKey = (id: string) => `nurturebites.meals.${id}.v1`;
 // One queue per child also serializes final save against pending autosaves.
@@ -148,7 +149,9 @@ export const saveDeviceMeal = (meal: Meal): Promise<Meal> =>
     if (!isMeal(meal, meal.childId)) throw new Error('Invalid meal');
     const saved = { ...meal, pendingUpload: true };
     const meals = (await readMeals(meal.childId)).filter((entry) => entry.id !== meal.id);
-    await AsyncStorage.setItem(mealsKey(meal.childId), JSON.stringify([...meals, saved]));
+    await AsyncStorage.setItem(mealsKey(meal.childId), JSON.stringify([...meals, saved])).catch(error => {
+      throw new DeviceSaveError(error);
+    });
     return saved;
   });
 export const saveMeal = (meal: Meal): Promise<Meal> =>

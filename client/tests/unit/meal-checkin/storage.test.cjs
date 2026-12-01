@@ -7,6 +7,8 @@
 // Changed: 초안 저장 중복 검증 이동 및 과거 사진 분석 단계 복원 테스트 제거
 // AI-generated with GPT-6, 2026-11-23, reviewed by Haechan Jung
 // Changed: Unit 테스트를 기능별로 이동하고 기존 홈 저장값의 호환성 검증
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 기기 식사 저장의 입력·읽기·쓰기 오류 구분과 재시도 검증
 const { test } = require('node:test');
 
 const assert = require('node:assert/strict');
@@ -17,7 +19,7 @@ const { completeDraft } = require('../../fixtures/meal-checkin.cjs');
 
 const { createMemoryStorage } = require('../../helpers/memory-storage.cjs');
 
-const { values, storage } = createMemoryStorage();
+const { values, storage, failNextWrite } = createMemoryStorage();
 
 const { mockModules } = require('../../helpers/mock-modules.cjs');
 
@@ -29,7 +31,48 @@ const { newFood } = require('../../../src/rules/foodDraft.ts');
 
 const { isDraft } = require('../../../src/data/storage/mealValidation.ts');
 
-const { readMealDraft, saveMealDraft, readMeals, saveMeal, deleteLocalMeal } = require('../../../src/data/storage/mealStorage.ts');
+const { readMealDraft, saveMealDraft, readMeals, saveMeal, deleteLocalMeal,
+  saveDeviceMeal } = require('../../../src/data/storage/mealStorage.ts');
+const { DeviceSaveError } = require('../../../src/data/storage/deviceSaveError.ts');
+
+test('잘못된 식사는 기기 쓰기 실패로 분류하지 않고 저장하지 않는다', async () => {
+  const meal = mealFromDraft(completeDraft('invalid-device-meal'));
+  await assert.rejects(saveDeviceMeal({ ...meal, mealType: 'invalid' }), error => {
+    assert.equal(error instanceof DeviceSaveError, false);
+    assert.equal(error.message, 'Invalid meal');
+    return true;
+  });
+  assert.deepEqual(await readMeals(meal.childId), []);
+});
+
+test('기존 식사 목록이 손상되면 저장 공간 오류로 분류하거나 목록을 덮어쓰지 않는다', async () => {
+  const meal = mealFromDraft(completeDraft('corrupt-device-meals'));
+  const key = `nurturebites.meals.${meal.childId}.v1`;
+  values.set(key, 'broken json');
+  await assert.rejects(saveDeviceMeal(meal), error => {
+    assert.equal(error instanceof DeviceSaveError, false);
+    assert.ok(error instanceof SyntaxError);
+    return true;
+  });
+  assert.equal(values.get(key), 'broken json');
+});
+
+test('기기 쓰기 실패만 저장 공간 오류로 분류하고 초안 보존 후 재시도할 수 있다', async () => {
+  const draft = completeDraft('failed-device-write');
+  const meal = mealFromDraft(draft);
+  await saveMealDraft(draft);
+  failNextWrite(`nurturebites.meals.${meal.childId}.v1`);
+  await assert.rejects(saveDeviceMeal(meal), error => {
+    assert.ok(error instanceof DeviceSaveError);
+    assert.equal(error.cause.message, 'Disk full');
+    return true;
+  });
+  assert.deepEqual(await readMeals(meal.childId), []);
+  assert.deepEqual((await readMealDraft(meal.childId)).foods, draft.foods);
+  const saved = await saveDeviceMeal(meal);
+  assert.equal(saved.pendingUpload, true);
+  assert.deepEqual(await readMeals(meal.childId), [saved]);
+});
 
 test('식사를 저장해도 홈에 식사 요약이 생기지 않고, 식사를 삭제하면 해당 식사에 연결된 추천만 사라진다', async () => {
   const meal = mealFromDraft(completeDraft('home-records'));

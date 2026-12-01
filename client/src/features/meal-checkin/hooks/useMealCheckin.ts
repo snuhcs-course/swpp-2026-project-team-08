@@ -21,8 +21,8 @@
 // Changed: 식전 사진 건너뛰기 시 초안 사진 초기화
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 서버 저장 결과 반영과 체크인 기기 저장·수동 제출
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 서버 저장 결과 반영·체크인 기기 저장·수동 제출과 저장 실패 구분
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -36,6 +36,7 @@ import {
   readMealDraft,
   saveMealDraft,
 } from '../../../data/storage/mealStorage';
+import { DeviceSaveError } from '../../../data/storage/deviceSaveError';
 import { deleteMealPhoto, pickMealPhoto, PhotoError } from '../../../data/device/mealPhotoPicker';
 import {
   clearTelemetryFlow,
@@ -83,7 +84,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
   const [saveStatus, setSaveStatus] = useState<'saving' | 'saved' | 'error'>(
     'saved',
   );
-  const [error, setError] = useState<'permission' | 'image' | 'save' | null>(
+  const [error, setError] = useState<'permission' | 'image' | 'save' | 'device-save' | null>(
     null,
   );
   const [picking, setPicking] = useState(false);
@@ -363,9 +364,9 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
         setSaveStatus('saved');
       }
       return mounted.current ? result : null;
-    } catch {
+    } catch (error) {
       logTelemetryEvent('checkin_save_fail', { step: value.step });
-      if (mounted.current) setError('save');
+      if (mounted.current) setError(error instanceof DeviceSaveError ? 'device-save' : 'save');
       return null;
     } finally {
       busy.current = false;

@@ -19,6 +19,8 @@
 
 // AI-generated with GPT-6, GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 장소 없이 사진 단계 진행 및 식사 기본 정보 자동 저장 상태 표시
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인 기기 저장 실패 안내와 오류 문구 선택 정리
 
 import { ProgressBar } from '../../../components/ProgressBar';
 import { AppHeader } from '../../../components/AppHeader';
@@ -59,8 +61,18 @@ export function MealCheckinView(p: MealCheckinViewProps) {
   const [savePanelHidden, setSavePanelHidden] = useState(false);
   const [replaceConfirm, setReplaceConfirm] = useState(false);
   const a = abcCopyFor(p.language);
+  const errorMessage = (error: MealCheckinViewProps['error']) => {
+    switch (error) {
+      case 'device-save': return m.deviceSaveFailed;
+      case 'save': return m.saveFailed;
+      case 'permission': return m.permission;
+      case 'image': return m.imageError;
+      default: return null;
+    }
+  };
   const [replace, setReplace] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const message = errorMessage(p.error) ?? (imageError ? m.imageError : null);
   const review = d.step === "foods";
   const linking = p.suggestionLinking;
   const editingLink = d.editingSuggestionLink;
@@ -82,8 +94,9 @@ export function MealCheckinView(p: MealCheckinViewProps) {
     complete: 4,
   }[d.step];
 
-  if (!savePanelHidden && d.step !== 'complete' && (p.saving || p.error === 'save')) return <MealSaveStatusView
+  if (!savePanelHidden && d.step !== 'complete' && (p.saving || p.error === 'save' || p.error === 'device-save')) return <MealSaveStatusView
     status={p.saving ? 'saving' : 'error'} language={p.language}
+    errorMessage={p.error === 'device-save' ? m.deviceSaveFailed : undefined}
     photos={d.photo ? [{ uri: d.photo.uri, label: m.beforeMealBadge }] : []}
     mealDate={d.mealDate} mealType={d.mealType} foods={d.foods} onRetry={p.onConfirm} onSaveExit={p.onSaveExit}
     onReturn={() => setSavePanelHidden(true)} />;
@@ -207,15 +220,9 @@ export function MealCheckinView(p: MealCheckinViewProps) {
                 }}
               />
             )}
-            {(p.error || imageError) && (
+            {message && (
               <Text accessibilityRole="alert" style={ui.error}>
-                {p.error === "save"
-                  ? m.saveFailed
-                  : p.error === "permission"
-                    ? m.permission
-                    : p.error === "image" || imageError
-                      ? m.imageError
-                      : s.common.saveFailed}
+                {message}
               </Text>
             )}
           </ScrollView>
@@ -237,7 +244,7 @@ export function MealCheckinView(p: MealCheckinViewProps) {
                   label={
                     p.saving
                       ? a.savingMeal
-                      : p.error === "save"
+                      : p.error === "save" || p.error === 'device-save'
                         ? s.common.retry
                         : m.confirmFoods
                   }

@@ -113,6 +113,7 @@ test('기기 저장 실패는 입력을 유지하며 재시도 성공 후 기기
   await click(control(app, 'button', 'Save check-in'));
   await waitFor(() => control(app, 'button', 'Retry'));
   assert.equal(app.pathname, '/meal-checkin');
+  assert.ok(app.container.textContent.includes('Could not save this check-in on your device.'));
   assert.deepEqual(await readMeals('1'), []);
   assert.deepEqual((await readMealDraft('1')).foods, draft.foods);
   await click(control(app, 'button', 'Retry'));
@@ -127,6 +128,7 @@ test('서버 입력 오류는 기기 최종 저장으로 우회하지 않고 초
   await waitFor(() => control(app, 'button', 'Retry'));
   assert.deepEqual(notices, ['request'], '기기 저장으로 넘어가지 않는 서버 오류는 Alert로 한 번 알린다');
   assert.equal(app.pathname, '/meal-checkin');
+  assert.equal(app.container.textContent.includes('Could not save this check-in on your device.'), false);
   assert.deepEqual(await readMeals('1'), []);
   assert.deepEqual((await readMealDraft('1')).foods, draft.foods);
 });

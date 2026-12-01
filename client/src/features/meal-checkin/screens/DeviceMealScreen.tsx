@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 공통 기기 저장 화면 틀과 체크인 확인·제출·완료 화면
+// Changed: 공통 기기 저장 화면 틀과 체크인 확인·제출·기기 저장 실패·완료 화면
 
 import { router } from 'expo-router';
 import { ActivityIndicator, Text } from 'react-native';
@@ -48,7 +48,9 @@ export function DeviceMealScreen({ childId, mealId, language }: {
       mealTypeLabel={s.mealCheckin.types[meal.mealType]} date={displayDate(meal.mealDate, language)}
       foodNames={meal.foods.map(food => food.name)}
       actions={<>
-        {model.saveError && <Text accessibilityRole="alert">{s.mealCheckin.saveFailed}</Text>}
+        {model.saveError && <Text accessibilityRole="alert">
+          {model.deviceSaveError ? s.mealCheckin.deviceSaveFailed : s.mealCheckin.saveFailed}
+        </Text>}
         <AppButton label={model.saving ? s.common.saving : s.mealCheckin.submitDeviceMeal}
           disabled={model.saving} onPress={() => {
             void model.submit().then(async result => {

@@ -2,6 +2,8 @@
 // Changed: Use now 저장·재시도와 체크인 취소·저장 후 되돌리기 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 실패 후 남은 카드를 추천 음식 이름으로 확인
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Use now로 연 체크인에 추천 음식이 자동 추가됨을 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,9 +67,14 @@ async function saveUseNowCheckin(t, linked) {
         return Response.json(saved[0]);
       }
       if (path === '/api/v1/meals' && method === 'PUT') {
-        assert.deepEqual(JSON.parse(init.body).foods[0].food_recommendation_ids, linked ? [card.id] : []);
+        // 이어 쓰는 초안의 기존 음식은 그대로 두고 추천 음식을 뒤에 추가해 그 음식에 연결한다.
+        assert.deepEqual(JSON.parse(init.body).foods.map(food => [food.name, food.food_recommendation_ids]),
+          [['Carrot rice', []], [card.what_to_try, linked ? [card.id] : []]]);
         if (linked) saved[0].status = 'TRIED';
-        meals.push(completionResponse({ linked, single: true }));
+        const base = completionResponse({ linked: true });
+        meals.push({ ...base, foods: [{ ...base.foods[0], recommendation_tries: [] },
+          { ...base.foods[1], name: card.what_to_try,
+            recommendation_tries: linked ? base.foods[0].recommendation_tries : [] }] });
         return Response.json(meals[0]);
       }
     },
@@ -76,7 +83,7 @@ async function saveUseNowCheckin(t, linked) {
   await click(control(app, 'button', 'Use now'));
   await waitFor(() => control(app, 'button', 'Continue draft'));
   await click(control(app, 'button', 'Continue draft'));
-  await waitFor(() => control(app, 'button', 'Save check-in'));
+  await waitFor(() => control(app, 'button', 'Save check-in') && app.container.textContent.includes(card.what_to_try));
   if (!linked) await click(control(app, 'checkbox', '☑ Trying this suggestion'));
   await click(control(app, 'button', 'Save check-in'));
   await waitFor(() => app.container.textContent.includes('Check-in saved'));

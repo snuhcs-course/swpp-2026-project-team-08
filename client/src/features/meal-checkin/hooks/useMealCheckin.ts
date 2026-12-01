@@ -21,6 +21,8 @@
 // Changed: 식전 사진 건너뛰기 시 초안 사진 초기화
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Try 진입 시 추천 음식을 식사 음식에 자동 추가
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -52,6 +54,7 @@ import { elapsedSeconds, foodDetailFlags } from '../../../rules/telemetry';
 import type { MealSuggestionLinking, MealSuggestionOption } from '../types';
 import {
   confirmFoods,
+  foodFromSuggestion,
   mealFromDraft,
   newDraft,
 } from '../rules';
@@ -90,6 +93,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
   const saving = useSaveMeal();
   const busy = useRef(false);
   const pendingTryLink = useRef(false);
+  const addedTrySuggestionId = useRef('');
   const pickBusy = useRef(false);
   const photoRequest = useRef(0);
   const version = useRef(0);
@@ -205,6 +209,22 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     if (links.some((link) => link.suggestionId === selected.id)) return;
     update({ editingSuggestionLink: snapshotLink(selected, food.id) });
   }, [suggestions, initialSuggestionId, update]);
+  // Try 로 들어오면 음식 목록 단계에서 추천 음식을 한 번만 추가하고 그 추천에 연결한다.
+  // 보호자가 그 음식을 지우거나 연결을 풀어도 다시 추가하지 않는다.
+  const tryStep = resumeRequired ? undefined : draft?.step;
+  useEffect(() => {
+    const value = current.current;
+    if (!value || tryStep !== 'foods' || busy.current || !initialSuggestionId) return;
+    if (addedTrySuggestionId.current === initialSuggestionId) return;
+    const selected = suggestions.find((item) => item.id === initialSuggestionId);
+    if (!selected) return;
+    addedTrySuggestionId.current = initialSuggestionId;
+    const links = value.suggestionLinks ?? [];
+    if (links.some((link) => link.suggestionId === selected.id) ||
+      value.editingSuggestionLink?.suggestionId === selected.id) return;
+    const food = foodFromSuggestion(selected);
+    update({ foods: [...value.foods, food], suggestionLinks: [...links, snapshotLink(selected, food.id)] });
+  }, [tryStep, suggestions, initialSuggestionId, update]);
   const go = (step: MealStep) => {
     if (busy.current) return;
     photoRequest.current += 1;

@@ -15,6 +15,8 @@
 // Changed: 일반 추천 연결·취소·저장 검증을 행동별 테스트로 이동
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Record a Try의 음식 편집창 자동 연결·늦은 응답 검증 분리
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Try 추천 음식 자동 추가 뒤의 편집창 추천 채움 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -30,13 +32,17 @@ beforeEach(t => {
   t.mock.method(global, 'fetch', async () => { throw new Error('Unexpected HTTP request'); });
 });
 
-test('Record a Try로 시작한 새 음식 편집창에는 해당 추천이 채워지고 음식 카드에는 아직 연결되지 않는다', async (t) => {
+test('자동 추가된 추천 음식을 지운 뒤 연 새 음식 편집창에는 해당 추천이 채워지고 음식 카드에는 아직 연결되지 않는다', async (t) => {
   const draft = { ...newDraft('1'), step: 'foods', mealType: 'lunch', setting: 'home', foods: [] };
   await saveMealDraft(draft);
   const suggestion = { id: '31', title: 'Try less', description: 'Keep it separate', servingTip: 'No pressure' };
   const harness = await renderHook(t, suggestions => useMealCheckin('1', undefined, false, suggestions, '31'), { props: [suggestion] });
   await waitFor(() => harness.current.draft !== null);
+  await act(async () => harness.current.continueDraft());
+  assert.deepEqual(harness.current.draft.foods.map(food => food.name), ['Try less']);
+  await act(async () => harness.current.removeFood(harness.current.draft.foods[0].id));
   await act(async () => harness.current.edit());
+  assert.deepEqual(harness.current.draft.foods, []);
   assert.deepEqual(harness.current.draft.suggestionLinks ?? [], []);
   assert.deepEqual(harness.current.draft.editingSuggestionLink, {
     suggestionId: '31',
@@ -49,31 +55,35 @@ test('Record a Try로 시작한 새 음식 편집창에는 해당 추천이 채�
     harness.current.draft.editingSuggestionLink);
 });
 
-test('Record a Try의 추천 목록이 늦게 도착하면 열려 있는 새 음식 편집창에 해당 추천이 채워진다', async (t) => {
+test('Record a Try의 추천 목록이 늦게 도착하면 열려 있는 새 음식 편집창에 해당 추천이 채워지고 음식은 따로 추가되지 않는다', async (t) => {
   const draft = { ...newDraft('1'), step: 'foods', mealType: 'lunch', setting: 'home', foods: [] };
   await saveMealDraft(draft);
   const suggestion = { id: '31', title: 'Try less', description: 'Keep it separate', servingTip: 'No pressure' };
   const harness = await renderHook(t, suggestions => useMealCheckin('1', undefined, false, suggestions, '31'), { props: [] });
   await waitFor(() => harness.current.draft !== null);
+  await act(async () => harness.current.continueDraft());
   await act(async () => harness.current.edit());
   assert.deepEqual(harness.current.draft.suggestionLinks ?? [], []);
   await act(async () => { await harness.rerender([suggestion]); });
   assert.equal(harness.current.draft.editingSuggestionLink.suggestionId, '31');
   assert.equal(harness.current.draft.editingSuggestionLink.foodId, harness.current.draft.editingFood.id);
   assert.deepEqual(harness.current.draft.suggestionLinks ?? [], []);
+  assert.deepEqual(harness.current.draft.foods, []);
 });
 
-test('Record a Try의 추천을 첫 음식에 저장한 뒤 두 번째 음식을 추가해도 첫 음식의 연결을 유지한다', async (t) => {
+test('Record a Try로 추천 음식이 자동 추가된 뒤 두 번째 음식을 추가해도 추천 음식의 연결을 유지한다', async (t) => {
   const draft = { ...newDraft('1'), step: 'foods', mealType: 'lunch', setting: 'home', foods: [] };
   await saveMealDraft(draft);
   const suggestion = { id: '31', title: 'Try less', description: 'Keep it separate', servingTip: 'No pressure' };
   const harness = await renderHook(t, suggestions => useMealCheckin('1', undefined, false, suggestions, '31'), { props: [suggestion] });
   await waitFor(() => harness.current.draft !== null);
+  await act(async () => harness.current.continueDraft());
+  const firstId = harness.current.draft.foods[0].id;
   await act(async () => harness.current.edit());
-  const firstId = harness.current.draft.editingFood.id;
+  assert.equal(harness.current.draft.editingSuggestionLink, null);
   await act(async () => harness.current.changeFood({ name: 'Rice' }));
   await act(async () => harness.current.saveFood());
-  await act(async () => harness.current.edit());
+  assert.deepEqual(harness.current.draft.foods.map(food => food.name), ['Try less', 'Rice']);
   assert.equal(harness.current.draft.suggestionLinks.length, 1);
   assert.equal(harness.current.draft.suggestionLinks[0].foodId, firstId);
 });

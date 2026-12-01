@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 공통 요청 실패·네트워크 안내와 확인 버튼 문구
+// Changed: 공통 실패 안내·확인 버튼과 체크인 기기 저장·수동 제출 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -155,6 +155,10 @@ const en = {
     authNetwork: 'Please check your network connection.',
   },
   mealCheckin: {
+    alreadySaved: 'This meal has already been saved.',
+    deviceSaved: 'Saved on this device',
+    deviceSavedHint: 'This check-in is stored on this device only. Submit it when you are connected.',
+    submitDeviceMeal: 'Submit check-in',
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },
     settingTitle: 'Setting of the meal', date: 'Meal date', month: 'Month', day: 'Day', year: 'Year', selectDate: 'Select date', dateHint: 'Today or earlier (caregiver timezone)', confirmDate: 'Confirm date', mealType: 'Meal type', setting: 'Setting',
     types: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' },
@@ -431,6 +435,10 @@ const ko = {
     authNetwork: '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   mealCheckin: {
+    alreadySaved: '이미 저장된 식사입니다.',
+    deviceSaved: '기기에 저장됨',
+    deviceSavedHint: '이 체크인은 기기에만 저장되어 있습니다. 네트워크 연결 후 제출해 주세요.',
+    submitDeviceMeal: '체크인 제출하기',
     titles: { details: '식사 정보', photo: '식전 사진', preview: '사진 확인', method: '식사 기록', analyzing: '사진 분석 중', 'analysis-error': '분석 실패', foods: '음식 확인', complete: '식사 저장 완료' },
     settingTitle: '식사 정보', date: '식사 날짜', month: '월', day: '일', year: '연도', selectDate: '날짜 선택', dateHint: '보호자 시간대 기준 오늘 또는 이전 날짜', confirmDate: '날짜 확인', mealType: '식사 유형', setting: '식사 장소',
     types: { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' },

@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 연결 안내의 언어·재시도 상태·공통 확인 버튼 검증
+// Changed: 연결 안내와 중복 식사 Alert의 언어·확인 동작 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -50,4 +50,25 @@ test('시스템 Alert는 공통 확인 문구로 안내를 닫는다', () => {
     ['Unable to connect', 'Please check your network connection.', 'OK'],
   ]);
   alerts[1][2][0].onPress();
+});
+
+
+test('이미 저장된 식사 안내는 공통 확인 버튼을 누른 뒤 완료된다', async () => {
+  const { showAlreadySavedAlert } = require('../../../src/components/showAlreadySavedAlert.ts');
+  for (const [language, message, confirm] of [
+    ['ko', '이미 저장된 식사입니다.', '확인'],
+    ['en', 'This meal has already been saved.', 'OK'],
+  ]) {
+    let confirmed = false;
+    const dismissed = showAlreadySavedAlert(language).then(() => { confirmed = true; });
+    const [title, , buttons, options] = alerts.at(-1);
+    assert.equal(title, message);
+    assert.equal(buttons[0].text, confirm);
+    assert.equal(options.cancelable, false);
+    await Promise.resolve();
+    assert.equal(confirmed, false);
+    buttons[0].onPress();
+    await dismissed;
+    assert.equal(confirmed, true);
+  }
 });

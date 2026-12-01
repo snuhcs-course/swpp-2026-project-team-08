@@ -30,6 +30,8 @@
 // Changed: 종합 UI 검증을 담당 기능·컴포넌트별 파일로 분리
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 식사 기록·추천 버튼 표시 검증
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 기기 저장 카드·조회 실패 표시 검증과 테스트 이름 한글화
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -53,6 +55,9 @@ function homeProps() {
     draftLoading: false,
     draftError: false,
     pendingMeals: [],
+    deviceMeals: [],
+    deviceMealsError: false,
+    onDeviceMeal: noop,
     suggestionDisabled: false,
     suggestionRequirement: null,
     onGetSuggestion: noop,
@@ -169,4 +174,19 @@ test("pressing a pending home card passes the existing meal ID without creating 
   assert.equal(opened, undefined);
   card.props.onPress();
   assert.equal(opened, "existing-meal");
+});
+
+
+test('기기 기록 카드는 제출 동작을 표시하고 불러오기 실패에는 재시도 버튼을 표시한다', () => {
+  const { HomeView } = require('../../../src/features/home/screens/HomeView.tsx');
+  const meal = { ...newDraft('home-child'), id: 'device-meal', mealType: 'lunch',
+    mealDate: '2026-10-08', foods: [{ ...newFood(), name: 'Rice' }], pendingUpload: true };
+  const cardHtml = renderToStaticMarkup(React.createElement(HomeView, {
+    ...homeProps(), deviceMeals: [meal],
+  }));
+  assert.match(cardHtml, /Submit check-in/);
+  const errorHtml = renderToStaticMarkup(React.createElement(HomeView, {
+    ...homeProps(), deviceMealsError: true,
+  }));
+  assert.match(errorHtml, /Retry/);
 });

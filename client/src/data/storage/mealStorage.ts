@@ -13,6 +13,8 @@
 // Changed: 이전 초안의 조리법을 지원하는 ID 또는 미입력으로 복원
 // AI-generated with GPT-6, 2026-11-23, reviewed by Haechan Jung
 // Changed: 식사 완료 기록을 먼저 저장하고 홈 식사 요약의 중복 저장 제거
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 체크인 기기 저장과 수동 제출
 
 import { hasMealDraftInput } from '../../rules/mealDraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -73,6 +75,9 @@ export async function readMealDraft(
   // Preserve saved receipts and all user-confirmed foods. Old photo fixtures must
   // never reappear as foods the caregiver entered.
   if (value.step === 'complete') return value;
+  // 기기 최종 저장은 식사 목록만 원자적으로 갱신하고 기존 초안은 남긴다.
+  // 남은 초안이 재개 대상으로 나타나지 않도록 같은 ID의 기기 기록을 확인한다.
+  if ((await readMeals(childId)).some((meal) => meal.pendingUpload && meal.id === value.id)) return null;
   const keepFood = (food: FoodItem) => food.source !== 'ai' || food.confirmed === true;
   const foods = value.foods.filter(keepFood);
   const editingFood = value.editingFood && keepFood(value.editingFood) ? value.editingFood : null;
@@ -138,6 +143,14 @@ export function updateMealFoods(childId: string, mealId: string, foods: FoodItem
     return next;
   });
 }
+export const saveDeviceMeal = (meal: Meal): Promise<Meal> =>
+  queued(meal.childId, async () => {
+    if (!isMeal(meal, meal.childId)) throw new Error('Invalid meal');
+    const saved = { ...meal, pendingUpload: true };
+    const meals = (await readMeals(meal.childId)).filter((entry) => entry.id !== meal.id);
+    await AsyncStorage.setItem(mealsKey(meal.childId), JSON.stringify([...meals, saved]));
+    return saved;
+  });
 export const saveMeal = (meal: Meal): Promise<Meal> =>
   queued(meal.childId, async () => {
     if (!isMeal(meal, meal.childId)) throw new Error('Invalid meal');
@@ -155,6 +168,20 @@ export const saveMeal = (meal: Meal): Promise<Meal> =>
     }
     if (!meals.some((entry) => entry.id === saved.id)) meals.push(saved);
     await AsyncStorage.setItem(mealsKey(meal.childId), JSON.stringify(meals));
+    return saved;
+  });
+// 서버 제출이 끝난 기기 기록을 서버 사본으로 교체하며, 다른 작성 중 초안은 보존한다.
+export const submitDeviceMeal = (meal: Meal, pendingId: string): Promise<Meal> =>
+  queued(meal.childId, async () => {
+    if (!isMeal(meal, meal.childId)) throw new Error('Invalid meal');
+    const meals = (await readMeals(meal.childId)).filter(entry => entry.id !== pendingId);
+    const saved = meals.find(entry => entry.id === meal.id) ?? meal;
+    if (!meals.some(entry => entry.id === saved.id)) meals.push(saved);
+    await AsyncStorage.setItem(mealsKey(meal.childId), JSON.stringify(meals));
+    const raw = await AsyncStorage.getItem(draftKey(meal.childId));
+    if (raw && JSON.parse(raw).id === pendingId) {
+      await AsyncStorage.removeItem(draftKey(meal.childId));
+    }
     return saved;
   });
 export const deleteLocalMeal = (childId: string, mealId: string): Promise<void> =>

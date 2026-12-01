@@ -11,12 +11,12 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천을 음식 이름·이유로 표시하고 식사 기록 확인 제거
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 홈 자동 조회와 사용자 재시도의 실패 안내 구분
+// Changed: 기기 체크인 목록과 자동 조회·사용자 재시도 안내 구분
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSavedSuggestionsForCheckin } from '../../../data/queries/checkinReferenceQueries';
 import { useMealList } from '../../../data/queries/mealLogQueries';
-import { useMealDraft } from '../../../data/queries/mealQueries';
+import { useMealDraft, useMeals } from '../../../data/queries/mealQueries';
 import { toLegacyMeal } from '../../../data/dto/mealLegacyDto';
 import { notifyFirstRequestFailure } from '../../../data/network/apiClient';
 import type { ChildProfile } from '../../../types/profile';
@@ -25,14 +25,16 @@ export function useHome(profile: ChildProfile) {
   const meals = useMealList(profile.id, null, { notifyFailure: false });
   const saved = useSavedSuggestionsForCheckin(profile.id, { notifyFailure: false });
   const draft = useMealDraft(profile.id);
+  const local = useMeals(profile.id);
   const details = meals.data ?? [];
   const [now, setNow] = useState(() => new Date());
   const refetchMeals = meals.refetch;
   const refetchSaved = saved.refetch;
   const refetchDraft = draft.refetch;
+  const refetchLocal = local.refetch;
   const refresh = useCallback(() => Promise.all([
-    refetchMeals(), refetchSaved(), refetchDraft(),
-  ]), [refetchMeals, refetchSaved, refetchDraft]);
+    refetchMeals(), refetchSaved(), refetchDraft(), refetchLocal(),
+  ]), [refetchMeals, refetchSaved, refetchDraft, refetchLocal]);
   const refreshByUser = useCallback(async () => {
     const [mealResult, savedResult] = await refresh();
     notifyFirstRequestFailure([mealResult.error, savedResult.error]);
@@ -50,6 +52,8 @@ export function useHome(profile: ChildProfile) {
   }));
   return {
     now,
+    deviceMeals: (local.data ?? []).filter(meal => meal.pendingUpload),
+    deviceMealsError: local.isError,
     pendingMeals: details.filter((item) => item.review === null),
     storedMeals,
     draft: draft.data?.step !== 'complete' ? (draft.data ?? null) : null,

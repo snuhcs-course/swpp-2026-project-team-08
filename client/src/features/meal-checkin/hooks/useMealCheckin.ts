@@ -22,7 +22,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 서버 저장 결과의 식사 참조 반영
+// Changed: 서버 저장 결과 반영과 체크인 기기 저장·수동 제출
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -333,15 +333,16 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     setError(null);
     try {
       // Storage queues the final write after all preceding autosaves.
-      const { meal: result } = await saving.mutateAsync(meal);
+      const result = await saving.mutateAsync(meal);
+      if (result.kind !== 'saved') return mounted.current ? result : null;
       logTelemetryEvent('checkin_save', {
         duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
-        food_count: result.foods.length,
+        food_count: result.meal.foods.length,
         has_photo: value.photo ? 1 : 0,
         resumed: telemetryResumed.current ? 1 : 0,
       });
       telemetryStartedAt.current = null;
-      for (const link of result.suggestionLinks ?? []) {
+      for (const link of result.meal.suggestionLinks ?? []) {
         logTelemetryEvent('try_confirm', {
           suggestion_id: link.suggestionId,
           entry: link.suggestionId === linkSuggestionId ? 'try' : 'linked',
@@ -350,18 +351,18 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       if (mounted.current) {
         const complete: MealDraft = {
           ...value,
-          id: result.id,
-          foods: result.foods,
-          suggestionLinks: result.suggestionLinks,
+          id: result.meal.id,
+          foods: result.meal.foods,
+          suggestionLinks: result.meal.suggestionLinks,
           step: 'complete',
-          savedMealId: result.id,
+          savedMealId: result.meal.id,
         };
         current.current = complete;
         resumedWithoutProgress.current = false;
         setDraft(complete);
         setSaveStatus('saved');
       }
-      return mounted.current ? result.id : null;
+      return mounted.current ? result : null;
     } catch {
       logTelemetryEvent('checkin_save_fail', { step: value.step });
       if (mounted.current) setError('save');

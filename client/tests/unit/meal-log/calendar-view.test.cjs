@@ -2,11 +2,14 @@
 // Changed: 달력 날짜 선택과 최소·최대 월 이동 제한 검증
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Unit 테스트를 담당 기능·공통 컴포넌트 폴더로 이동
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 연결 오류 판별에 필요한 네이티브 경계 모의 제공
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
 const { act, renderHook } = require('../../helpers/react-harness.cjs');
 const { mockModules } = require('../../helpers/mock-modules.cjs');
+require('../../helpers/native-boundaries.cjs').nativeBoundaries();
 
 const list = { data: [], isPending: false, isError: false, isFetching: false, refetch: async () => {} };
 const draft = { data: null, refetch: async () => {} };

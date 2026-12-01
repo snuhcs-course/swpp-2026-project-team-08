@@ -2,6 +2,8 @@
 // Changed: Measured sheet filters with minimum-height mode and no refresh gestures
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 내비게이션 오버레이 아래 목록 여백 확보
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 식사 목록 연결 실패에 공통 안내와 재시도 표시
 
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -9,6 +11,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '../../../components/AppButton';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { bottomNavigationHeight } from '../../../components/BottomNavigation';
 import type { Language } from '../../../types/profile';
 import { colors } from '../../../util/colors';
@@ -31,6 +34,7 @@ type Props = {
   hasMeals: boolean;
   loading: boolean;
   error: boolean;
+  connectionFailed: boolean;
   onRefresh: () => void;
   onOpenMeal: (id: string) => void;
   onGoCheckin: () => void;
@@ -102,6 +106,8 @@ export function MealLogList(p: Props) {
           <ActivityIndicator color={colors.homePrimary} />
           <Text style={styles.stateText}>{s.common.loading}</Text>
         </View>
+      ) : p.connectionFailed ? (
+        <ConnectionErrorView language={p.language} onRetry={p.onRefresh} />
       ) : p.error ? (
         <View style={styles.state}>
           <Text style={styles.stateText}>{m.loadFailed}</Text>

@@ -14,6 +14,8 @@
 // Changed: 홈 추천의 결정·재생성·체크인 연결과 시도한 카드의 되돌리기 숨김
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 일일 한도 제거, 거절 화면에 추천 음식 이름 표시
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 추천 생성 연결 실패에 공통 안내 표시
 
 import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect } from 'expo-router';
@@ -22,6 +24,7 @@ import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '../../../components/AppButton';
 import { AppHeader } from '../../../components/AppHeader';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { UiAssetIcon } from '../../../components/UiAssetIcon';
 import { useAuth } from '../../../providers/AuthProvider';
 import { useProfile } from '../../../providers/ProfileProvider';
@@ -92,8 +95,10 @@ function RecommendationContent({ userId }: { userId: string }) {
   return <SafeAreaView style={s.root} edges={['top', 'bottom']}>
     <AppHeader title={c.title} backLabel={reasons ? c.back : c.backHome} onBack={back} disabled={model.busy} />
     <ScrollView contentContainerStyle={s.recommendationContent}>
-      {!current && <RecommendationStateCard language={language}
-        failed={model.generationFailed} onRetry={model.request} />}
+      {!current && (model.connectionFailed
+        ? <ConnectionErrorView language={language} onRetry={model.request} />
+        : <RecommendationStateCard language={language}
+          failed={model.generationFailed} onRetry={model.request} />)}
       {current && reasons && <View style={s.cardStack}>
         <View style={[s.stackFace, s.dismissCard]}>
           <Text style={s.muted}>{current.whatToTry}</Text>

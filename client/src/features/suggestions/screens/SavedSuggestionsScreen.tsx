@@ -10,10 +10,13 @@
 // Changed: 저장 추천 제목을 추천 음식 이름으로, 미리보기를 추천 이유로 표시하고 원본 식사 날짜 제거
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 시도 기록 버튼의 Telemetry 기록 호출
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 저장 추천 연결 실패 안내와 빈 목록 구분
 
 import { AppHeader } from '../../../components/AppHeader';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { AppButton } from '../../../components/AppButton';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { UiAssetIcon } from '../../../components/UiAssetIcon';
 import { Redirect, router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -63,10 +66,12 @@ function SavedContent({ userId, initialId = '' }: { userId: string; initialId?: 
     <ScrollView style={s.root} contentContainerStyle={s.savedListContent}>
       {model.removeSucceeded && <Text accessibilityRole="alert" style={s.muted}>{c.removedNotice}</Text>}
       {(saved.isPending || saved.isError || !!saved.data?.length) && <Text style={s.savedIntro}>{c.savedIntro}</Text>}
-      {saved.isError && <>
+      {saved.isError && (model.connectionFailed
+        ? <ConnectionErrorView language={language} onRetry={() => { void saved.refetch(); }} />
+        : <>
         <Text accessibilityRole="alert" style={s.error}>{c.loadFailed}</Text>
         <AppButton label={c.retry} onPress={() => { void saved.refetch(); }} />
-      </>}
+      </>)}
       {saved.isPending ? <ActivityIndicator /> : saved.data?.length ? saved.data.map((item) =>
         <Pressable key={item.id} accessibilityRole="button" disabled={model.removing}
           onPress={() => model.setSelectedId(item.id)} style={s.savedCard}>
@@ -78,7 +83,7 @@ function SavedContent({ userId, initialId = '' }: { userId: string; initialId?: 
           <View style={s.savedCardFooter}>
             <UiAssetIcon name="suggestion-open" />
           </View>
-        </Pressable>) : saved.data && <View style={s.emptyState}>
+        </Pressable>) : !saved.isError && saved.data && <View style={s.emptyState}>
         <UiAssetIcon name="suggestion-empty" />
         <Text style={[s.heading, s.centeredText]}>{c.empty}</Text>
         <Text style={[s.savedIntro, s.centeredText]}>{c.emptyDetail}</Text>

@@ -18,13 +18,13 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 추천 화면 진입 자동 생성의 실패 Alert 제외
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 진입 자동 안내 제외와 생성·결정 연결 실패 구분
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
 import { useCurrentSuggestion, useSuggestionActions } from '../../../data/queries/suggestionQueries';
-import type { RequestFailureOptions } from '../../../data/network/apiClient';
+import { isConnectionError, type RequestFailureOptions } from '../../../data/network/apiClient';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
 
 export function useRecommendationFlow(userId: string) {
@@ -109,8 +109,10 @@ export function useRecommendationFlow(userId: string) {
   return {
     current, request: () => request(false), regenerate, changeDecision,
     generationFailed: generate.isError && !regenerationRequested,
+    connectionFailed: isConnectionError(generate.error),
     regenerating, regenerationFailed,
     busy: decide.isPending || undo.isPending || regenerating,
-    decisionFailed: decide.isError || undo.isError,
+    decisionFailed: (decide.isError && !isConnectionError(decide.error))
+      || (undo.isError && !isConnectionError(undo.error)),
   };
 }

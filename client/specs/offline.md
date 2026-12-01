@@ -1,6 +1,5 @@
 <!-- AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung -->
-
-<!-- Changed: 공통 실패 안내·계정 불일치 초기화·체크인 기기 저장과 수동 제출 -->
+<!-- Changed: 공통 실패 안내·재시도 정책·계정 불일치 초기화·체크인 기기 저장과 수동 제출 -->
 
 # Offline Usage
 

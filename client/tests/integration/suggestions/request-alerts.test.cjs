@@ -1,5 +1,5 @@
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 추천 진입 자동 생성 안내 제외와 Retry·재생성·결정 실패 안내 유지 검증
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 진입 자동 안내 제외와 사용자 요청 Alert·결정 실패 문구 구분 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -45,8 +45,10 @@ for (const failure of ['connection', 'request']) {
     for (const status of ['saved', 'dismissed']) {
       const count = notices.length;
       await act(async () => app.current.changeDecision(status, status === 'dismissed' ? ['dislike'] : []));
-      await waitFor(() => notices.length === count + 1 && !app.current.busy);
+      await waitFor(() => notices.length === count + 1 && !app.current.busy
+        && app.current.decisionFailed === (failure === 'request'));
       assert.equal(app.current.current.status, 'pending');
+      assert.equal(app.current.decisionFailed, failure === 'request');
     }
 
     failing = false;
@@ -54,8 +56,10 @@ for (const failure of ['connection', 'request']) {
     await waitFor(() => app.current.current.status === 'saved' && !app.current.busy);
     failing = true;
     await act(async () => app.current.changeDecision('pending'));
-    await waitFor(() => notices.length === 4 && !app.current.busy);
+    await waitFor(() => notices.length === 4 && !app.current.busy
+      && app.current.decisionFailed === (failure === 'request'));
     assert.equal(app.current.current.status, 'saved');
+    assert.equal(app.current.decisionFailed, failure === 'request');
     await act(async () => app.current.regenerate());
     await waitFor(() => app.current.regenerationFailed);
     assert.deepEqual(notices, Array(5).fill(failure));

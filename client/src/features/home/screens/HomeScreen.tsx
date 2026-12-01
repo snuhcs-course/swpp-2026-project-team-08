@@ -8,6 +8,8 @@
 // Changed: 홈 추천 진입 및 필요한 정보 안내
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 식사 기록 없이도 홈 추천을 열 수 있도록 식사 기록 조건 제거
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 명시적인 홈 재조회 안내 연결
 
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -71,7 +73,7 @@ function HomeContent({ profile }: { profile: ChildProfile }) {
         error={home.error}
         refreshing={home.refreshing}
         onRefresh={() => {
-          void home.refresh();
+          void home.refreshByUser();
         }}
         onLogMeal={() =>
           router.push({

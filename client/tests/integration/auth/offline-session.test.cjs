@@ -1,11 +1,12 @@
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 계정 복원·최신 상태 유지·불일치 초기화와 가입 후 로그인 실패 검증
+// Changed: 계정 복원·불일치 초기화·가입 복구와 자동·수동 조회 안내 검증
 
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
 const { React, act, renderHook, waitFor, deferred } = require('../../helpers/react-harness.cjs');
 const { values, storage } = require('../../helpers/native-boundaries.cjs').nativeBoundaries();
+const { subscribeRequestFailures } = require('../../../src/util/requestFailureNotice.ts');
 const { AuthProvider, useAuth } = require('../../../src/providers/AuthProvider.tsx');
 const { ProfileProvider, useProfile } = require('../../../src/providers/ProfileProvider.tsx');
 const { clearSession, saveSession, readSession } = require('../../../src/data/storage/authStorage.ts');
@@ -27,7 +28,9 @@ async function mount(t) {
   return app;
 }
 
-test('저장된 세션과 같은 계정의 완료 프로필이 있으면 연결 실패 후 프로필을 복원한다', async t => {
+test('자동 프로필 복원은 실패 Alert 없이 완료하고 명시적인 재시도는 안내한다', async t => {
+  const notices = [];
+  t.after(subscribeRequestFailures(kind => notices.push(kind)));
   await saveSession(session);
   await saveProfile(profile);
   t.mock.method(global, 'fetch', offline);
@@ -35,6 +38,9 @@ test('저장된 세션과 같은 계정의 완료 프로필이 있으면 연결 
   assert.equal(app.current.profile.status, 'ready');
   assert.deepEqual(app.current.profile.profile, profile);
   assert.equal(app.current.auth.session.user.id, '1');
+  assert.deepEqual(notices, []);
+  await act(async () => app.current.profile.retryLoad());
+  assert.deepEqual(notices, ['connection']);
 });
 
 for (const [label, cached] of [

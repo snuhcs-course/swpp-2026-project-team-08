@@ -1,7 +1,7 @@
 // AI-generated with Grok 4.6, 2026-10-15, reviewed by Doyeon Kim
 // Changed: 식사 기록·로그인 기능 추가
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 서버 요청 실패 안내와 자동 재시도의 공통 오류 판별
+// Changed: 안내·재시도의 공통 오류 판별과 첫 실패 안내·자동 요청 안내 제외
 
 import Constants from 'expo-constants';
 import { notifyRequestFailure, type RequestFailureKind } from '../../util/requestFailureNotice';
@@ -128,13 +128,29 @@ async function refreshSession(session: AuthSession): Promise<AuthSession> {
   return refreshInFlight;
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+export type RequestFailureOptions = { notifyFailure?: boolean };
+
+export function notifyRequestFailureFor(error: unknown): boolean {
+  const kind = requestFailureKind(error);
+  if (!kind) return false;
+  notifyRequestFailure(kind);
+  return true;
+}
+
+export function notifyFirstRequestFailure(errors: readonly unknown[]): void {
+  for (const error of errors) {
+    if (notifyRequestFailureFor(error)) return;
+  }
+}
+
+export async function apiRequest<T>(
+  path: string, init: RequestInit = {}, { notifyFailure = true }: RequestFailureOptions = {},
+): Promise<T> {
   try {
     return await performApiRequest<T>(path, init);
   } catch (error) {
-    if (!init.signal?.aborted && !isAbort(error)) {
-      const kind = requestFailureKind(error);
-      if (kind) notifyRequestFailure(kind);
+    if (notifyFailure && !init.signal?.aborted && !isAbort(error)) {
+      notifyRequestFailureFor(error);
     }
     throw error;
   }

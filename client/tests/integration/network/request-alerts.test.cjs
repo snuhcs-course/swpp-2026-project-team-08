@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 공통 서버 요청에서 시스템 Alert까지 실패·취소·인증 복구 검증
+// Changed: 공통 실패 안내와 요청별 안내 제외·취소·인증 복구 검증
 
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -123,4 +123,20 @@ test('응답 본문 수신 중 연결 끊김과 잘못된 JSON 응답도 안내�
   t.mock.method(global, 'fetch', async () => new Response('invalid json'));
   await assert.rejects(apiRequest('/meals'), /INVALID_RESPONSE/);
   assert.equal(alerts[1][1], '요청에 실패했어요. 다시 시도해주세요.');
+});
+
+
+test('자동 조회의 안내 제외 옵션은 동시 사용자 요청의 Alert를 막지 않는다', async t => {
+  await mount(t);
+  t.mock.method(global, 'fetch', async () => { throw new TypeError('offline'); });
+  const [automatic, explicit] = await Promise.allSettled([
+    apiRequest('/meals', {}, { notifyFailure: false }),
+    apiRequest('/suggestions', { method: 'POST' }),
+  ]);
+  assert.equal(automatic.status, 'rejected');
+  assert.equal(explicit.status, 'rejected');
+  assert.equal(alerts.length, 1);
+  alerts[0][2][0].onPress();
+  await assert.rejects(apiRequest('/meals', {}, { notifyFailure: false }));
+  assert.equal(alerts.length, 1);
 });

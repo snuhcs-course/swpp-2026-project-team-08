@@ -9,18 +9,20 @@
 // Changed: 홈 추천 생성·재생성, 남은 재생성 횟수 확인 및 추천 결정 요청
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 ID·한도 없이 추천 한 장을 생성하고 LLM 생성 시간에 맞춘 대기 시간 적용
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 추천 생성 요청별 실패 안내 옵션 전달
 
 import type { DismissReason, Suggestion } from '../../types/suggestionRecord';
 import { toSuggestion, toSuggestionDecision } from '../dto/suggestionDto';
-import { apiRequest } from '../network/apiClient';
+import { apiRequest, type RequestFailureOptions } from '../network/apiClient';
 
 // 서버는 추천 생성(LLM 호출과 가드레일 판정)을 최대 60초 기다린다. 응답 전달 여유를 더한다.
 const GENERATION_TIMEOUT_MS = 70_000;
 
-export async function generateSuggestion(userId: string): Promise<Suggestion> {
+export async function generateSuggestion(userId: string, options?: RequestFailureOptions): Promise<Suggestion> {
   const item = toSuggestion(await apiRequest<unknown>('/api/v1/suggestions', {
     method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
-  }));
+  }, options));
   if (item.userId !== userId || item.status !== 'pending') {
     throw new Error('Mismatched generated suggestion');
   }

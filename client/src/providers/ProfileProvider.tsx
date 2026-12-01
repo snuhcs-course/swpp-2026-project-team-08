@@ -3,12 +3,12 @@
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 언어 전환을 유지하고 시작 언어를 영어로 설정
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 단일 프로필 상태로 오프라인 복원·저장 정보가 없으면 온보딩 허용
+// Changed: 자동 조회 안내 제외·오프라인 프로필 복원·저장 정보 없이 온보딩 허용
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { fromOnboardingResponse, readOnboarding, writeOnboarding } from '../data/api/onboardingApi';
 import { saveLanguage } from '../data/storage/languageStorage';
-import { ApiError, isConnectionError } from '../data/network/apiClient';
+import { ApiError, isConnectionError, type RequestFailureOptions } from '../data/network/apiClient';
 import { clearProfile, readCachedOnboarding, saveIncompleteOnboarding, saveProfile } from '../data/storage/profileStorage';
 import type { ChildProfile, Language } from '../types/profile';
 import { useAuth } from './AuthProvider';
@@ -47,7 +47,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const mounted = useRef(false);
   const loadSequence = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: RequestFailureOptions) => {
     if (auth.status === 'loading') return;
     const sequence = ++loadSequence.current;
     setState(current => ({
@@ -61,7 +61,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      const response = await readOnboarding();
+      const response = await readOnboarding(options);
       const next = fromOnboardingResponse(response, user);
       if (!mounted.current || sequence !== loadSequence.current) return;
       setState({ userId: user.id, status: 'ready', profile: next, connectionFailed: false });
@@ -98,7 +98,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     let active = true;
     if (auth.status === 'ready') {
-      void Promise.resolve().then(() => { if (active) void load(); });
+      void Promise.resolve().then(() => { if (active) void load({ notifyFailure: false }); });
     }
     return () => { active = false; mounted.current = false; loadSequence.current += 1; };
   }, [auth.status, load]);

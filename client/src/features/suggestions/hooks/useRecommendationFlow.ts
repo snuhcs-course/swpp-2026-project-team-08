@@ -18,10 +18,13 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 추천 화면 진입 자동 생성의 실패 Alert 제외
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
 import { useCurrentSuggestion, useSuggestionActions } from '../../../data/queries/suggestionQueries';
+import type { RequestFailureOptions } from '../../../data/network/apiClient';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
 
 export function useRecommendationFlow(userId: string) {
@@ -35,13 +38,13 @@ export function useRecommendationFlow(userId: string) {
   const telemetryShown = useRef(new Set<string>());
   const { mutate: generateOne } = generate;
 
-  const request = useCallback((regeneration: boolean) => {
+  const request = useCallback((regeneration: boolean, options?: RequestFailureOptions) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setRegenerationRequested(regeneration);
     telemetryRequestedAt.current = Date.now();
     logTelemetryEvent('suggestion_request', { source: regeneration ? 'regenerate' : 'recommendation' });
-    generateOne(undefined, {
+    generateOne(options, {
       onSuccess: suggestion => { setCurrentId(suggestion.id); },
       onError: () => {
         const startedAt = telemetryRequestedAt.current;
@@ -54,7 +57,7 @@ export function useRecommendationFlow(userId: string) {
       onSettled: () => { inFlight.current = false; },
     });
   }, [generateOne]);
-  useEffect(() => { request(false); }, [request]);
+  useEffect(() => { request(false, { notifyFailure: false }); }, [request]);
   const shownId = current?.id;
   useEffect(() => {
     if (!shownId || telemetryShown.current.has(shownId)) return;

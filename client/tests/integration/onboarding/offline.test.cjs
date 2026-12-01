@@ -1,9 +1,10 @@
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 오프라인 진입·초안 유지·가입 복구와 계정 불일치 로그인 이동 검증
+// Changed: Alert 없는 오프라인 진입·초안 유지·가입 복구·계정 불일치 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act, waitFor, mountDraft, mountCompletion, click, control, enter, input } = require('../../helpers/onboarding-screen.cjs');
+const { subscribeRequestFailures } = require('../../../src/util/requestFailureNotice.ts');
 const { emptyDraft } = require('../../../src/features/onboarding/types.ts');
 const { readDraft } = require('../../../src/data/storage/onboardingDraftStorage.ts');
 const { saveProfile, saveIncompleteOnboarding, readProfile } = require('../../../src/data/storage/profileStorage.ts');
@@ -13,13 +14,16 @@ const { profileResponse } = require('../../fixtures/account-profile.cjs');
 const offline = () => { throw new TypeError('Network request failed'); };
 const button = (app, label) => control(app, 'button', label);
 
-test('완료 프로필을 저장한 계정은 오프라인 재진입 시 홈으로 이동한다', async t => {
+test('완료 프로필을 저장한 계정은 오프라인 재진입 시 Alert 없이 홈으로 이동한다', async t => {
+  const notices = [];
+  t.after(subscribeRequestFailures(kind => notices.push(kind)));
   await saveProfile(fromOnboardingResponse(profileResponse(), { id: '1', email: 'parent@example.com', fullName: 'Parent' }));
   const app = await mountDraft(t, undefined, {
     initialPath: '/', completion: true, loadProfile: offline, waitUntilReady: false,
   });
   await waitFor(() => app.pathname === '/home' && app.container.textContent.includes('Log this meal'));
   assert.equal(app.profile.childName, 'Child 1');
+  assert.deepEqual(notices, []);
   assert.notEqual(button(app, 'Log this meal').getAttribute('aria-disabled'), 'true');
 });
 

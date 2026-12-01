@@ -4,7 +4,7 @@
 <!-- AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung -->
 <!-- Changed: 시작 언어 영어 설정 및 언어 전환 동작 명시 -->
 <!-- AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung -->
-<!-- Changed: 공통 실패 안내·자동 재시도 정책과 오프라인 계정 복원 -->
+<!-- Changed: 공통 실패 안내·재시도 정책·자동 요청 안내 제외·오프라인 계정 복원 -->
 
 # 클라이언트 아키텍처
 
@@ -115,6 +115,9 @@ MyPage 상단 버튼에서 한국어·영어를 전환할 수 있다.
 `RequestFailureAlerts`가 현재 언어의 시스템 Alert를 표시한다. 데이터 계층은 UI를 직접 호출하지 않는다.
 연결 실패와 HTTP 오류 응답은 문구를 구분하며, 열린 Alert가 있으면 추가 Alert를 겹쳐 표시하지 않는다.
 `createAppQueryClient`는 안내 대상인 연결 실패·HTTP 오류를 자동 재시도하지 않고, 그 밖의 조회 오류만 한 번 재시도한다.
+화면 진입 시 자동으로 보내는 요청의 실패는 Alert 없이 화면 안에서 안내하고, 사용자가 누른 요청의 실패는 Alert로 안내한다.
+적용 화면: 앱 시작의 프로필 복원, 홈, 체크인 진입, 추천 화면 진입.
+홈의 명시적인 새로고침과 체크인의 목록 재시도는 각 조회 결과를 모아 실패 안내를 한 번 요청한다.
 취소된 요청과 인증 갱신 후 성공한 요청은 안내하지 않는다. 요청 오류는 기존 호출자에게도 전달한다.
 
 - Provider는 공통 타입과 `data`의 API·Storage·Query에 의존할 수 있지만 특정 Feature의 Screen·Hook·규칙에는 의존하지 않는다.

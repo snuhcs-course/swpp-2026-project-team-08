@@ -8,11 +8,14 @@
 // Changed: 홈 추천 카드의 생성·결정 상태 공유와 오프라인 요청 실패 처리
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 요청 ID 없이 추천 한 장을 생성
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 생성 요청별 실패 안내 옵션과 앱 공통 오프라인 정책 적용
 
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DismissReason, Suggestion } from '../../types/suggestionRecord';
 import { decideSuggestion, generateSuggestion, removeSavedSuggestion, undoSuggestion } from '../api/suggestionApi';
 import { checkinReferenceKeys } from './checkinReferenceQueries';
+import type { RequestFailureOptions } from '../network/apiClient';
 
 export const suggestionKey = (userId: string, id: string | null) => ['suggestion', userId, id] as const;
 
@@ -42,9 +45,8 @@ export function useSuggestionActions(userId: string) {
     void client.invalidateQueries({ queryKey: checkinReferenceKeys.savedSuggestions(userId) });
   };
   const generate = useMutation({
-    mutationFn: () => generateSuggestion(userId),
+    mutationFn: (options?: RequestFailureOptions) => generateSuggestion(userId, options),
     onSuccess: updateCard,
-    networkMode: 'always',
     retry: false,
   });
   const decide = useMutation({
@@ -55,12 +57,10 @@ export function useSuggestionActions(userId: string) {
       updateCard(item);
       refreshSaved();
     },
-    networkMode: 'always',
     retry: false,
   });
   const undo = useMutation({
     mutationFn: (id: string) => undoSuggestion(userId, id),
-    networkMode: 'always',
     retry: false,
     onMutate: async (id) => {
       const savedKey = checkinReferenceKeys.savedSuggestions(userId);

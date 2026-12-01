@@ -16,7 +16,7 @@
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Record a Try의 음식 편집창 자동 연결·늦은 응답 검증 분리
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: Try 추천 음식 자동 추가 뒤의 편집창 추천 채움 검증
+// Changed: Try 추천 음식 자동 추가와 새 음식의 추천 연결 자동 추가 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -88,7 +88,7 @@ test('Record a Try로 추천 음식이 자동 추가된 뒤 두 번째 음식을
   assert.equal(harness.current.draft.suggestionLinks[0].foodId, firstId);
 });
 
-test('추천을 직접 선택한 뒤 Record a Try 응답이 도착해도 직접 선택한 추천을 유지한다', async t => {
+test('추천을 직접 연결해 음식을 추가한 뒤 Record a Try 응답이 도착하면 그 음식은 유지되고 Try 추천 음식이 따로 추가된다', async t => {
   const draft = { ...newDraft('1'), step: 'foods', mealType: 'lunch', setting: 'home', foods: [] };
   await saveMealDraft(draft);
   const incoming = { id: '31', title: 'Incoming', description: 'Try less' };
@@ -96,11 +96,17 @@ test('추천을 직접 선택한 뒤 Record a Try 응답이 도착해도 직접 
   const harness = await renderHook(t, suggestions => useMealCheckin('1', undefined, false, suggestions, '31'),
     { props: [manual] });
   await waitFor(() => harness.current.draft !== null);
+  await act(async () => harness.current.continueDraft());
   await act(async () => harness.current.edit());
   await act(async () => harness.current.suggestionLinking.onOpenPicker());
   await act(async () => harness.current.suggestionLinking.onSelectSuggestion('32'));
   await act(async () => harness.current.suggestionLinking.onLink(harness.current.draft.editingFood.id));
-  await harness.rerender([incoming, manual]);
-  assert.equal(harness.current.draft.editingSuggestionLink.suggestionId, '32');
-  assert.equal((await readMealDraft('1')).editingSuggestionLink.suggestionId, '32');
+  assert.deepEqual(harness.current.draft.foods.map(food => food.name), ['Selected']);
+  await act(async () => { await harness.rerender([incoming, manual]); });
+  const { foods, suggestionLinks } = harness.current.draft;
+  assert.deepEqual(foods.map(food => food.name), ['Selected', 'Incoming']);
+  assert.deepEqual(suggestionLinks.map(link => [link.suggestionId, link.foodId]),
+    [['32', foods[0].id], ['31', foods[1].id]]);
+  await act(async () => { await harness.current.flush(); });
+  assert.deepEqual((await readMealDraft('1')).foods.map(food => food.name), ['Selected', 'Incoming']);
 });

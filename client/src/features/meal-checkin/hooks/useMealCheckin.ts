@@ -22,7 +22,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: Try 진입 시 추천 음식을 식사 음식에 자동 추가
+// Changed: Try 진입·새 음식의 추천 연결 시 추천 음식을 식사 음식에 자동 추가
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -426,10 +426,9 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     if (current.current?.editingFood)
       update({ editingFood: { ...current.current.editingFood, ...patch } });
   };
-  const saveFood = () => {
-    const value = current.current;
-    const food = value?.editingFood;
-    if (!value || !food?.name.trim() || busy.current) return;
+  type SuggestionLink = NonNullable<MealDraft['suggestionLinks']>[number];
+  // 편집 중인 음식을 주어진 추천 연결과 함께 음식 목록에 반영하고 편집창을 닫는다.
+  const commitFood = (value: MealDraft, food: FoodItem, link: SuggestionLink | null) => {
     const waitingForTry = pendingTryLink.current;
     pendingTryLink.current = false;
     const item: FoodItem = {
@@ -442,7 +441,6 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       ...foodDetailFlags(item),
       is_edit: foods.some((old) => old.id === item.id) ? 1 : 0,
     });
-    const link = value.editingSuggestionLink;
     const links = (value.suggestionLinks ?? []).filter((old) =>
       old.foodId !== food.id && (!link || old.suggestionId !== link.suggestionId));
     const nextLinks = link ? [...links, link] : links;
@@ -461,6 +459,12 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       !nextLinks.some((next) => next.suggestionId === initialSuggestionId)) {
       onStopTrying?.();
     }
+  };
+  const saveFood = () => {
+    const value = current.current;
+    const food = value?.editingFood;
+    if (!value || !food?.name.trim() || busy.current) return;
+    commitFood(value, food, value.editingSuggestionLink ?? null);
   };
   const clearTryingSuggestion = (id: string) => {
     const value = current.current;
@@ -493,10 +497,22 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       onLink: (foodId) => {
         const value = current.current;
         const selected = suggestions.find((item) => item.id === pickerSuggestionId);
-        if (!value || busy.current || !selected || value.editingFood?.id !== foodId) return;
+        const food = value?.editingFood;
+        if (!value || busy.current || !selected || food?.id !== foodId) return;
+        setPickerOpen(false);
+        if (!value.foods.some((item) => item.id === foodId)) {
+          // 새 음식에 추천을 연결하면 추천 음식으로 바로 음식 목록에 추가한다.
+          // 보호자가 이미 적은 이름·재료는 그대로 쓰고 비어 있는 값만 추천으로 채운다.
+          const suggested = foodFromSuggestion(selected);
+          commitFood(value, {
+            ...food,
+            name: food.name.trim() || suggested.name,
+            ingredients: food.ingredients.length ? food.ingredients : suggested.ingredients,
+          }, snapshotLink(selected, foodId));
+          return;
+        }
         pendingTryLink.current = false;
         update({ editingSuggestionLink: snapshotLink(selected, foodId) });
-        setPickerOpen(false);
       },
       onUnlink: (id) => {
         const value = current.current;

@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: Sensory Traits 명칭 반영 및 식후 리뷰 단계 제목 축약
+// Changed: Sensory Traits 명칭 반영, 식후 리뷰 단계 제목 축약, 식사 기록 검색 예시 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -234,7 +234,7 @@ const en = {
     legend1: '1 log',
     legend2: '2 logs',
     legend3: '3+ logs',
-    searchPlaceholder: 'Search food or ingredient',
+    searchLabel: 'Search food or ingredient', searchPlaceholder: 'Search food or ingredient, e.g. carrot',
     fromAll: 'from all meal record',
     fromDate: (label: string) => `from ${label} record`,
     unreviewedOnly: 'Unreviewed logs only',
@@ -499,7 +499,7 @@ const ko = {
     legend1: '1회',
     legend2: '2회',
     legend3: '3회 이상',
-    searchPlaceholder: '음식 또는 재료 검색',
+    searchLabel: '음식 또는 재료 검색', searchPlaceholder: '음식·재료 검색 (예: 당근)',
     fromAll: '전체 식사 기록에서',
     fromDate: (label: string) => `${label} 기록에서`,
     unreviewedOnly: '식후 기록 전',

@@ -2,6 +2,8 @@
 // Changed: Measured sheet filters with minimum-height mode and no refresh gestures
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 내비게이션 오버레이 아래 목록 여백 확보
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 검색창 접근성 이름과 예시가 든 placeholder 분리
 
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -70,13 +72,13 @@ export function MealLogList(p: Props) {
               onSubmitEditing={p.onSubmitSearch}
               placeholder={m.searchPlaceholder}
               placeholderTextColor={colors.homeMuted}
-              accessibilityLabel={m.searchPlaceholder}
+              accessibilityLabel={m.searchLabel}
               style={styles.searchInput}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
             />
-            <Pressable accessibilityRole="button" accessibilityLabel={m.searchPlaceholder} onPress={p.onSubmitSearch} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={m.searchLabel} onPress={p.onSubmitSearch} hitSlop={8}>
               <Feather name="search" size={16} color={colors.homeMuted} />
             </Pressable>
           </View>

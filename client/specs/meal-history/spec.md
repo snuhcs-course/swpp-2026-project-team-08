@@ -3,7 +3,7 @@
 <!-- AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung -->
 <!-- Changed: 식사 상세의 추천 생성 진입점 제거 -->
 <!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
-<!-- Changed: 캘린더 기본값을 날짜 미선택으로 변경 -->
+<!-- Changed: 캘린더 기본값을 날짜 미선택으로 변경, 검색창 예시 안내 문구 -->
 
 # Meal History
 
@@ -61,6 +61,7 @@
 ### R3 — 검색과 리뷰 필터
 
 1. 음식명과 재료명으로 식사 기록을 검색한다.
+   검색창의 안내 문구는 검색 대상과 예시를 함께 표시한다(`Search food or ingredient, e.g. carrot`).
    검색 아이콘 또는 키보드 Search를 누르면 앞뒤 공백을 제거한 검색어로 검색한다.
    대소문자를 구분하지 않는 부분 일치이며, 식사 유형·추천 문구는 검색 대상이 아니다.
    입력 중인 검색어는 제출 전까지 결과에 적용하지 않는다.

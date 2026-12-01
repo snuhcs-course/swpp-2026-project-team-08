@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 연결 안내의 언어·재시도 상태·통합 Alert 닫기 검증
+// Changed: 연결 안내의 언어·재시도 상태·공통 확인 버튼 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -40,7 +40,7 @@ test('사용자가 버튼을 눌러야 재시도하고 요청 중에는 버튼�
   assert.equal(retries, 1);
 });
 
-test('시스템 Alert의 확인 버튼은 공통 안내만 닫는다', () => {
+test('시스템 Alert는 공통 확인 문구로 안내를 닫는다', () => {
   showRequestFailureAlert('ko', 'connection');
   assert.equal(alerts[0][2].length, 1);
   alerts[0][2][0].onPress();

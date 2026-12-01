@@ -1,5 +1,5 @@
-// AI-generated with GPT-6, 2026-11-30, reviewed by Haechan Jung
-// Changed: 서버 요청 실패 Alert와 중복 표시 방지
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 공통 확인 문자열과 서버 요청 실패 Alert 중복 표시 방지
 
 import { Alert } from 'react-native';
 import type { Language } from '../types/profile';
@@ -16,7 +16,7 @@ export function showRequestFailureAlert(language: Language, kind: RequestFailure
   visible = true;
   try {
     Alert.alert(message.title, message.message,
-      [{ text: copy.connectionError.confirm, onPress: dismiss }],
+      [{ text: copy.common.confirm, onPress: dismiss }],
       { cancelable: false, onDismiss: dismiss });
   } catch (error) {
     dismiss();

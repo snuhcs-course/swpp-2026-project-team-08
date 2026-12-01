@@ -9,8 +9,8 @@
 # Changed: 개별 조리법 저장·수정과 이전 통합값 조회 검증
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 추천 응답에서 조리법을 뺀 계약에 맞춰 레거시 조리법 조회 검증 변경
-# AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-# Changed: 다른 식사 검증용 입력을 중복되지 않는 내용으로 구분
+# AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+# Changed: 중복 식사 검증과 리뷰 재제출·다른 기기 저장 후 덮어쓰기 검증
 
 """인증된 식사 저장·수정·리뷰·삭제와 추천 시도 연결."""
 
@@ -526,6 +526,30 @@ async def test_review_can_be_replaced_and_resets_omitted_ingredients(
     reviewed = response.json()["foods"][0]
     assert reviewed["outcome"] == "UNCLEAR" and reviewed["difficulty_reasons"] == ["NOT_SURE"]
     assert reviewed["ingredients"][0]["outcome"] is None
+
+
+@pytest.mark.asyncio
+async def test_device_review_retry_is_idempotent_and_last_submission_wins(
+    api_client: AsyncClient,
+) -> None:
+    headers = await auth_headers(api_client, "device-review@example.com")
+    saved = await save_meal(api_client, headers)
+    url = f"/api/v1/meals/{saved['id']}/review"
+    pending = review_payload(saved, outcome="TASTED", difficulty_reasons=["NOT_SURE"])
+    pending["after_photo_uri"] = "file:///device-after.png"
+    first = await api_client.put(url, headers=headers, json=pending)
+    assert first.status_code == 200
+    repeated = await api_client.put(url, headers=headers, json=pending)
+    assert repeated.status_code == 200
+    assert repeated.json() == first.json()
+    # 같은 계정의 다른 기기에서 리뷰를 먼저 저장해도 마지막 제출 내용으로 대체된다.
+    other_device = review_payload(saved, outcome="EATEN")
+    assert (await api_client.put(url, headers=headers, json=other_device)).status_code == 200
+    replaced = await api_client.put(url, headers=headers, json=pending)
+    assert replaced.status_code == 200
+    assert replaced.json() == first.json()
+    assert await count_rows(Meal) == 1
+    assert await count_rows(MealFood) == len(saved["foods"])
 
 
 @pytest.mark.asyncio

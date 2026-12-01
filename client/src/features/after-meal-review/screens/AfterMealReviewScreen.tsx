@@ -6,10 +6,10 @@
 // Changed: 사진 확인 화면에 현재 식후 사진의 표시 오류 전달
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 완료 화면에서 저장한 추천 목록으로 이동
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 식사 상세가 없는 오프라인 리뷰에 연결 안내 표시
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 리뷰 기기 저장 확인·수동 제출 진입과 연결 안내
 
-import { router, Stack } from 'expo-router';
+import { Redirect, router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, BackHandler, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,8 +22,34 @@ import { copyFor } from '../../../util/strings';
 import { useAfterMealReview } from '../hooks/useAfterMealReview';
 import { canAddDifficulty, difficultyTargets, difficultyNeedsNote, difficultyOptions, textureQuestions } from '../rules';
 import { AfterMealReviewView } from './AfterMealReviewView';
+import { useDeviceReview } from '../hooks/useDeviceReview';
+import { DeviceReviewScreen } from './DeviceReviewScreen';
+import type { Language } from '../../../types/profile';
 
 export function AfterMealReviewScreen({ mealId }: { mealId?: string }) {
+  const { profile, language, status } = useProfile();
+  if (status === 'loading') return (
+    <SafeAreaView style={styles.center}><ActivityIndicator color={colors.homePrimary} /></SafeAreaView>
+  );
+  if (!profile) return <Redirect href="/" />;
+  return <ReviewEntry key={`${profile.id}:${mealId}`} childId={profile.id} mealId={mealId ?? ''} language={language} />;
+}
+
+function ReviewEntry({ childId, mealId, language }: { childId: string; mealId: string; language: Language }) {
+  const model = useDeviceReview(childId, mealId);
+  const s = copyFor(language);
+  if (model.loading && !model.value) return (
+    <SafeAreaView style={styles.center}><ActivityIndicator color={colors.homePrimary} /></SafeAreaView>
+  );
+  if (model.loadError && !model.value) return <SafeAreaView style={styles.center}>
+    <Text style={styles.error}>{s.afterMealReview.loadFailed}</Text>
+    <MealFlowButton label={s.common.retry} onPress={() => { void model.reload(); }} />
+  </SafeAreaView>;
+  if (model.value && !model.submitted) return <DeviceReviewScreen model={model} language={language} />;
+  return <ReviewEditor mealId={mealId} />;
+}
+
+function ReviewEditor({ mealId }: { mealId?: string }) {
   const profile = useProfile();
   const review = useAfterMealReview(profile.profile, mealId ?? '');
   const s = copyFor(profile.language);
@@ -83,6 +109,7 @@ export function AfterMealReviewScreen({ mealId }: { mealId?: string }) {
         language={profile.language}
         saveStatus={review.saveStatus}
         finalSaveState={review.finalSaveState}
+        deviceSaveError={review.deviceSaveError}
         photoError={review.photoError}
         afterPhotoUnreadable={review.afterPhotoUnreadable}
         picking={review.picking}

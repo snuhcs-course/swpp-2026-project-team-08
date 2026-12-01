@@ -2,12 +2,18 @@
 // Changed: 식사 기록·로그인 기능 추가
 // AI-generated with GPT-6, 2026-10-19, reviewed by Seoyeon Heo
 // Changed: 화면 디자인 및 식사 흐름 개선
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 계정별 리뷰 기기 저장·수동 제출과 쓰기 실패 구분
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { difficultyCategories, outcomeValues, reviewSteps, type AfterMealReview, type AfterMealReviewDraft } from '../../types/afterMealReview';
+import { difficultyCategories, outcomeValues, reviewSteps, type AfterMealReview, type AfterMealReviewDraft, type DeviceReview } from '../../types/afterMealReview';
+import { toLegacyMeal } from '../dto/mealLegacyDto';
+import { isMeal } from './mealValidation';
+import { DeviceSaveError } from './deviceSaveError';
 
 const draftKey = (childId: string, mealId: string) => `nurturebites.after-meal.${childId}.${mealId}.draft.v1`;
 const resultKey = (childId: string, mealId: string) => `nurturebites.after-meal.${childId}.${mealId}.result.v1`;
+const deviceKey = (childId: string) => `nurturebites.device-reviews.${childId}.v1`;
 const queues = new Map<string, Promise<unknown>>();
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const validOutcome = (value: unknown) => value === null || outcomeValues.includes(value as never);
@@ -109,4 +115,54 @@ export function saveAfterMealReview(review: AfterMealReview): Promise<AfterMealR
 
 export async function deleteAfterMealReview(childId: string, mealId: string): Promise<void> {
   await AsyncStorage.multiRemove([draftKey(childId, mealId), resultKey(childId, mealId)]);
+  await removeDeviceReview(childId, mealId);
+}
+
+function validDeviceReview(value: unknown, childId: string): value is DeviceReview {
+  if (!record(value) || !record(value.detail) || typeof value.detail.id !== 'string'
+    || !validFinal(value.review, childId, value.detail.id)) return false;
+  try {
+    const detail = value.detail as DeviceReview['detail'];
+    return isMeal(toLegacyMeal(detail), childId) && detail.foods.every(food =>
+      food.mealId === detail.id && food.ingredients.every(item => typeof item.id === 'string'));
+  } catch { return false; }
+}
+
+export async function readDeviceReviews(childId: string): Promise<DeviceReview[]> {
+  const raw = await AsyncStorage.getItem(deviceKey(childId));
+  if (!raw) return [];
+  const values: unknown = JSON.parse(raw);
+  if (!Array.isArray(values) || !values.every(value => validDeviceReview(value, childId))) {
+    throw new Error('Invalid device reviews');
+  }
+  return values;
+}
+
+export function saveDeviceReview(value: DeviceReview): Promise<DeviceReview> {
+  const childId = value.review.childId;
+  return queued(deviceKey(childId), async () => {
+    if (!validDeviceReview(value, childId)) throw new Error('Invalid device review');
+    const reviews = await readDeviceReviews(childId);
+    // A saved review is immutable until the caregiver submits it.
+    const existing = reviews.find(item => item.review.mealId === value.review.mealId);
+    if (existing) return existing;
+    await AsyncStorage.setItem(deviceKey(childId), JSON.stringify([...reviews, value])).catch(error => {
+      throw new DeviceSaveError(error);
+    });
+    return value;
+  });
+}
+
+// Called only after the server accepted the review; other pending reviews stay intact.
+export function submitDeviceReview(review: AfterMealReview): Promise<void> {
+  return removeDeviceReview(review.childId, review.mealId);
+}
+
+function removeDeviceReview(childId: string, mealId: string): Promise<void> {
+  return queued(deviceKey(childId), async () => {
+    const reviews = await readDeviceReviews(childId);
+    await AsyncStorage.setItem(deviceKey(childId), JSON.stringify(
+      reviews.filter(item => item.review.mealId !== mealId),
+    ));
+  });
 }

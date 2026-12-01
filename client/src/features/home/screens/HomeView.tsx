@@ -4,8 +4,8 @@
 // Changed: 홈 공통 카드와 MealDetail 기반 식후 리뷰·추천 대기 목록 표시
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식사 기록 옆 홈 추천 버튼 및 안내 표시
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장과 수동 제출
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인·식후 리뷰 기기 저장 상태와 수동 제출 표시
 
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
@@ -31,6 +31,8 @@ export type HomeViewProps = {
   data: { loggedDates: Set<string>; suggestions: { id: string; title: string; description: string }[] } | null;
   meals: Meal[];
   pendingMeals: MealDetail[];
+  deviceReviewMealIds: Set<string>;
+  deviceReviewsError: boolean;
   deviceMeals: Meal[];
   deviceMealsError: boolean;
   onDeviceMeal: (id: string) => void;
@@ -58,7 +60,7 @@ export function HomeView(p: HomeViewProps) {
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(p.now);
   const greeting = (p.now.getHours() < 12 ? h.greetingMorning : p.now.getHours() < 18 ? h.greetingAfternoon : h.greetingEvening)(caregiverName);
   const fresh = !p.loading && !p.error && !p.meals.length && !p.draft
-    && !p.data?.suggestions.length && !p.deviceMeals.length;
+    && !p.data?.suggestions.length && !p.deviceMeals.length && !p.pendingMeals.length;
   const logLabel = p.draftLoading ? s.common.loading : p.meals.length ? h.logNewMeal : h.logMeal;
   const idea = p.data?.suggestions[0];
   return <View style={styles.root}>
@@ -95,6 +97,10 @@ export function HomeView(p: HomeViewProps) {
           <Text accessibilityRole="alert" style={styles.stateText}>{s.mealCheckin.loadFailed}</Text>
           <AppButton secondary label={s.common.retry} onPress={p.onRefresh} />
         </View>}
+        {p.deviceReviewsError && <View style={styles.state}>
+          <Text accessibilityRole="alert" style={styles.stateText}>{s.afterMealReview.loadFailed}</Text>
+          <AppButton secondary label={s.common.retry} onPress={p.onRefresh} />
+        </View>}
         {p.deviceMeals.length > 0 && <View style={styles.section}>
           <Text style={styles.sectionTitle}>{s.mealCheckin.deviceSaved}</Text>
           {p.deviceMeals.map(meal => <HomeActionCard key={meal.id}
@@ -105,14 +111,17 @@ export function HomeView(p: HomeViewProps) {
         </View>}
         {p.pendingMeals.length > 0 && <View style={[styles.section, { marginBottom: -6 }]}>
           <Text style={styles.sectionTitle}>{h.afterMealTitle}</Text>
-          {p.pendingMeals.map(meal => <HomeActionCard key={meal.id}
-            title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
-            description={`${displayDate(meal.mealDate, p.language, true)} · ${s.mealCheckin.draftFoodCount(meal.foods.length)}`}
-            actionLabel={h.awaitingReview}
-            actionIcon={<HomeAssetIcon name="review" />}
-            accessibilityLabel={`${name} · ${s.mealCheckin.types[meal.mealType]} · ${displayDate(meal.mealDate, p.language, true)} · ${h.awaitingReview}`}
-            onPress={() => p.onReviewMeal(meal.id)}
-          />)}
+          {p.pendingMeals.map(meal => {
+            const deviceSaved = p.deviceReviewMealIds.has(meal.id);
+            return <HomeActionCard key={meal.id}
+              title={`${name} · ${s.mealCheckin.types[meal.mealType]}`}
+              description={`${displayDate(meal.mealDate, p.language, true)} · ${deviceSaved ? s.mealCheckin.deviceSaved : s.mealCheckin.draftFoodCount(meal.foods.length)}`}
+              actionLabel={deviceSaved ? s.afterMealReview.submitDeviceReview : h.awaitingReview}
+              actionIcon={<HomeAssetIcon name="review" />}
+              accessibilityLabel={`${name} · ${s.mealCheckin.types[meal.mealType]} · ${displayDate(meal.mealDate, p.language, true)} · ${deviceSaved ? s.afterMealReview.submitDeviceReview : h.awaitingReview}`}
+              onPress={() => p.onReviewMeal(meal.id)}
+            />;
+          })}
         </View>}
         {fresh && <>
           <HomeCalendarView language={p.language} now={p.now} meals={p.meals} onDate={p.onMealHistory} />

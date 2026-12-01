@@ -6,6 +6,8 @@
 // Changed: 사진 안내·하단 UI 공통화 및 식사 정보 배치 조정
 // AI-generated with GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 공통 사진 선택 목록과 교체 버튼으로 스타일 이동
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 안내 문구 옆 재시도 버튼이 화면 안에 남도록 문구 폭 조정
 
 import { topBarStyles } from '../../../components/AppHeader';
 import { StyleSheet } from 'react-native';
@@ -28,6 +30,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  // 문구가 길어도 옆의 재시도 버튼이 화면 안에 남도록 문구만 줄어든다.
+  noticeText: { flex: 1 },
   headerNote: { color: colors.homeMuted, fontSize: 10, fontFamily: fonts.poppinsRegular, marginTop: 1 },
   reviewIntro: { paddingTop: 10, flexDirection: 'row', alignItems: 'center', paddingBottom: 8, gap: 8 },
   reviewIntroTitle: { color: colors.homeText, fontSize: 14, fontFamily: fonts.poppinsSemiBold },

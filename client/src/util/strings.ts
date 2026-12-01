@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 공통 실패·확인 버튼·체크인 기기 저장 실패·수동 제출 안내 문구
+// Changed: 공통 실패·확인 버튼·기기 저장 실패·수동 제출·추천 연결 안내 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -746,6 +746,7 @@ const abcCopy = {
     selectFood: 'Which food does this apply to?', link: 'Link suggestion', linked: 'Linked · pending after-meal review',
     linkHint: 'Choose a suggestion, then select its actual served target. Nothing is added to the food list. The suggestion stays untried until a saved after-meal review confirms use.',
     noSuggestions: 'No saved suggestions available.', suggestionsFailed: 'Could not load saved suggestions.',
+    suggestionsConnectionFailed: 'Could not load saved suggestions. Please check your network connection.',
     replaceTitle: 'Replace this photo?', replaceBody: 'Choosing a valid replacement photo will clear your food list, food details, and suggestion links. Your meal date, type, and setting will stay.', replaceHint: 'Cancel or an invalid image keeps everything.',
     savingMeal: 'Saving check-in…', savingReview: 'Saving this review…', draftKept: 'Your draft stays until saving is confirmed.',
     checkInStep: 'Check-in', afterMealStep: 'After-meal review', stepSaved: 'Saved', stepAwaiting: 'Awaiting',
@@ -771,6 +772,7 @@ const abcCopy = {
     selectFood: '어느 음식에 적용하나요?', link: '추천 연결', linked: '연결됨 · 식후 기록 전',
     linkHint: '추천을 고른 뒤 실제 제공한 음식을 선택해 주세요. 음식은 직접 추가해야 해요. 식후 기록을 저장하면 추천 사용 여부를 확인해요.',
     noSuggestions: '연결할 수 있는 추천이 없어요.', suggestionsFailed: '저장한 추천을 불러오지 못했어요.',
+    suggestionsConnectionFailed: '저장 추천 목록을 불러오려면 네트워크 연결을 확인해 주세요.',
     replaceTitle: '사진을 교체할까요?', replaceBody: '새 사진으로 교체하면 입력한 음식과 음식 상세, 연결한 추천이 삭제돼요. 식사 날짜와 유형, 장소는 유지돼요.', replaceHint: '취소하거나 사용할 수 없는 사진을 고르면 기존 사진과 입력을 모두 유지해요.',
     savingMeal: '식사를 저장하고 있어요…', savingReview: '식후 기록을 저장하고 있어요…', draftKept: '저장을 마칠 때까지 초안을 유지해요.',
     checkInStep: '식사 기록', afterMealStep: '식후 기록', stepSaved: '저장됨', stepAwaiting: '대기',

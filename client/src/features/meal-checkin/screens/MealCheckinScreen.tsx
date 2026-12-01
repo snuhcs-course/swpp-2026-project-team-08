@@ -19,7 +19,7 @@
 // AI-generated with GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 초안 저장 표시용 사용자 입력 여부 전달
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장 완료 화면과 수동 제출 연결
+// Changed: 체크인 기기 저장 완료 화면·수동 제출과 추천 연결 실패 처리
 
 import { hasMealDraftInput } from '../../../rules/mealDraft';
 import { router } from 'expo-router';
@@ -158,6 +158,7 @@ export function MealCheckinScreen({
       suggestionLinking={model.suggestionLinking}
       suggestionsLoading={saved.loading}
       suggestionsError={saved.error}
+      suggestionsConnectionFailed={saved.connectionFailed}
       onRetrySuggestions={saved.retry}
       tryingSuggestion={tryingSuggestionId ? { checked: trying, onToggle: toggleTrying } : undefined}
       language={language}

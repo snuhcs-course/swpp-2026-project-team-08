@@ -19,8 +19,8 @@
 
 // AI-generated with GPT-6, GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 장소 없이 사진 단계 진행 및 식사 기본 정보 자동 저장 상태 표시
-// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장 실패 안내와 오류 문구 선택 정리
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 체크인 기기 저장·추천 연결 실패 안내·오류 문구 선택 정리와 재시도 버튼 배치
 
 import { ProgressBar } from '../../../components/ProgressBar';
 import { AppHeader } from '../../../components/AppHeader';
@@ -219,6 +219,15 @@ export function MealCheckinView(p: MealCheckinViewProps) {
                   onHome: p.onHome,
                 }}
               />
+            )}
+            {(p.error === 'suggestion' || (review && p.suggestionsError && !p.suggestions.length)) && (
+              <View style={styles.header}>
+                <Text accessibilityRole="alert" style={[ui.error, styles.noticeText]}>
+                  {p.suggestionsConnectionFailed ? a.suggestionsConnectionFailed : a.suggestionsFailed}
+                </Text>
+                <AppButton secondary label={s.common.retry} onPress={p.onRetrySuggestions}
+                  disabled={p.suggestionsLoading} />
+              </View>
             )}
             {message && (
               <Text accessibilityRole="alert" style={ui.error}>

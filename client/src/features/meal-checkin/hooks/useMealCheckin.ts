@@ -22,7 +22,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 서버 저장 결과 반영·체크인 기기 저장·수동 제출과 저장 실패 구분
+// Changed: 서버 저장 결과·기기 저장·수동 제출과 추천 목록 부재·저장 실패 구분
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { hasMealDraftInput } from '../../../rules/mealDraft';
@@ -84,7 +84,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
   const [saveStatus, setSaveStatus] = useState<'saving' | 'saved' | 'error'>(
     'saved',
   );
-  const [error, setError] = useState<'permission' | 'image' | 'save' | 'device-save' | null>(
+  const [error, setError] = useState<'permission' | 'image' | 'save' | 'device-save' | 'suggestion' | null>(
     null,
   );
   const [picking, setPicking] = useState(false);
@@ -307,7 +307,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     if (linkSuggestionId && !(value.suggestionLinks ?? []).some((link) => link.suggestionId === linkSuggestionId)) {
       const selected = suggestions.find((item) => item.id === linkSuggestionId);
       if (!selected) {
-        setError('save');
+        setError('suggestion');
         return null;
       }
       if (value.foods.length === 1 && !(value.suggestionLinks ?? []).some((link) => link.foodId === value.foods[0].id)) {
@@ -460,6 +460,8 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
         ? null : value.editingSuggestionLink,
     });
   };
+  const suggestionMissing = !!initialSuggestionId
+    && !suggestions.some(item => item.id === initialSuggestionId);
   return {
     draft,
     suggestionLinking: {
@@ -519,7 +521,8 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     },
     reload: load,
     saveStatus,
-    error,
+    error: error === 'suggestion' && !suggestionMissing
+      ? null : error,
     picking,
     saving: saving.isPending,
     sheet,

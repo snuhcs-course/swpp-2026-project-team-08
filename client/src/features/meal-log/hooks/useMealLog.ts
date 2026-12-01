@@ -8,6 +8,8 @@
 // Changed: 추천 카드·저장된 추천 기능 추가
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 오늘 기본값 및 1900년 1월부터 현재 월까지 이동 제한
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식사 기록 캘린더의 기본값을 날짜 미선택으로 변경
 
 import { useDeleteMealDraft } from '../../../data/queries/useDeleteMealDraft';
 import { useCallback, useMemo, useState } from 'react';
@@ -21,7 +23,7 @@ export function useMealLog(childId: string, initialDate?: string) {
   const now = validInitial ? new Date(`${validInitial}T12:00:00`) : new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
-  const [selectedDate, setSelectedDate] = useState<string | null>(validInitial ?? localDate());
+  const [selectedDate, setSelectedDate] = useState<string | null>(validInitial);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [unreviewedOnly, setUnreviewedOnly] = useState(false);

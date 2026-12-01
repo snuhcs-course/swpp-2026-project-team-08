@@ -4,6 +4,7 @@
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 식후 리뷰 단계 제목 축약 검증
+// 식사 기록이 날짜 미선택으로 열려 Clear 단계 제거
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -176,7 +177,6 @@ test('앱을 다시 열고 식사 상세에서 리뷰를 이어가면 저장한 
   const reopened = await mount(t);
   await click(control(reopened, 'button', 'View meal history'));
   await waitFor(() => reopened.pathname === '/section/mealLog' && control(reopened, 'heading', 'Meal History'));
-  await click(control(reopened, 'button', 'clear'));
   const mealCard = () => [...reopened.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Rice') && node.textContent.includes('Soup'));
   await waitFor(() => mealCard());

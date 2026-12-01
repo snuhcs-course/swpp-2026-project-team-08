@@ -6,6 +6,8 @@
 // Changed: 사진 확인 화면에 현재 식후 사진의 표시 오류 전달
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 완료 화면에서 저장한 추천 목록으로 이동
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 식사 상세가 없는 오프라인 리뷰에 연결 안내 표시
 
 import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
@@ -13,6 +15,7 @@ import { ActivityIndicator, BackHandler, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MealFlowButton } from '../../../components/MealFlowButton';
 import { MealTextButton } from '../../../components/MealTextButton';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { useProfile } from '../../../providers/ProfileProvider';
 import { colors } from '../../../util/colors';
 import { copyFor } from '../../../util/strings';
@@ -38,6 +41,12 @@ export function AfterMealReviewScreen({ mealId }: { mealId?: string }) {
   );
   if (review.loading) return (
     <SafeAreaView style={styles.center}><ActivityIndicator color={colors.homePrimary} /><Text style={styles.message}>{s.common.loading}</Text></SafeAreaView>
+  );
+  if (review.connectionFailed) return (
+    <SafeAreaView style={styles.root}>
+      <ConnectionErrorView language={profile.language} onRetry={review.retryLoad} />
+      <MealTextButton label={s.common.home} onPress={() => router.replace('/(main)/home')} />
+    </SafeAreaView>
   );
   if (review.loadError) return (
     <SafeAreaView style={styles.center}>
@@ -119,6 +128,7 @@ export function AfterMealReviewScreen({ mealId }: { mealId?: string }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.homeBackground },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: colors.homeBackground },
   message: { color: colors.homeText, fontSize: 16 },
   error: { color: colors.error, fontSize: 16 },

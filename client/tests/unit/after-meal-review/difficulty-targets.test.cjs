@@ -4,6 +4,8 @@
 // Changed: Eaten 제외·단계 건너뛰기 및 기존 카드 숨김 검증
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Eaten 어려움 허용 검증과 대상별 기존 검증을 행동 폴더로 이동
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,7 +38,7 @@ for (const language of ['en', 'ko']) {
   test(`${language}: 같은 이름의 재료도 소속 음식과 함께 표시하고 입력은 해당 대상에 전달한다`, () => {
     const { meal, draft } = setup();
     const id = draft.outcomes[0].ingredients[0].id;
-    const tag = addDifficulty([], 'texture', 'firm', '', 'hardness')[0];
+    const tag = addDifficulty([], 'texture', 'hard', '', 'hardness')[0];
     draft.difficulties[id] = [tag];
     draft.difficultyInputs[id] = { category: 'smell', value: 'mint', note: '' };
     const calls = [];

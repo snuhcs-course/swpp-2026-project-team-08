@@ -10,6 +10,8 @@
 <!-- Changed: Eaten 어려움·재개 후 뒤로가기와 식전·식후 사진 확인·교체 규칙 명시 -->
 <!-- AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung -->
 <!-- Changed: 식후 리뷰 완료 후 홈·저장 추천 목록 이동 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: 구분하기 어려운 식감 선택지 제거 -->
 
 # After-meal Review
 
@@ -79,15 +81,15 @@
 
 | 식감 질문 | 값 |
 |---|---|
-| 단단한 정도 | Soft, Firm, Hard |
-| 씹을 때 부서지는 느낌 | Crumbly, Crunchy, Brittle |
+| 단단한 정도 | Soft, Hard |
+| 씹을 때 부서지는 느낌 | Crumbly, Crunchy |
 | 씹는 정도 | Tender, Chewy, Tough |
-| 달라붙는 정도 | Non-sticky, Sticky, Gummy |
+| 달라붙는 정도 | Non-sticky, Sticky |
 | 탄력 | Springy, Rubbery |
-| 액체의 걸쭉한 정도 | Fluid, Thin, Thick, Viscous |
+| 액체의 걸쭉한 정도 | Thin, Thick |
 | 촉촉한 정도 | Dry, Moist, Juicy, Wet |
-| 기름기 | Non-fatty, Oily, Greasy |
-| 입자감 | Grainy, Gritty, Sandy, Mealy, Powdery |
+| 기름기 | Non-fatty, Oily |
+| 입자감 | Grainy, Powdery |
 | 촘촘하고 묵직한 정도 | Dense, Airy |
 | 표면 촉감 | Smooth, Rough, Bumpy, Crusty, Fuzzy |
 | 속의 구조와 식감 | Fibrous, Fleshy, Layered, Spongy |

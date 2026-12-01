@@ -2,6 +2,8 @@
 // Changed: 리뷰 완료·홈 갱신·Retry·실패 후 편집과 초안 실패 후 제출 흐름 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 저장 및 완료 화면 이동 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -82,7 +84,7 @@ async function enterReview(app) {
   await choose(app, 'Rice', 'value', 'Cool mint-like smell');
   await choose(app, 'Carrot in Rice', 'Select category', 'Texture');
   await choose(app, 'Carrot in Rice', 'Select texture characteristic', 'How hard it feels');
-  await choose(app, 'Carrot in Rice', 'value', 'Firm');
+  await choose(app, 'Carrot in Rice', 'value', 'Hard');
 }
 function expectPhotos(app) {
   for (const side of ['before', 'after']) {
@@ -172,7 +174,7 @@ test('리뷰 저장 실패 후 편집으로 돌아가 답변과 사유를 바꾸
   await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
   assert.ok(control(editor(app, 'Rice'), 'button', 'Remove: Colors: Yellow'));
   assert.ok(control(editor(app, 'Rice'), 'button', 'value').textContent.includes('Cool mint-like smell'));
-  assert.ok(control(editor(app, 'Carrot in Rice'), 'button', 'value').textContent.includes('Firm'));
+  assert.ok(control(editor(app, 'Carrot in Rice'), 'button', 'value').textContent.includes('Hard'));
   await click(control(editor(app, 'Rice'), 'button', 'Remove: Colors: Yellow'));
   await choose(app, 'Rice', 'Select category', 'Colors');
   await choose(app, 'Rice', 'value', 'Red');

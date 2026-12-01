@@ -2,6 +2,8 @@
 // Changed: 재개·편집 취소·사진별 단계 왕복과 진입 화면 복귀의 사용자 흐름 검증 · 통합 사진 확인 흐름 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -90,12 +92,12 @@ function editor(app) {
 async function addReason(app) {
   const target = editor(app);
   await click(control(target, 'button', 'value'));
-  const firm = [...target.container.querySelectorAll('div,span')]
-    .find(node => node.childElementCount === 0 && node.textContent === 'Firm');
-  assert.ok(firm);
-  await click(firm.closest('[role="button"]'));
+  const hard = [...target.container.querySelectorAll('div,span')]
+    .find(node => node.childElementCount === 0 && node.textContent === 'Hard');
+  assert.ok(hard);
+  await click(hard.closest('[role="button"]'));
   await click(control(target, 'button', '+ Add'));
-  assert.ok(control(target, 'button', 'Remove: Texture · How hard it feels: Firm'));
+  assert.ok(control(target, 'button', 'Remove: Texture · How hard it feels: Hard'));
 }
 async function openDetails(app) {
   await click(control(app, 'button', 'View meal history'));
@@ -167,7 +169,7 @@ test('사진을 확대하고 돌아와도 재개 직후에는 홈으로 나가�
   await click(control(app, 'button', 'Continue'));
   await expectStep(app, 'What made this food difficult?');
   assert.ok(control(editor(app), 'button', 'Remove: Colors: Yellow'));
-  assert.ok(control(editor(app), 'button', 'Remove: Texture · How hard it feels: Firm'));
+  assert.ok(control(editor(app), 'button', 'Remove: Texture · How hard it feels: Hard'));
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
 });
 

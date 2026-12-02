@@ -111,7 +111,8 @@ export const suggestionStyles = StyleSheet.create({
   cardStack: { height: 406, flexShrink: 1, minHeight: 280, marginTop: 6, marginBottom: 8 },
   // 옆 카드의 가장자리가 화면 끝까지 보이도록 화면 좌우 여백(24)만큼 넓힌다.
   cardStackArea: { height: 440, flexGrow: 1, flexShrink: 1, minHeight: 320, marginTop: 6, marginHorizontal: -24, gap: 10 },
-  cardStackCards: { flex: 1 },
+  // 웹에서 카드를 끌 때 글자가 선택되면 브라우저가 선택 영역을 끌어 넘기기를 가로챈다.
+  cardStackCards: { flex: 1, userSelect: 'none' },
   cardStackSlot: { position: 'absolute', top: 0, bottom: 0 },
   cardStackDim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 24, backgroundColor: colors.homeBackground },
   cardStackDots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, minHeight: 12 },

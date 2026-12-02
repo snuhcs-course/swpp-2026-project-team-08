@@ -14,6 +14,8 @@
 // Changed: 홈 추천의 결정·재생성·체크인 연결과 시도한 카드의 되돌리기 숨김
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 일일 한도 제거, 거절 화면에 추천 음식 이름 표시
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 카드 스와이프 제거로 저장·제외는 하단 버튼만 사용
 
 import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect } from 'expo-router';
@@ -121,8 +123,7 @@ function RecommendationContent({ userId }: { userId: string }) {
           </View>
         </View>
       </View>}
-      {current && !reasons && <RecommendationCard item={current} language={language} disabled={model.busy}
-        onSave={() => model.changeDecision('saved')} onDismiss={() => setReasons([])} />}
+      {current && !reasons && <RecommendationCard item={current} language={language} disabled={model.busy} />}
     </ScrollView>
     {current && !reasons && <View style={s.recommendationFooter}>
       {model.decisionFailed && <Text accessibilityRole="alert" style={s.error}>{c.saveFailed}</Text>}

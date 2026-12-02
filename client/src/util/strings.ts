@@ -54,6 +54,8 @@
 // Changed: 홈 추천 진입·카드 양면·하단 버튼·저장 목록·재생성 문구
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 카드 묶음 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -666,7 +668,7 @@ const suggestionCopy = {
     savedIntro: 'Suggestions you can come back to', backHome: 'Back to Home', empty: 'No saved suggestions yet',
     history: 'View Meal History', remove: 'Remove', removedNotice: 'Suggestion removed from saved.',
     recordTry: 'Record a Try', tried: 'Tried',
-    unavailable: 'This suggestion is no longer saved.', trying: 'Trying this suggestion', swipeSave: 'Keep swiping to save', swipeDismiss: 'Keep swiping to dismiss', count: '1 of 1',
+    unavailable: 'This suggestion is no longer saved.', trying: 'Trying this suggestion', count: '1 of 1',
     close: 'Close', skipReason: 'Skip', back: 'Back', retry: 'Retry',
     noDetails: 'Not entered', loadFailed: 'Suggestions could not be loaded. Please try again.',
   },
@@ -692,7 +694,7 @@ const suggestionCopy = {
     savedIntro: '다시 살펴볼 수 있는 추천이에요', backHome: '홈으로 돌아가기', empty: '아직 저장된 추천이 없어요',
     history: '식사 기록 보기', remove: '저장 해제', removedNotice: '저장 목록에서 추천을 제거했어요.',
     recordTry: '시도 기록', tried: '시도함',
-    unavailable: '더 이상 저장된 추천이 아니에요.', trying: '이 추천을 시도하는 식사', swipeSave: '더 밀면 저장해요', swipeDismiss: '더 밀면 제외해요', count: '1개 중 1번째',
+    unavailable: '더 이상 저장된 추천이 아니에요.', trying: '이 추천을 시도하는 식사', count: '1개 중 1번째',
     close: '닫기', skipReason: '건너뛰기', back: '뒤로', retry: '다시 시도',
     noDetails: '입력하지 않음', loadFailed: '추천을 불러오지 못했어요. 다시 시도해 주세요.',
   },

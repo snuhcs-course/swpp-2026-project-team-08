@@ -9,6 +9,8 @@
 // Changed: 홈 추천의 양면별 내용(앞면 제목 Suggestion)과 카드 동작 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 카드 뒷면 준비 방법을 preparationMethod 필드로 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 좌우 스와이프 제거에 따라 스와이프 검증 삭제, 드래그 처리 없음 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -45,8 +47,7 @@ for (const extension of ['.svg', '.png']) {
 }
 mockModules(name => {
   if (name === 'react-native') return {
-    Animated: { Value, timing, spring: timing, View: 'animated-view' },
-    PanResponder: { create: handlers => ({ panHandlers: handlers }) },
+    Animated: { Value, timing, View: 'animated-view' },
     View: 'view', Text: 'text', Pressable: 'pressable', ScrollView: 'scroll-view',
     StyleSheet: { create: styles => styles },
   };
@@ -63,7 +64,6 @@ const defaults = {
     preparationMethod: 'Use a separate spot on the plate.',
   },
   language: 'en', disabled: false,
-  onSave: () => {}, onDismiss: () => {},
 };
 const face = tree => tree.props.children;
 const surface = tree => face(tree).props.children[0];
@@ -169,44 +169,16 @@ test('unmount stops the flip and ignores its late completion', async t => {
   assert.equal(animations.length, 1);
 });
 
-test('swiping stays blocked during a flip and works again after completion', async t => {
-  const actions = [];
-  const card = await renderHook(t, props => RecommendationCard(props), {
-    props: { ...defaults, onSave: () => actions.push('save'), onDismiss: () => actions.push('dismiss') },
-  });
-  const gesture = { dx: 120, dy: 0, vx: 0 };
-  assert.equal(face(card.current).props.onPanResponderTerminationRequest(), false);
-  assert.equal(face(card.current).props.onMoveShouldSetPanResponder(null, { dx: 5, dy: 100 }), false);
-  assert.equal(face(card.current).props.onMoveShouldSetPanResponder(null, gesture), true);
-  await act(async () => flipButton(card.current).props.onPress());
-  assert.equal(face(card.current).props.onMoveShouldSetPanResponder(null, gesture), false);
-  await act(async () => animations.at(-1).complete());
-  await act(async () => animations.at(-1).complete());
-  assert.equal(face(card.current).props.onMoveShouldSetPanResponder(null, gesture), true);
-  await act(async () => face(card.current).props.onPanResponderRelease(null, gesture));
-  await act(async () => face(card.current).props.onPanResponderRelease(null, { ...gesture, dx: -120 }));
-  assert.deepEqual(actions, ['save', 'dismiss']);
-});
-
-test('a cancelled swipe springs a native animated value back to center before and after flipping', async t => {
-  const actions = [];
-  const card = await renderHook(t, props => RecommendationCard(props), {
-    props: { ...defaults, onSave: () => actions.push('save'), onDismiss: () => actions.push('dismiss') },
-  });
-  const x = face(card.current).props.style.transform[0].translateX;
-  // Native Animated promotes every value connected to a native-driven view's style.
-  x.__isNative = true;
-  for (const dx of [65, -65]) {
-    await act(async () => face(card.current).props.onPanResponderMove(null, { dx }));
-    assert.equal(x.value, dx);
-    await act(async () => face(card.current).props.onPanResponderTerminate());
-    const spring = animations.at(-1);
-    assert.equal(spring.value, x);
-    await act(async () => spring.complete());
-    assert.equal(x.value, 0);
-    assert.deepEqual(actions, []);
-    await act(async () => flipButton(card.current).props.onPress());
-    await act(async () => animations.at(-1).complete());
-    await act(async () => animations.at(-1).complete());
-  }
+test('the card has no drag handlers, so saving and dismissing happen only through the screen buttons', async t => {
+  const card = await renderHook(t, props => RecommendationCard(props), { props: defaults });
+  const draggable = [];
+  (function visit(node) {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (!node?.props) return;
+    if (Object.keys(node.props).some(key => /^on(PanResponder|MoveShouldSet|StartShouldSet|Responder)/.test(key))) draggable.push(node);
+    visit(node.props.children);
+  })(card.current);
+  assert.deepEqual(draggable, []);
+  assert.equal(flatten(face(card.current).props.style).transform, undefined);
+  assert.equal(flipButton(card.current).props.children.props.children, 'Tap for food preparation tip');
 });

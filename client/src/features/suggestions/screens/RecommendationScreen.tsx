@@ -14,11 +14,11 @@
 // Changed: 홈 추천의 결정·재생성·체크인 연결과 시도한 카드의 되돌리기 숨김
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 일일 한도 제거, 거절 화면에 추천 음식 이름 표시
-// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 추천 세 장을 스택으로 넘겨 보며 카드별로 결정·재생성
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+// Changed: 추천 세 장 스택의 카드별 결정·재생성과 Use now 후 카드 복귀
 
-import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../../components/AppHeader';
@@ -48,10 +48,34 @@ function RecommendationContent({ userId }: { userId: string }) {
   const frontSlot = slots[front];
   const frontCard = frontSlot.card;
   const frontReasons = reasons[front];
-  const choosing = frontCard?.status === 'pending' && !frontReasons;
   useEffect(() => { if (ready) trackShown(front); }, [ready, front, trackShown]);
 
+  // Use now 로 저장하고 체크인을 연 카드. 이 추천을 시도한 식사를 저장하지 않고 돌아오면
+  // 저장을 되돌려 완료 면이 아닌 같은 카드로 돌아온다. 그동안 그 카드는 결정 전 면을 유지한다.
+  const [usedNowId, setUsedNowId] = useState<string | null>(null);
+  const usedNowSlot = usedNowId === null ? -1
+    : slots.findIndex(slot => slot.card?.id === usedNowId && slot.card.status === 'saved');
+  const awaitingReturn = usedNowSlot >= 0;
+  const focused = useIsFocused();
+  const leftForCheckin = useRef(false);
+  const restoreCard = useEffectEvent(() => {
+    model.changeDecision(usedNowSlot, 'pending', [], undefined, () => setUsedNowId(null));
+  });
+  useEffect(() => {
+    if (!focused) {
+      if (awaitingReturn) leftForCheckin.current = true;
+      return;
+    }
+    if (!leftForCheckin.current) return;
+    leftForCheckin.current = false;
+    if (awaitingReturn) restoreCard();
+  }, [focused, awaitingReturn]);
+  const undecided = (slot: number) => slots[slot].card?.status === 'pending' || slot === usedNowSlot;
+  const choosing = undecided(front) && !frontReasons;
+  const frontLocked = frontSlot.deciding || front === usedNowSlot;
+
   const saveAndOpenCheckin = () => model.changeDecision(front, 'saved', [], savedSuggestion => {
+    setUsedNowId(savedSuggestion.id);
     router.push({ pathname: '/meal-checkin', params: { tryingSuggestionId: savedSuggestion.id } });
   });
   const back = useCallback(() => {
@@ -73,7 +97,7 @@ function RecommendationContent({ userId }: { userId: string }) {
     if (!card) return null;
     const position = c.count(slot + 1, slots.length);
     const slotReasons = reasons[slot];
-    if (card.status !== 'pending') return <DecidedSuggestionCard item={card} language={language}
+    if (!undecided(slot)) return <DecidedSuggestionCard item={card} language={language}
       position={position} deciding={deciding} decisionFailed={decisionFailed}
       regenerating={regenerating} regenerationFailed={regenerationFailed}
       onRegenerate={() => { setSlotReasons(slot, null); model.regenerate(slot); }}
@@ -84,7 +108,7 @@ function RecommendationContent({ userId }: { userId: string }) {
       onSkip={() => model.changeDecision(slot, 'dismissed', [])}
       onDone={() => model.changeDecision(slot, 'dismissed', slotReasons)} />;
     return <RecommendationCard key={card.id} item={card} language={language} position={position}
-      disabled={!isFront || deciding} />;
+      disabled={!isFront || deciding || slot === usedNowSlot} />;
   };
 
   return <SafeAreaView style={s.root} edges={['top', 'bottom']}>
@@ -103,17 +127,17 @@ function RecommendationContent({ userId }: { userId: string }) {
       importantForAccessibility={choosing ? 'auto' : 'no-hide-descendants'}>
       {choosing && frontSlot.decisionFailed && <Text accessibilityRole="alert" style={s.error}>{c.saveFailed}</Text>}
       <View style={s.recommendationActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={c.dismiss} disabled={!choosing || frontSlot.deciding}
-          style={[s.labeledAction, frontSlot.deciding && s.disabled]} onPress={() => setSlotReasons(front, [])}>
+        <Pressable accessibilityRole="button" accessibilityLabel={c.dismiss} disabled={!choosing || frontLocked}
+          style={[s.labeledAction, frontLocked && s.disabled]} onPress={() => setSlotReasons(front, [])}>
           <View style={[s.actionCircle, s.dismissAction]}><UiAssetIcon name="suggestion-dismiss" /></View>
           <Text style={s.actionCaption}>{c.dismissCaption}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={c.useNow} disabled={!choosing || frontSlot.deciding}
-          style={[s.useNowAction, frontSlot.deciding && s.disabled]} onPress={saveAndOpenCheckin}>
+        <Pressable accessibilityRole="button" accessibilityLabel={c.useNow} disabled={!choosing || frontLocked}
+          style={[s.useNowAction, frontLocked && s.disabled]} onPress={saveAndOpenCheckin}>
           <Text style={s.useNowLabel}>{c.useNow}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={c.save} disabled={!choosing || frontSlot.deciding}
-          style={[s.labeledAction, frontSlot.deciding && s.disabled]} onPress={() => model.changeDecision(front, 'saved')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={c.save} disabled={!choosing || frontLocked}
+          style={[s.labeledAction, frontLocked && s.disabled]} onPress={() => model.changeDecision(front, 'saved')}>
           <View style={[s.actionCircle, s.saveAction]}><UiAssetIcon name="suggestion-save" /></View>
           <Text style={[s.actionCaption, s.saveCaption]}>{c.saveCaption}</Text>
         </Pressable>

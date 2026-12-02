@@ -1,4 +1,4 @@
-// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
 // Changed: 추천 세 장 스택에서 카드를 넘겨 보고 카드별로 결정하는 흐름 검증
 
 const { test } = require('node:test');
@@ -106,3 +106,22 @@ test('제외 이유를 고르는 중에 뒤로가기를 누르면 그 카드만 
   await click(control(app, 'button', 'Back to Home'));
   await waitFor(() => app.pathname === '/home');
 });
+
+test('다른 카드를 저장해 둔 채 두 번째 카드에서 Use now를 눌렀다 돌아오면 그 카드만 결정 전으로 돌아온다', async t => {
+  const { app, decisions } = await mountStack(t);
+  await click(control(app, 'button', 'Save suggestion'));
+  await waitFor(() => slot(app, 0).container.textContent.includes('Suggestion saved'));
+  await show(app, 1);
+  await click(control(app, 'button', 'Use now'));
+  await waitFor(() => app.pathname === '/meal-checkin');
+  await click(control(app, 'button', 'Go back'));
+  await waitFor(() => app.pathname === '/recommendation'
+    && control(app, 'button', 'Use now').getAttribute('aria-disabled') !== 'true');
+  // 돌아와도 보던 카드가 맨 위에 있고, 먼저 저장한 카드의 결정은 그대로다.
+  assert.deepEqual([0, 1, 2].map(index => isFront(app, index)), [false, true, false]);
+  assert.ok(slot(app, 1).container.textContent.includes('What to try'));
+  assert.ok(!slot(app, 1).container.textContent.includes('Suggestion saved'));
+  assert.ok(slot(app, 0).container.textContent.includes('Suggestion saved'));
+  assert.deepEqual(decisions, [['31', 'PUT', 'SAVED'], ['32', 'PUT', 'SAVED'], ['32', 'DELETE', 'PENDING']]);
+});
+

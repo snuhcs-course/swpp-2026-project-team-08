@@ -14,6 +14,8 @@
 <!-- Changed: 홈 화면 음식 추천 한 장 생성 API, 응답 필드, 이유 없는 거절, 클라이언트 반영 정리 -->
 <!-- AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung -->
 <!-- Changed: 홈 추천 생성과 저장 목록 조회 계약 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: 추천 세 장 묶음 생성 API 계약 -->
 
 # API 연동 변경 사항 (클라이언트)
 
@@ -253,6 +255,9 @@ DB는 `0029_optional_meal_setting` 마이그레이션으로 미응답을 허용�
 
 - 생성(`POST /suggestions`)은 본문 없이 보낸다. 서버가 프로필과 기록을 읽어 추천 한 장을 `PENDING`으로 저장하고,
   `201`로 추천 객체 하나를 돌려준다. 재생성도 같은 요청이며 횟수 제한은 없다.
+- 묶음 생성(`POST /suggestions/batch`)도 본문 없이 보낸다. 서버가 한 번의 생성으로 서로 다른 추천 세 장을 `PENDING`으로
+  저장하고, `201`로 추천 객체 세 개의 배열을 만든 순서대로 돌려준다. 세 장은 각각 따로 결정한다.
+  한 장이라도 검증을 통과하지 못하면 아무것도 저장하지 않는다. 아래 규칙은 두 생성 요청에 똑같이 적용된다.
   - 아이의 제한은 프로필의 `restrictions`(`ALLERGY.NONE` 제외)다. 프로필이 없으면 `409 PROFILE_REQUIRED`다.
     식사 기록이 없어도 연령대와 제한만으로 추천한다.
   - 추천에 쓰는 재료는 아이의 모든 제한에 `NEVER` 판정이 있는 재료뿐이다 ([제한 id 규칙](food-ingredient-restriction-ids.md)).

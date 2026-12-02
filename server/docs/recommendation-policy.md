@@ -22,6 +22,8 @@
 <!-- 거부 음식 입력과 감각 프로필 ToDo 정리, 이유 없는 거절 허용 -->
 <!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
 <!-- Changed: 잘 먹지 못한 음식 조회 기준, 특징별 점수·조리법·로컬 시도별 기록 명시 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: 추천 세 장 묶음 생성 반영 -->
 
 # 추천 정책
 
@@ -29,6 +31,7 @@
 
 - 보호자가 홈 화면에서 요청하면, 아이가 편식하지 않을 가능성이 높은 음식을 한 장씩 추천한다.
   추천을 저장하거나 거절한 뒤 다시 요청하면 새 추천 한 장을 만든다.
+- 묶음 요청은 한 번의 생성으로 서로 다른 음식 세 장을 추천한다. 한 장이라도 검증을 통과하지 못하면 세 장을 모두 다시 만든다.
 - 보호자가 기록한 어려움 이유는 사실이 아니라 추정된 가설로 다룬다.
 - 필수 제한과 충돌하거나 안전성을 확인할 수 없는 후보는 제공하지 않는다.
 
@@ -39,7 +42,7 @@
 
 ## 생성 입력과 검증
 
-[`workflow/prompts.py`](../app/features/suggestions/workflow/prompts.py)는 요청한 개수(홈 화면은 한 장)의
+[`workflow/prompts.py`](../app/features/suggestions/workflow/prompts.py)는 요청한 개수(한 장 또는 묶음 세 장)의
 음식 추천 생성을 지시한다. 추천 하나는 음식 이름(`what_to_try`), 도움이 될 것이라 본 이유(`why_this_may_help`),
 재료 목록(`ingredients`), 편식을 덜기 위한 제공 시 고려 사항(`preparation_method`)으로 이루어진다.
 사용자 프롬프트는 다음을 전달한다.

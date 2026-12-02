@@ -33,6 +33,8 @@ const BATCH = '/api/v1/suggestions/batch';
 const cards = (overrides = {}) => ['31', '32', '33'].map((id, index) =>
   homeSuggestionResponse({ id, what_to_try: `Food ${index + 1}`, ...overrides }));
 const ids = hook => hook.current.slots.map(slot => slot.card?.id ?? null);
+// 마지막 응답 뒤에 남은 상태 알림을 테스트가 끝나기 전에 모두 반영한다.
+const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
 const statuses = hook => hook.current.slots.map(slot => slot.card?.status ?? null);
 
 function generate(t, response) {
@@ -151,6 +153,7 @@ test('결정에 실패하면 카드를 유지하고 제외·되돌리기 중에 
   await act(async () => undo.resolve(Response.json(homeSuggestionResponse({ id: '32' }))));
   await waitFor(() => hook.current.slots[1].card.status === 'pending' && !hook.current.deciding);
   assert.deepEqual(writes, ['PUT', 'PUT', 'DELETE']);
+  await settle();
 });
 
 test('한 자리의 결정이 진행 중이어도 다른 자리는 따로 결정할 수 있다', async t => {
@@ -176,6 +179,7 @@ test('한 자리의 결정이 진행 중이어도 다른 자리는 따로 결정
   await waitFor(() => !hook.current.deciding);
   assert.deepEqual(statuses(hook), ['saved', 'pending', 'saved']);
   assert.deepEqual(decisions, [['31', 'SAVED'], ['33', 'SAVED']]);
+  await settle();
 });
 
 test('결정한 카드만 재생성할 수 있고, 재생성은 그 자리의 카드 한 장만 바꾸며 실패하면 다시 시도할 수 있다', async t => {
@@ -212,4 +216,5 @@ test('결정한 카드만 재생성할 수 있고, 재생성은 그 자리의 �
   assert.deepEqual(ids(hook), ['31', '34', '33']);
   assert.deepEqual(statuses(hook), ['pending', 'pending', 'pending']);
   assert.equal(hook.current.slots[1].regenerating, false);
+  await settle();
 });

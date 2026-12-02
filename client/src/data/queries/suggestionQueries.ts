@@ -27,9 +27,12 @@ export function useCurrentSuggestion(userId: string, id: string | null) {
 
 /** 추천 화면의 자리별 카드. 아직 받지 못한 자리는 null 이다. */
 export function useSuggestionCards(userId: string, ids: readonly (string | null)[]): (Suggestion | null)[] {
-  return useQueries({
-    queries: ids.map(id => ({ queryKey: suggestionKey(userId, id), queryFn: skipToken })),
+  // 아직 카드가 없는 자리는 조회하지 않는다. 같은 키(null)를 여러 번 조회하지 않기 위해서다.
+  const known = ids.filter((id): id is string => id !== null);
+  const cards = useQueries({
+    queries: known.map(id => ({ queryKey: suggestionKey(userId, id), queryFn: skipToken })),
   }).map(result => (result.data as Suggestion | undefined) ?? null);
+  return ids.map(id => id === null ? null : cards[known.indexOf(id)] ?? null);
 }
 
 export function useRemoveSavedSuggestion(userId: string) {

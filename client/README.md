@@ -4,6 +4,8 @@
 <!-- Changed: Firebase 설정 파일과 Telemetry 명세 안내 -->
 <!-- AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo -->
 <!-- Changed: Git에서 관리하는 Firebase 설정과 네이티브 빌드 절차 안내 -->
+<!-- AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending -->
+<!-- Changed: 브라우저 E2E 실행 절차 안내 -->
 
 # 클라이언트
 
@@ -46,6 +48,19 @@ bunx expo-doctor
 ```
 
 기기 권한·화면 배치는 실제 기기나 시뮬레이터에서도 확인한다.
+
+### 브라우저 E2E
+
+서버 의존성을 설치한 뒤(서버 README의 `uv sync --frozen`), `client/`에서 실행한다.
+
+```bash
+npm ci
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+Playwright가 Expo 웹과 인메모리 SQLite를 사용하는 테스트 API를 자동으로 시작한다.
+브라우저 E2E는 기본 `npm test` 실행 범위에 포함되지 않는다.
 
 ## 의존성과 빌드
 

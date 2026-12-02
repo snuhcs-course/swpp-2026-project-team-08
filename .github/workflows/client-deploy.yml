@@ -1,3 +1,5 @@
+# AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo
+# Changed: EAS 배포 전에 Firebase 클라이언트 설정 파일 복원
 name: Client Deploy
 
 on:
@@ -41,6 +43,23 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Restore Firebase config files
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          : "${GOOGLE_SERVICES_JSON_BASE64:?Set the GOOGLE_SERVICES_JSON_BASE64 Actions secret}"
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > google-services.json
+
+          if [[ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > GoogleService-Info.plist
+          fi
+
+          # EAS uses the repository root ignore file when archiving this checkout.
+          cat ../.gitignore > ../.easignore
+          printf '\n%s\n' '!/client/google-services.json' '!/client/GoogleService-Info.plist' >> ../.easignore
 
       - name: Build Android for testers
         run: >

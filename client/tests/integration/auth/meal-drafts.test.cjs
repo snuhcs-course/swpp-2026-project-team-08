@@ -1,5 +1,5 @@
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 로그아웃·계정 전환 시 미전송 체크인 보존과 계정별 조회·제출 검증
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 로그아웃·계정 전환 시 체크인 초안 보존과 계정별 조회·제출 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -13,16 +13,16 @@ const { ProfileProvider, useProfile } = require('../../../src/providers/ProfileP
 const { QueryScopeBoundary } = require('../../../src/providers/QueryScopeBoundary.tsx');
 const { OnboardingProvider } = require('../../../src/features/onboarding/OnboardingProvider.tsx');
 const { useAccountSession } = require('../../../src/features/my-page/hooks/useAccountSession.ts');
-const { useMeals, useSaveMeal } = require('../../../src/data/queries/mealQueries.ts');
+const { useMealDraft, useSaveMeal } = require('../../../src/data/queries/mealQueries.ts');
 const { clearSession } = require('../../../src/data/storage/authStorage.ts');
-const { saveDeviceMeal, readMeals } = require('../../../src/data/storage/mealStorage.ts');
+const { saveMealDraft, readMealDraft } = require('../../../src/data/storage/mealStorage.ts');
 const { completionDraft, completionResponse } = require('../../fixtures/meal-completion.cjs');
 const { mealFromDraft } = require('../../../src/features/meal-checkin/rules.ts');
 
 beforeEach(async () => { await clearSession(); values.clear(); });
 
 for (const logout of [true, false]) {
-  test(`${logout ? '오프라인 로그아웃 후 로그인' : '다른 계정으로 직접 로그인'}해도 기기 체크인은 원래 계정에서만 조회·제출한다`, async t => {
+  test(`${logout ? '오프라인 로그아웃 후 로그인' : '다른 계정으로 직접 로그인'}해도 체크인 초안은 원래 계정에서만 조회·제출한다`, async t => {
     server(t);
     const normalFetch = global.fetch;
     const writes = [];
@@ -37,21 +37,21 @@ for (const logout of [true, false]) {
       }
       return normalFetch(url, init);
     });
-    const first = mealFromDraft(completionDraft());
+    const first = completionDraft();
     const second = { ...first, childId: '2' };
-    await saveDeviceMeal(first);
-    await saveDeviceMeal(second);
+    await saveMealDraft(first);
+    await saveMealDraft(second);
     const app = await renderHook(t, () => {
       const profile = useProfile();
       return { auth: useAuth(), profile, account: useAccountSession(),
-        meals: useMeals(profile.profile?.id ?? ''), saving: useSaveMeal() };
+        draft: useMealDraft(profile.profile?.id ?? ''), saving: useSaveMeal() };
     }, { wrapper: child => React.createElement(AuthProvider, null,
       React.createElement(ProfileProvider, null, React.createElement(OnboardingProvider, null,
         React.createElement(QueryScopeBoundary), child))) });
     await waitFor(() => app.current.auth.status === 'ready');
     await signIn(app);
-    await waitFor(() => app.current.profile.profile?.id === '1' && app.current.meals.data?.length === 1);
-    assert.equal(app.current.meals.data[0].childId, '1');
+    await waitFor(() => app.current.profile.profile?.id === '1' && app.current.draft.data?.childId === '1');
+    assert.equal(app.current.draft.data.childId, '1');
     if (logout) {
       offline = true;
       onlineManager.setOnline(false);
@@ -59,26 +59,26 @@ for (const logout of [true, false]) {
       await act(async () => app.current.account.onLogOut());
       await act(async () => app.current.account.onConfirm());
       await waitFor(() => app.current.auth.session === null && !app.current.account.busy);
-      assert.equal(app.client.getQueryData(['meals', '1']), undefined);
-      assert.equal((await readMeals('1'))[0].pendingUpload, true);
+      assert.equal(app.client.getQueryData(['meal-draft', '1']), undefined);
+      assert.equal((await readMealDraft('1')).step, 'foods');
       assert.deepEqual(writes, []);
       offline = false;
       onlineManager.setOnline(true);
     }
     await signIn(app, 'second@example.com');
-    await waitFor(() => app.current.profile.profile?.id === '2' && app.current.meals.data?.[0]?.childId === '2');
-    assert.equal(app.client.getQueryData(['meals', '1']), undefined);
+    await waitFor(() => app.current.profile.profile?.id === '2' && app.current.draft.data?.childId === '2');
+    assert.equal(app.client.getQueryData(['meal-draft', '1']), undefined);
     assert.deepEqual(writes, []);
-    await act(async () => { await app.current.saving.mutateAsync(app.current.meals.data[0]); });
-    await waitFor(async () => (await readMeals('2')).every(meal => !meal.pendingUpload));
+    await act(async () => { await app.current.saving.mutateAsync(mealFromDraft(app.current.draft.data)); });
+    await waitFor(async () => (await readMealDraft('2')).step === 'complete');
     assert.deepEqual(writes, ['2']);
-    assert.equal((await readMeals('1'))[0].pendingUpload, true);
+    assert.equal((await readMealDraft('1')).step, 'foods');
     await signIn(app);
-    await waitFor(() => app.current.profile.profile?.id === '1' && app.current.meals.data?.[0]?.pendingUpload);
-    assert.equal(app.client.getQueryData(['meals', '2']), undefined);
+    await waitFor(() => app.current.profile.profile?.id === '1' && app.current.draft.data?.step === 'foods');
+    assert.equal(app.client.getQueryData(['meal-draft', '2']), undefined);
     assert.deepEqual(writes, ['2']);
-    await act(async () => { await app.current.saving.mutateAsync(app.current.meals.data[0]); });
-    await waitFor(async () => (await readMeals('1')).every(meal => !meal.pendingUpload));
+    await act(async () => { await app.current.saving.mutateAsync(mealFromDraft(app.current.draft.data)); });
+    await waitFor(async () => (await readMealDraft('1')).step === 'complete');
     assert.deepEqual(writes, ['2', '1']);
   });
 }

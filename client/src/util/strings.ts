@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 공통 실패·확인 버튼·체크인과 리뷰 기기 저장·수동 제출·추천 연결 안내
+// Changed: 공통 실패·확인 버튼·초안 보존·리뷰 기기 저장·추천 연결 안내
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -157,9 +157,6 @@ const en = {
   mealCheckin: {
     alreadySaved: 'This meal has already been saved.',
     deviceSaved: 'Saved on this device',
-    deviceSaveFailed: 'Could not save this check-in on your device. Your entries are preserved. Free up storage and try again.',
-    deviceSavedHint: 'This check-in is stored on this device only. Submit it when you are connected.',
-    submitDeviceMeal: 'Submit check-in',
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },
     settingTitle: 'Setting of the meal', date: 'Meal date', month: 'Month', day: 'Day', year: 'Year', selectDate: 'Select date', dateHint: 'Today or earlier (caregiver timezone)', confirmDate: 'Confirm date', mealType: 'Meal type', setting: 'Setting',
     types: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' },
@@ -441,9 +438,6 @@ const ko = {
   mealCheckin: {
     alreadySaved: '이미 저장된 식사입니다.',
     deviceSaved: '기기에 저장됨',
-    deviceSaveFailed: '체크인을 기기에 저장하지 못했습니다. 입력한 내용은 유지됩니다. 기기의 저장 공간을 확인하고 다시 시도해 주세요.',
-    deviceSavedHint: '이 체크인은 기기에만 저장되어 있습니다. 네트워크 연결 후 제출해 주세요.',
-    submitDeviceMeal: '체크인 제출하기',
     titles: { details: '식사 정보', photo: '식전 사진', preview: '사진 확인', method: '식사 기록', analyzing: '사진 분석 중', 'analysis-error': '분석 실패', foods: '음식 확인', complete: '식사 저장 완료' },
     settingTitle: '식사 정보', date: '식사 날짜', month: '월', day: '일', year: '연도', selectDate: '날짜 선택', dateHint: '보호자 시간대 기준 오늘 또는 이전 날짜', confirmDate: '날짜 확인', mealType: '식사 유형', setting: '식사 장소',
     types: { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' },
@@ -741,7 +735,7 @@ export const suggestionCopyFor = (language: Language) => suggestionCopy[language
 // Final ABC screens share these labels; persistent values remain language independent.
 const abcCopy = {
   en: {
-    saveCheckinHeader: 'Save check-in', mealSaveFailed: 'We couldn’t save your check-in', reviewSaveFailed: 'We couldn’t save your meal', entriesKept: 'Your entries are still here. Please try again.', saveWait: 'Please wait while we save this meal.', returnEdit: 'Return back to edit', mealCheckinHeader: 'Meal check-in', reviewSavedHeader: 'Save After-meal Review', reviewSavedTitle: 'This Meal Review saved', addFoodLabel: 'Add Food',
+    saveCheckinHeader: 'Save check-in', mealSaveFailed: 'We couldn’t save your check-in', reviewSaveFailed: 'We couldn’t save your meal', entriesKept: 'Your entries are still here. Please try again.', draftSavedAfterFailure: 'Server save could not be confirmed. Your entries are saved as a draft.', saveWait: 'Please wait while we save this meal.', returnEdit: 'Return back to edit', mealCheckinHeader: 'Meal check-in', reviewSavedHeader: 'Save After-meal Review', reviewSavedTitle: 'This Meal Review saved', addFoodLabel: 'Add Food',
     ready: 'You’re ready to begin', readyFor: (name: string) => `Learn what food ${name} can explore`, next: 'Go to home', acceptance: 'Acceptance',
     acceptanceOptions: ['Unfamiliar', 'Often\nRejected', 'Often\nAccepted', 'Always Accepted'] as const,
     acceptanceUnset: 'Not entered',
@@ -766,7 +760,7 @@ const abcCopy = {
   },
   ko: {
     linkStep: (step: number) => `2단계 중 ${step}단계`, savedEarlier: '이전에 저장함', selectedSuggestion: '선택한 추천', foodList: '음식 목록', selectMealFood: '추천을 적용한 음식을 선택해 주세요.',
-    saveCheckinHeader: '식사 기록 저장', mealSaveFailed: '식사 기록을 저장하지 못했어요', reviewSaveFailed: '식후 기록을 저장하지 못했어요', entriesKept: '입력한 내용을 확인하고 다시 시도해 주세요.', saveWait: '이 식사를 저장하는 동안 잠시 기다려 주세요.', returnEdit: '편집 화면으로 돌아가기', mealCheckinHeader: '식사 기록', reviewSavedHeader: '식후 기록 저장', reviewSavedTitle: '식후 기록을 저장했어요', addFoodLabel: '음식 추가',
+    saveCheckinHeader: '식사 기록 저장', mealSaveFailed: '식사 기록을 저장하지 못했어요', reviewSaveFailed: '식후 기록을 저장하지 못했어요', entriesKept: '입력한 내용을 확인하고 다시 시도해 주세요.', draftSavedAfterFailure: '서버 저장을 확인하지 못했습니다. 입력한 내용은 초안으로 보관했습니다.', saveWait: '이 식사를 저장하는 동안 잠시 기다려 주세요.', returnEdit: '편집 화면으로 돌아가기', mealCheckinHeader: '식사 기록', reviewSavedHeader: '식후 기록 저장', reviewSavedTitle: '식후 기록을 저장했어요', addFoodLabel: '음식 추가',
     ready: '시작할 준비가 되었어요', readyFor: (_name: string) => '아이의 식사를 기록하고 새로운 음식을 살펴보세요', next: '홈으로 이동', acceptance: '평소에 얼마나 잘 먹나요?',
     acceptanceHint: '아이가 평소 이 음식을 얼마나 편하게 받아들이는지 선택해 주세요.',
     acceptanceOptions: ['낯선 음식', '자주\n거부해요', '자주\n먹어요', '항상 먹어요'] as const,

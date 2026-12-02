@@ -9,8 +9,6 @@
 // Changed: 초안 조리법 고정 ID와 미입력 검증
 // AI-generated with GPT-6, 2026-11-17, reviewed by Haechan Jung
 // Changed: 장소 미응답과 초기 유형 저장 검증
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장과 수동 제출
 
 import {
   mealSettings,
@@ -80,7 +78,6 @@ export function isMeal(v: unknown, childId: string): v is Meal {
   return (
     record(v) &&
     typeof v.savedAt === 'string' &&
-    (v.pendingUpload === undefined || typeof v.pendingUpload === 'boolean') &&
     isDraft(
       { ...v, step: 'complete', editingFood: null, savedMealId: v.id },
       childId,

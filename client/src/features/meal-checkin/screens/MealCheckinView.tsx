@@ -20,7 +20,7 @@
 // AI-generated with GPT-6, GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 장소 없이 사진 단계 진행 및 식사 기본 정보 자동 저장 상태 표시
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장·추천 연결 실패 안내·오류 문구 선택 정리와 재시도 버튼 배치
+// Changed: 제출 실패 시 초안 안내·추천 연결 실패 안내와 재시도 버튼 배치
 
 import { ProgressBar } from '../../../components/ProgressBar';
 import { AppHeader } from '../../../components/AppHeader';
@@ -63,7 +63,6 @@ export function MealCheckinView(p: MealCheckinViewProps) {
   const a = abcCopyFor(p.language);
   const errorMessage = (error: MealCheckinViewProps['error']) => {
     switch (error) {
-      case 'device-save': return m.deviceSaveFailed;
       case 'save': return m.saveFailed;
       case 'permission': return m.permission;
       case 'image': return m.imageError;
@@ -94,9 +93,9 @@ export function MealCheckinView(p: MealCheckinViewProps) {
     complete: 4,
   }[d.step];
 
-  if (!savePanelHidden && d.step !== 'complete' && (p.saving || p.error === 'save' || p.error === 'device-save')) return <MealSaveStatusView
+  if (!savePanelHidden && d.step !== 'complete' && (p.saving || p.error === 'save')) return <MealSaveStatusView
     status={p.saving ? 'saving' : 'error'} language={p.language}
-    errorMessage={p.error === 'device-save' ? m.deviceSaveFailed : undefined}
+    errorMessage={p.saveStatus === 'saved' ? a.draftSavedAfterFailure : undefined}
     photos={d.photo ? [{ uri: d.photo.uri, label: m.beforeMealBadge }] : []}
     mealDate={d.mealDate} mealType={d.mealType} foods={d.foods} onRetry={p.onConfirm} onSaveExit={p.onSaveExit}
     onReturn={() => setSavePanelHidden(true)} />;
@@ -253,7 +252,7 @@ export function MealCheckinView(p: MealCheckinViewProps) {
                   label={
                     p.saving
                       ? a.savingMeal
-                      : p.error === "save" || p.error === 'device-save'
+                      : p.error === "save"
                         ? s.common.retry
                         : m.confirmFoods
                   }

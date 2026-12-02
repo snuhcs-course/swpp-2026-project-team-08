@@ -12,8 +12,8 @@
 
 // AI-generated with GPT-6, 2026-11-17, reviewed by Haechan Jung
 // Changed: 식사 장소 미응답과 초기 유형 보존
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 서버 저장·중복 응답 결과 구분과 체크인 기기 저장
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 서버 저장·중복 응답 결과 구분
 
 import type { CookingMethod } from './recordValues';
 
@@ -48,14 +48,11 @@ export type Meal = {
   foods: FoodItem[];
   suggestionLinks?: MealSuggestionLink[];
   savedAt: string;
-  pendingUpload?: boolean;
 };
 
 export type ServerMealSaveResult =
   | { kind: 'saved'; meal: Meal }
   | { kind: 'duplicate'; meal: Meal };
-
-export type MealSaveResult = ServerMealSaveResult | { kind: 'device'; meal: Meal };
 
 export const mealSteps = [
   'details',

@@ -31,7 +31,7 @@
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 식사 기록·추천 버튼 표시 검증
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인·리뷰 기기 저장 카드·조회 실패 표시 검증과 테스트 이름 한글화
+// Changed: 리뷰 기기 저장 카드·조회 실패 표시 검증과 테스트 이름 한글화
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -57,9 +57,6 @@ function homeProps() {
     pendingMeals: [],
     deviceReviews: [],
     deviceReviewsError: false,
-    deviceMeals: [],
-    deviceMealsError: false,
-    onDeviceMeal: noop,
     suggestionDisabled: false,
     suggestionRequirement: null,
     onGetSuggestion: noop,
@@ -182,19 +179,15 @@ test("리뷰 대기 카드를 누르면 새 식사 생성 없이 기존 식사 I
 test('기기 기록 카드는 제출 동작을 표시하고 불러오기 실패에는 재시도 버튼을 표시한다', () => {
   const { HomeView } = require('../../../src/features/home/screens/HomeView.tsx');
   const meal = { ...newDraft('home-child'), id: 'device-meal', mealType: 'lunch',
-    mealDate: '2026-10-08', foods: [{ ...newFood(), name: 'Rice' }], pendingUpload: true };
-  const cardHtml = renderToStaticMarkup(React.createElement(HomeView, {
-    ...homeProps(), deviceMeals: [meal],
-  }));
-  assert.match(cardHtml, /Submit check-in/);
+    mealDate: '2026-10-08', foods: [{ ...newFood(), name: 'Rice' }] };
   const reviewHtml = renderToStaticMarkup(React.createElement(HomeView, {
     ...homeProps(), deviceReviews: [{ ...meal, id: 'reviewed-meal' }],
   }));
   assert.match(reviewHtml, /Saved on this device[\s\S]*Rice[\s\S]*Submit review/,
-    '기기에 저장한 리뷰도 체크인과 같은 구역의 카드로 표시한다');
+    '기기에 저장한 리뷰는 수동 제출 카드로 표시한다');
   assert.doesNotMatch(reviewHtml, /Awaiting review/);
   const errorHtml = renderToStaticMarkup(React.createElement(HomeView, {
-    ...homeProps(), deviceMealsError: true,
+    ...homeProps(), deviceReviewsError: true,
   }));
   assert.match(errorHtml, /Retry/);
 });

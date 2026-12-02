@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 저장 추천의 메모리 연결·부재 안내·재시도 버튼 배치·기기 저장 완료 화면 검증
+// Changed: 저장 추천의 메모리 연결·부재 안내·재시도 버튼 배치·제출 실패 시 초안 보존 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, act } = require('../../helpers/meal-checkin-screen.cjs');
@@ -64,15 +64,16 @@ for (const http of [false, true]) {
   });
 }
 
-test('메모리의 저장 추천은 재조회 연결 실패 후에도 체크인에 연결하며 기기 저장으로 Tried가 되지 않는다', async t => {
+test('메모리의 저장 추천은 재조회 연결 실패 후에도 체크인에 연결하며 초안으로 남고 Tried가 되지 않는다', async t => {
   const { app, key, writes } = await setup(t, { cached: true });
   assert.equal(app.container.textContent.includes('Could not load saved suggestions.'), false);
   await click(control(app, 'button', 'Save check-in'));
-  await waitFor(() => control(app, 'button', 'Submit check-in'));
+  await waitFor(() => control(app, 'button', 'Retry'));
   assert.equal(app.pathname, '/meal-checkin');
-  assert.ok(app.container.textContent.includes('This check-in is stored on this device only.'));
-  const [meal] = await readMeals('1');
-  assert.equal(meal.pendingUpload, true);
+  assert.ok(app.container.textContent.includes('Your entries are saved as a draft.'));
+  assert.deepEqual(await readMeals('1'), []);
+  const meal = await readMealDraft('1');
+  assert.equal(meal.step, 'foods');
   assert.equal(meal.suggestionLinks[0].suggestionId, '31');
   assert.deepEqual(writes[0].foods[0].food_recommendation_ids, ['31']);
   assert.equal(app.client.getQueryData(key)[0].status, 'saved');

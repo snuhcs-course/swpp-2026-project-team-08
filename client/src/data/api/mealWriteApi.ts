@@ -4,12 +4,12 @@
 // AI-generated with GPT-6, 2026-11-19, reviewed by Haechan Jung
 // Changed: 고정 조리법 ID를 DTO에서 직접 저장
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 이미 저장된 식사 응답 구분과 요청별 실패 안내 옵션 전달
+// Changed: 이미 저장된 식사 응답 구분
 
 import type { Meal as CheckinMeal, ServerMealSaveResult } from '../../types/meal';
 import { toMealWrite } from '../dto/mealDto';
 import { toMealSaveResult } from '../dto/mealLegacyDto';
-import { apiRequest, type RequestFailureOptions } from '../network/apiClient';
+import { apiRequest } from '../network/apiClient';
 
 
 export function prepareMealWrite(meal: CheckinMeal) {
@@ -39,12 +39,12 @@ export function prepareMealWrite(meal: CheckinMeal) {
 }
 
 export async function writeMeal(
-  meal: CheckinMeal, options?: RequestFailureOptions,
+  meal: CheckinMeal,
 ): Promise<ServerMealSaveResult> {
   const { body } = prepareMealWrite(meal);
   const response = await apiRequest<unknown>('/api/v1/meals', {
     method: 'PUT',
     body: JSON.stringify(body),
-  }, options);
+  });
   return toMealSaveResult(response, meal);
 }

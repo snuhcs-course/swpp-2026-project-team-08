@@ -11,8 +11,8 @@
 // Changed: 음식 편집에서 저장 추천 연결
 // AI-generated with GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 초안 저장 표시용 사용자 입력 여부 전달
-// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
-// Changed: 체크인 기기 저장 실패와 추천 목록 연결 실패 상태 전달
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 목록 연결 실패 상태 전달
 
 import type { FoodItem, MealDraft, MealStep, PhotoSource } from '../../../types/meal';
 import type { Language } from '../../../types/profile';
@@ -53,7 +53,7 @@ export type MealCheckinViewProps = {
   language: Language;
   saveStatus: 'saving' | 'saved' | 'error';
   hasDraftInput: boolean;
-  error: 'permission' | 'image' | 'save' | 'device-save' | 'suggestion' | null;
+  error: 'permission' | 'image' | 'save' | 'suggestion' | null;
   picking: boolean;
   saving: boolean;
   sheet: 'privacy' | null;

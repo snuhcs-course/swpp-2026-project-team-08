@@ -5,7 +5,7 @@
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식사 기록 옆 홈 추천 버튼 및 안내 표시
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 체크인·식후 리뷰의 기기 저장 기록을 한 구역의 수동 제출 카드로 표시
+// Changed: 기기 저장 리뷰의 수동 제출 카드 표시
 
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
@@ -33,9 +33,6 @@ export type HomeViewProps = {
   pendingMeals: MealDetail[];
   deviceReviews: MealDetail[];
   deviceReviewsError: boolean;
-  deviceMeals: Meal[];
-  deviceMealsError: boolean;
-  onDeviceMeal: (id: string) => void;
   suggestionDisabled: boolean;
   suggestionRequirement: string | null;
   onGetSuggestion: () => void;
@@ -60,9 +57,9 @@ export function HomeView(p: HomeViewProps) {
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(p.now);
   const greeting = (p.now.getHours() < 12 ? h.greetingMorning : p.now.getHours() < 18 ? h.greetingAfternoon : h.greetingEvening)(caregiverName);
   const fresh = !p.loading && !p.error && !p.meals.length && !p.draft
-    && !p.data?.suggestions.length && !p.deviceMeals.length && !p.deviceReviews.length;
+    && !p.data?.suggestions.length && !p.deviceReviews.length;
   const logLabel = p.draftLoading ? s.common.loading : p.meals.length ? h.logNewMeal : h.logMeal;
-  // 기기에 저장한 체크인과 리뷰는 같은 모양의 카드로 보여 주고 제출 동작만 다르다.
+  // 기기에 저장한 리뷰는 수동 제출 카드로 표시한다.
   const deviceSavedCard = (
     key: string, meal: Pick<MealDetail, 'mealType' | 'mealDate'> & { foods: readonly { name: string }[] },
     actionLabel: string, onPress: () => void,
@@ -102,18 +99,12 @@ export function HomeView(p: HomeViewProps) {
         {p.draftError && <View style={styles.state}><Text style={styles.stateText}>{s.mealCheckin.loadFailed}</Text><AppButton secondary label={s.common.retry} onPress={p.onRefresh} /></View>}
         {p.loading && <View style={styles.state}><ActivityIndicator color={colors.homePrimary} /><Text style={styles.stateText}>{s.common.loading}</Text></View>}
         {p.error && <View style={styles.state}><Text accessibilityRole="alert" style={styles.stateText}>{h.refreshFailed}</Text><AppButton secondary label={s.common.retry} onPress={p.onRefresh} /></View>}
-        {p.deviceMealsError && <View style={styles.state}>
-          <Text accessibilityRole="alert" style={styles.stateText}>{s.mealCheckin.loadFailed}</Text>
-          <AppButton secondary label={s.common.retry} onPress={p.onRefresh} />
-        </View>}
         {p.deviceReviewsError && <View style={styles.state}>
           <Text accessibilityRole="alert" style={styles.stateText}>{s.afterMealReview.loadFailed}</Text>
           <AppButton secondary label={s.common.retry} onPress={p.onRefresh} />
         </View>}
-        {(p.deviceMeals.length > 0 || p.deviceReviews.length > 0) && <View style={styles.section}>
+        {p.deviceReviews.length > 0 && <View style={styles.section}>
           <Text style={styles.sectionTitle}>{s.mealCheckin.deviceSaved}</Text>
-          {p.deviceMeals.map(meal => deviceSavedCard(
-            `checkin:${meal.id}`, meal, s.mealCheckin.submitDeviceMeal, () => p.onDeviceMeal(meal.id)))}
           {p.deviceReviews.map(meal => deviceSavedCard(
             `review:${meal.id}`, meal, s.afterMealReview.submitDeviceReview, () => p.onReviewMeal(meal.id)))}
         </View>}

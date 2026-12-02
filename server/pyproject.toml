@@ -3,6 +3,8 @@
 # AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 # AI-generated with GPT-6, 2026-11-04, reviewed by Haechan Jung
 # Changed: 테스트 구조 유지 및 최신 main 기준 반영
+# AI-generated with Claude Opus 5.5, 2026-11-30, reviewed by Haechan Jung
+# Changed: 커버리지 측정에 greenlet 동시성 추적 추가
 
 [project]
 name = "server"
@@ -51,6 +53,7 @@ norecursedirs = ["examples"]
 
 [tool.coverage.run]
 branch = true
+concurrency = ["thread", "greenlet"]
 source = ["app"]
 omit = [
     "app/features/onboarding/consent_version.py",

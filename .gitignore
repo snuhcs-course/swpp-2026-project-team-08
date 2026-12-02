@@ -1,3 +1,7 @@
+# AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
+# AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo
+# Changed: Firebase 클라이언트 설정 파일 Git 추적 허용
+
 # Expo client dependencies and generated files
 /client/node_modules/
 /client/.expo/
@@ -24,9 +28,4 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 /client/coverage/
-
-# Firebase config files (shared over KakaoTalk, not git)
-google-services.json
-GoogleService-Info.plist

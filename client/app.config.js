@@ -4,18 +4,11 @@
 // Changed: 스플래시 아이콘 설정
 // AI-generated with Claude Fable 5.2, 2026-11-29, reviewed by Luna Kim
 // Changed: EAS 빌드에서 Firebase 설정 파일 경로를 환경 변수로 지정
+// AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo
+// Changed: app.json에 Firebase 경로를 두고 SDK 58의 기본 scene 지원 사용
 const { withAppBuildGradle, withSettingsGradle } = require('expo/config-plugins');
 
 module.exports = ({ config }) => {
-  // EAS Build receives the git-ignored Firebase files as file environment variables.
-  config.android = {
-    ...config.android,
-    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? config.android?.googleServicesFile,
-  };
-  config.ios = {
-    ...config.ios,
-    googleServicesFile: process.env.GOOGLE_SERVICE_INFO_PLIST ?? config.ios?.googleServicesFile,
-  };
   config.plugins = [
     ...(config.plugins ?? []),
     ['expo-splash-screen', {

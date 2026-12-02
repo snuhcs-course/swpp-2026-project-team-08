@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "880809758368",
+    "project_id": "softwaredevelopmentclassbeta",
+    "storage_bucket": "softwaredevelopmentclassbeta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:880809758368:android:752279ae71272025f403c5",
+        "android_client_info": {
+          "package_name": "com.nurturebites.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnzr3ThRZjzK70h8VvVvg7wFMckdYWytI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

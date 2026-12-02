@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "language": "ko",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "cases": [
+    {
+      "id": "minwoo-meal-log",
+      "mode": "ui",
+      "persona_id": "minwoo",
+      "task": "이번 끼니의 식사 기록과 식후 기록을 저장하세요.",
+      "scenario": "오늘 집에서 저녁으로 흰밥과 구운 당근을 차렸어요. 흰밥은 삼키는 걸 봤어요. 당근은 가족 반찬에서 따로 덜어 낸 한 조각을 맛본 뒤 내려놓았고 삼킨 건 보지 못했어요. 이유는 몰라요.",
+      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "persona": "personas/minwoo.txt"
+    },
+    {
+      "id": "minwoo-suggestion",
+      "mode": "recommendation",
+      "persona_id": "minwoo",
+      "task": "앱 추천을 보고 이해하거나 준비하기 어려운 점을 답하세요.",
+      "scenario": "평소 보호자 여건을 기준으로 추천을 해석하세요. 현재 추천을 실제로 시도한 적은 없습니다.",
+      "persona": "personas/minwoo.txt",
+      "fixture": "fixtures/minwoo.json",
+      "review_notes": "review/minwoo.md"
+    },
+    {
+      "id": "seoyun-meal-log",
+      "mode": "ui",
+      "persona_id": "seoyun",
+      "task": "이번 끼니의 식사 기록과 식후 기록을 저장하세요.",
+      "scenario": "오늘 배우자가 집에서 저녁으로 흰밥과 삶은 감자를 차렸어요. 감자는 먹었다고 구체적으로 알려 줬지만, 흰밥은 먹었는지 몰라요. 두 음식 모두 사진 없이 기록하려고 해요.",
+      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "persona": "personas/seoyun.txt"
+    },
+    {
+      "id": "seoyun-suggestion",
+      "mode": "recommendation",
+      "persona_id": "seoyun",
+      "task": "앱 추천을 보고 이해하거나 준비하기 어려운 점을 답하세요.",
+      "scenario": "평소 보호자 여건을 기준으로 추천을 해석하세요. 현재 추천을 실제로 시도한 적은 없습니다.",
+      "persona": "personas/seoyun.txt",
+      "fixture": "fixtures/seoyun.json",
+      "review_notes": "review/seoyun.md"
+    },
+    {
+      "id": "jiho-meal-log",
+      "mode": "ui",
+      "persona_id": "jiho",
+      "task": "이번 끼니의 식사 기록과 식후 기록을 저장하세요.",
+      "scenario": "오늘 집에서 저녁으로 평소 사던 찐만두 대신 다른 회사의 찐만두를 냈어요. 포장에서 확인한 재료는 밀가루, 돼지고기, 양배추예요. 아이는 ‘먹던 거 없어?’라고 물었지만 만두를 먹거나 맛보지 않았어요. 왜 그랬는지는 몰라요.",
+      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "persona": "personas/jiho.txt"
+    },
+    {
+      "id": "jiho-suggestion",
+      "mode": "recommendation",
+      "persona_id": "jiho",
+      "task": "앱 추천을 보고 이해하거나 준비하기 어려운 점을 답하세요.",
+      "scenario": "평소 보호자 여건을 기준으로 추천을 해석하세요. 현재 추천을 실제로 시도한 적은 없습니다.",
+      "persona": "personas/jiho.txt",
+      "fixture": "fixtures/jiho.json",
+      "review_notes": "review/jiho.md"
+    },
+    {
+      "id": "harin-meal-log",
+      "mode": "ui",
+      "persona_id": "harin",
+      "task": "이번 끼니의 식사 기록과 식후 기록을 저장하세요.",
+      "scenario": "오늘 수영 전 식당에서 저녁으로 잔치국수를 냈어요. 재료는 소면만 확인했어요. 아이는 몇 젓가락을 삼킨 뒤 ‘여기 너무 시끄러워. 나가자’라고 했어요. 아이가 그 말을 했다는 점을 남기고 싶어요.",
+      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "persona": "personas/harin.txt"
+    },
+    {
+      "id": "harin-suggestion",
+      "mode": "recommendation",
+      "persona_id": "harin",
+      "task": "앱 추천을 보고 이해하거나 준비하기 어려운 점을 답하세요.",
+      "scenario": "평소 보호자 여건을 기준으로 추천을 해석하세요. 현재 추천을 실제로 시도한 적은 없습니다.",
+      "persona": "personas/harin.txt",
+      "fixture": "fixtures/harin.json",
+      "review_notes": "review/harin.md"
+    },
+    {
+      "id": "daon-meal-log",
+      "mode": "ui",
+      "persona_id": "daon",
+      "task": "이번 끼니의 식사 기록과 식후 기록을 저장하세요.",
+      "scenario": "오늘 집에서 아침으로 전날 남은 밥으로 만든 작은 김주먹밥과 생사과 조각을 냈어요. 사과는 삼키는 걸 봤고, 김주먹밥은 먹거나 맛보지 않았어요. 주먹밥을 안 먹은 이유는 몰라요.",
+      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "persona": "personas/daon.txt"
+    },
+    {
+      "id": "daon-suggestion",
+      "mode": "recommendation",
+      "persona_id": "daon",
+      "task": "앱 추천을 보고 이해하거나 준비하기 어려운 점을 답하세요.",
+      "scenario": "평소 보호자 여건을 기준으로 추천을 해석하세요. 현재 추천을 실제로 시도한 적은 없습니다.",
+      "persona": "personas/daon.txt",
+      "fixture": "fixtures/daon.json",
+      "review_notes": "review/daon.md"
+    }
+  ]
+}

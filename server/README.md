@@ -15,10 +15,12 @@
 
 <!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
 <!-- Changed: 실제 모델로 합성 음식 추천을 확인하는 명령 안내 -->
+<!-- AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo -->
+<!-- Changed: 페르소나 테스트 러너 실행과 평가 절차 안내 -->
 
 # 서버
 
-목차: [설치와 실행](#설치와-실행) · [검증](#검증) · [의존성과 빌드](#의존성과-빌드) · [문서](#문서)
+목차: [설치와 실행](#설치와-실행) · [페르소나 테스트](#페르소나-테스트) · [검증](#검증) · [의존성과 빌드](#의존성과-빌드) · [문서](#문서)
 
 - FastAPI / PostgreSQL 백엔드 API다.
 - 실행 환경은 `.env`로 설정하고, DB 스키마는 Alembic으로 관리한다.
@@ -63,6 +65,91 @@ DB 스키마 변경에 사용하는 명령은 다음과 같다. 모두 `server/`
 
 기존 DB에 적용하기 전에는 마이그레이션 내용을 확인한다. 컬럼 삭제로 사라진 데이터는 되돌리기로 복구되지 않는다.
 서버 시작 시 마이그레이션은 자동 적용되지 않는다.
+
+## 페르소나 테스트
+
+팀원이 테스트 앱에서 5개 보호자 페르소나의 식사 기록과 홈 추천을 평가한다.
+모든 명령은 `server/`에서 실행한다. 모델 호출에는 가상 계정의 식사·추천 화면만 사용한다.
+로그인 화면, 운영 데이터, 비밀번호, 인증 토큰은 이미지·카드·메모에 포함하지 않는다.
+
+```bash
+uv run python -m scripts.persona_runner launch
+uv run python -m scripts.persona_runner list
+```
+
+`launch`는 로컬 API를 새로 시작할 때 마이그레이션 적용을 묻는다. 이미 승인했다면 `--apply-migrations`를
+전달한다. 기기에서 API 주소를 직접 지정하려면 `--api-host <로컬-IPv4>`를 사용한다. 실행 중인 서비스의
+로그는 시작한 터미널에서 확인한다. 러너가 띄운 서비스의 로그 경로는 시작 시 표시된다.
+`Ctrl+C`로 러너가 시작한 서비스만 종료하며 DB 볼륨을 보존한다.
+개발 빌드와 Firebase 설정은 [클라이언트 README](../client/README.md#의존성과-빌드)를 따른다.
+알레르기 제한이 있는 추천 케이스를 실행하기 전에 로컬 DB에
+[재료 카탈로그를 적용하고 검증](../data/ingredient_db/README.md#서버-적용)한다.
+
+러너의 화면 해석과 인터뷰 모델은 셸의 `OPENROUTER_API_KEY`를 사용한다. 앱 추천의 서버 설정은 위 설치
+절차를 따른다. `start --model <provider/model>`로 이미지 입력을 지원하는 모델을 지정할 수 있다.
+기본 모델은 `openai/gpt-4.1-mini`다. 이후 명령은 해당 실행에 저장된 모델을 사용한다.
+
+### 화면 사용성
+
+가상 계정으로 과업 시작 화면을 연다. `--app-version`에는 테스트 기기에 설치된 앱 버전을 쓰고, 아래
+`RUN_ID`는 `start`가 출력한 ID로 바꾼다.
+
+```bash
+uv run python -m scripts.persona_runner start --case minwoo-meal-log --app-version 0.1.0
+uv run python -m scripts.persona_runner step --run "$RUN_ID" --image /path/to/screen.png
+uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status performed \
+  --note '음식 추가를 눌렀어요' --observation '음식 이름 입력 화면이 열렸어요'
+```
+
+화면 모드에서는 `start`가 보여 주는 이번 한 끼를 사용한다. 제안을 읽고 앱을 직접 조작한 뒤 실제 행동과
+화면 결과를 남긴다. 다른 행동을 했다면 `different`, 진행하지 못했다면 `blocked`를 선택하고 이유를
+기록한다. 다음 화면마다 `step`과 `record-action`을 반복한다. 모델 호출이나 응답 검증이 실패하면 같은
+단계를 다시 실행할 수 있다. 모델의 완료·막힘 제안을 확인하고 팀원이 종료할 때 마지막
+`record-action`에 `--finish`를 붙인다. 스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
+
+### 추천 품질
+
+```bash
+uv run python -m scripts.persona_runner start --case minwoo-suggestion --app-version 0.1.0
+uv run python -m scripts.persona_runner record-card --run "$RUN_ID" --card /path/to/first-card.json
+uv run python -m scripts.persona_runner interview --run "$RUN_ID"
+```
+
+1. `start`가 출력한 fixture를 열고 해당 케이스용 가상 계정을 새로 만든다. 아래 앱 선택지로 프로필을
+   채우고 저장한다.
+2. 모든 `meals` 항목을 날짜와 식사 정보에 맞춰 직접 입력한다. 음식별 이름·재료·조리 방법·제공 설명을
+   입력하고, 식후 기록에서 음식 결과와 지정된 재료별 결과까지 저장한다. 사진은 건너뛸 수 있다.
+   `tester_observation`은 팀원이 읽는 메모다. 식사 날짜가 미래라면 앱이 허용하는 날짜가 될 때 실행한다.
+3. 홈에서 **추천받기**를 눌러 첫 카드 앞·뒷면의 내용이나 첫 실패 메시지를 캡처한다. 별도 파일을 만들어
+   `record-card`로 가져온다. 첫 결과를 기록한 뒤 새 카드를 평가하려면 `start`로 별도 실행을 만든다.
+4. `interview`로 후속 질문에 대한 보호자 답변을 받는다. 생성 실패가 저장되면 모델 호출을 생략한다.
+   팀원은 실행 폴더의 `review.md`에 판단을 적는다. 앱에서 저장도 확인할 경우 실제 저장 결과를 적고,
+   실제로 시도했다는 정보가 주어진 경우에만 활용 기록을 남긴다.
+
+| fixture 값 | 앱 입력 |
+| --- | --- |
+| `caregiver_name`, `child_name`, `age_label_ko` | 보호자 이름, 아이의 별명, 연령대 |
+| `ALLERGY.NONE`, `ALLERGY.MILK_DAIRY`, `ALLERGY.PEANUTS` | 알려진 식품 알레르기 없음, 우유 / 유제품, 땅콩 |
+| `restrictions: []` | 기타 식이 제한 화면의 ‘해당 없음’ 선택. 현재 한국어 선택지 문구는 ‘기타 식이 제한 없음’ |
+| `no_specific_pattern` | 특정 식생활 유형 없음 |
+| `sensory_textures: []`, `sensory_note: null`, `refused_foods: []` | 감각 특성·메모·거부 음식 입력 없이 계속 |
+| `account_privacy`, `meal_data_for_recommendations`, `ai_training` | ‘계정과 아이 정보’, ‘식사 기록을 활용한 맞춤 추천’, ‘AI 학습과 모델 연구’의 동의 상태를 fixture대로 선택 |
+| `breakfast`, `dinner` / `home`, `restaurant`, `others` | 아침, 저녁 / 집, 식당, 기타 |
+| `raw`, `boiled`, `steamed`, `pan_fried`, `stir_fried`, `baked`, `other` | 생식, 삶기, 찜, 팬에 굽기, 볶기, 오븐에 굽기, 기타 |
+| `serving_note` | 음식의 조리·제공 설명. 비어 있으면 건너뛰기 |
+| `eaten`, `tasted`, `untouched`, `unclear` | 먹음, 맛봄, 먹거나 맛보지 않음, 확인 어려움 |
+| `notSure` / `other` + `note` | 어려움 항목에서 잘 모르겠음 / 기타를 선택하고 주어진 메모 입력 |
+
+[카드 성공 예시](scripts/persona_runner/examples/card.example.json)와
+[카드 실패 예시](scripts/persona_runner/examples/card-failure.example.json)는 입력 형식 설명용이다.
+서버 생성 시각을 모르면 `created_at`을 `null`로 두고 시간대가 포함된 ISO 8601 `captured_at`을 적는다.
+앱에서 받은 `POST /api/v1/suggestions` 응답 본문을 이미 확보했다면 그대로 가져올 수 있다.
+`card-original.json`이 원문을 보존하고, `card.json`이 상태와 카드 필드를 제공한다.
+
+실행은 Git에서 제외되는 `server/.persona-runs/<실행 ID>/`에 저장된다. `run.json`에는 입력 사본 경로와
+버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가 기록된다. 같은 디렉터리와 실행 ID로
+다른 터미널에서 이어갈 수 있다. 저장 위치를 바꾸려면 각 명령의 하위 명령 이름 앞에
+`--runs-dir <경로>`를 넘긴다.
 
 ## 검증
 

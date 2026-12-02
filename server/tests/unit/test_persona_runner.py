@@ -1,0 +1,238 @@
+# AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
+# Changed: 페르소나 실행 상태와 로컬 서비스 재사용 검증
+
+import base64
+import json
+from contextlib import ExitStack
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from scripts.persona_runner import launch as launcher
+from scripts.persona_runner import model
+from scripts.persona_runner.inputs import load_cases
+from scripts.persona_runner.runs import PACKAGE, read_json, read_steps, start_run
+from scripts.persona_runner.session import interview, record_action, record_card, step
+
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAF"
+    "gAI/ScLttAAAAABJRU5ErkJggg=="
+)
+MODEL = "test/vision-model"
+IN_PROGRESS = {
+    "understood": "식사 기록을 작성하고 있어요.",
+    "next_action": "‘음식 추가’를 눌러요.",
+    "reason": "음식 이름을 입력하려고요.",
+    "unknown_or_burden": "없음",
+    "state": "in_progress",
+}
+COMPLETED = {**IN_PROGRESS, "next_action": None, "state": "completed"}
+
+
+def new_run(tmp_path, case_id):
+    cases = load_cases(PACKAGE / "inputs")
+    return start_run(tmp_path, cases[case_id], "test-build", MODEL)
+
+
+def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
+    run, metadata = new_run(tmp_path, "minwoo-meal-log")
+    assert len(metadata["git_sha"]) == 40
+    assert metadata["model"]["id"] == MODEL
+    assert (run / metadata["inputs"]["persona"]).is_file()
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    invoke = Mock(
+        side_effect=[
+            ValueError("OpenRouter 호출 실패 (HTTP 429)."),
+            "잘못된 응답",
+            json.dumps(IN_PROGRESS, ensure_ascii=False),
+            json.dumps(COMPLETED, ensure_ascii=False),
+            json.dumps(COMPLETED, ensure_ascii=False),
+        ]
+    )
+    run_id = run.name
+
+    with pytest.raises(ValueError, match="스크린샷 파일"):
+        step(tmp_path, run_id, tmp_path / "missing.png", invoke)
+    invoke.assert_not_called()
+    with pytest.raises(ValueError, match="화면 1단계 실패.*429"):
+        step(tmp_path, run_id, image, invoke)
+    with pytest.raises(ValueError, match="화면 1단계 실패.*JSON"):
+        step(tmp_path, run_id, image, invoke)
+    assert read_steps(run) == []
+    first = step(tmp_path, run_id, image, invoke)
+    assert first["step"] == 1
+    assert (run / first["screenshot"]).read_bytes() == PNG
+    assert json.loads(first["raw_response"]) == IN_PROGRESS
+    selected_model, prompt, url = invoke.call_args.args
+    assert selected_model == MODEL
+    assert "흰밥과 구운 당근" in prompt
+    assert "과거 식사를 추가로 입력하지 마세요" in prompt
+    assert "{{current_screen}}" not in prompt
+    assert url.startswith("data:image/png;base64,")
+    assert base64.b64decode(url.split(",", 1)[1]) == PNG
+    with pytest.raises(ValueError, match="이전 단계"):
+        step(tmp_path, run_id, image, invoke)
+    assert invoke.call_count == 3
+    record_action(
+        tmp_path, run_id, "different", "‘사진 건너뛰기’를 눌렀어요.", "입력 화면이 열렸어요.", False
+    )
+    with pytest.raises(ValueError, match="기다리는 단계"):
+        record_action(tmp_path, run_id, "performed", "다른 결과", None, False)
+    second = step(tmp_path, run_id, image, invoke)
+    assert second["response"]["state"] == "completed"
+    prompt = invoke.call_args.args[1]
+    assert "‘사진 건너뛰기’를 눌렀어요." in prompt
+    assert "입력 화면이 열렸어요." in prompt
+    assert IN_PROGRESS["next_action"] not in prompt
+
+    record_action(tmp_path, run_id, "different", "저장 상태를 다시 확인했어요.", None, False)
+    assert step(tmp_path, run_id, image, invoke)["step"] == 3
+    record_action(tmp_path, run_id, "performed", "저장 결과를 확인했어요.", "저장 완료", True)
+    with pytest.raises(ValueError, match="종료한 실행"):
+        step(tmp_path, run_id, image, invoke)
+    stored = read_steps(run)
+    assert [entry["step"] for entry in stored] == [1, 2, 3]
+    assert stored[0]["response"] == IN_PROGRESS
+    assert stored[0]["action"]["status"] == "different"
+
+
+def test_minwoo_recommendation_interview_preserves_app_payload(tmp_path):
+    run, metadata = new_run(tmp_path, "minwoo-suggestion")
+    assert (run / metadata["inputs"]["fixture"]).is_file()
+    assert (run / metadata["inputs"]["rubric"]).is_file()
+    source = tmp_path / "raw.json"
+    original = {
+        "status": "PENDING",
+        "id": "42",
+        "user_id": "100",
+        "saved_at": None,
+        "dismiss_reasons": [],
+        "created_at": "2026-12-01T19:30:00+09:00",
+        "what_to_try": "소량의 구운 당근",
+        "why_this_may_help": "따로 제공할 수 있어요.",
+        "ingredients": ["당근"],
+        "preparation_method": "한 조각 따로 굽기",
+    }
+    source.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
+    result = record_card(tmp_path, run.name, source)
+    assert result == {**original, "status": "success", "api_status": "PENDING"}
+    assert (run / "card-original.json").read_bytes() == source.read_bytes()
+    (run / "review.md").write_text("직접 작성한 평가", encoding="utf-8")
+    invoke = Mock(return_value="1. 당근을 따로 구워요.\n2. 가능해요.\n3. 저장하고 싶어요.")
+    first = interview(tmp_path, run.name, invoke)
+    assert interview(tmp_path, run.name, invoke) == first
+    invoke.assert_called_once()
+    selected_model, prompt, image = invoke.call_args.args
+    assert selected_model == MODEL and image is None
+    assert "소량의 구운 당근" in prompt
+    assert "저장하고 싶은가요?" in prompt
+    assert "user_id" not in prompt
+    assert (run / metadata["inputs"]["review_notes"]).read_text().strip() not in prompt
+    assert (run / metadata["inputs"]["rubric"]).read_text().strip() not in prompt
+    alternative = PACKAGE / "examples" / "card.example.json"
+    with pytest.raises(ValueError, match="새 실행"):
+        record_card(tmp_path, run.name, alternative)
+    assert read_json(run / "card.json") == result
+    assert read_json(run / "interview.json") == first
+    assert (run / "review.md").read_text() == "직접 작성한 평가"
+
+
+def test_generation_failure_skips_interview_and_keeps_first_card(tmp_path):
+    run, _ = new_run(tmp_path, "minwoo-suggestion")
+    card = PACKAGE / "examples" / "card-failure.example.json"
+    invoke = Mock()
+    with pytest.raises(ValueError, match="먼저 record-card"):
+        interview(tmp_path, run.name, invoke)
+    assert record_card(tmp_path, run.name, card)["status"] == "failure"
+    assert interview(tmp_path, run.name, invoke)["status"] == "skipped"
+    invoke.assert_not_called()
+    with pytest.raises(ValueError, match="새 실행"):
+        record_card(tmp_path, run.name, PACKAGE / "examples" / "card.example.json")
+    assert (run / "card-original.json").read_bytes() == card.read_bytes()
+    assert read_json(run / "interview.json")["reason"] == "card_generation_failed"
+
+
+def test_card_validation_does_not_consume_first_capture(tmp_path):
+    run, _ = new_run(tmp_path, "minwoo-suggestion")
+    source = tmp_path / "bad.json"
+    valid = read_json(PACKAGE / "examples" / "card.example.json")
+    invalid = {**valid, "captured_at": "2026-12-01T19:30:00"}
+    source.write_text(json.dumps(invalid))
+    with pytest.raises(ValueError, match="captured_at"):
+        record_card(tmp_path, run.name, source)
+    source.write_text(json.dumps({**valid, "access_token": "fake"}))
+    with pytest.raises(ValueError, match="인증 정보"):
+        record_card(tmp_path, run.name, source)
+    assert not (run / "card-original.json").exists()
+    assert not (run / "card.json").exists()
+    source.write_text(json.dumps(valid))
+    assert record_card(tmp_path, run.name, source) == valid
+
+
+def test_loads_all_packaged_cases_and_rejects_invalid_reference(tmp_path):
+    cases = load_cases(PACKAGE / "inputs")
+    assert len(cases) == 10
+    assert sum(case.mode == "ui" for case in cases.values()) == 5
+    case = {**cases["minwoo-suggestion"].data, "fixture": "../outside.json"}
+    (tmp_path / "cases.json").write_text(json.dumps({"schema_version": 1, "cases": [case]}))
+    persona = tmp_path / case["persona"]
+    persona.parent.mkdir()
+    persona.write_bytes(cases["minwoo-suggestion"].files["persona"].read_bytes())
+    with pytest.raises(ValueError, match="minwoo-suggestion.*outside.json"):
+        load_cases(tmp_path)
+
+
+def test_openrouter_sends_an_image_attachment(monkeypatch):
+    key = "fake-api-key"
+    raw = json.dumps(IN_PROGRESS)
+    payload = {"choices": [{"message": {"content": raw}}]}
+    monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    response = Mock()
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    response.read.return_value = json.dumps(payload).encode()
+    http = Mock(return_value=response)
+    monkeypatch.setattr(model, "urlopen", http)
+    attachment = model.image_url(PNG, "image/png")
+    assert model.openrouter(MODEL, "현재 화면", attachment) == raw
+    http.assert_called_once()
+    request = http.call_args.args[0]
+    assert request.headers["Authorization"] == f"Bearer {key}"
+    request_body = json.loads(request.data)
+    assert key not in request.data.decode()
+    assert request_body["messages"][0]["content"] == [
+        {"type": "text", "text": "현재 화면"},
+        {"type": "image_url", "image_url": {"url": attachment}},
+    ]
+
+
+@pytest.mark.parametrize("existing", ["existing-container", ""])
+def test_launch_stops_only_db_it_started(existing, monkeypatch, tmp_path):
+    db = Mock(side_effect=[existing, "new-container"])
+    run = Mock(
+        side_effect=lambda command, *_args, **_kw: "127.0.0.1:5432" if command[2] == "port" else ""
+    )
+    stop = Mock()
+    monkeypatch.setattr(launcher, "running_db", db)
+    monkeypatch.setattr(launcher, "run_command", run)
+    monkeypatch.setattr(launcher, "stop_db", stop)
+    log = tmp_path / "db.log"
+    with ExitStack() as stack:
+        launcher.start_database(stack, log, 5432)
+        stop.assert_not_called()
+    if existing:
+        stop.assert_not_called()
+    else:
+        stop.assert_called_once_with("new-container", log)
+
+
+def test_launch_reuses_ready_services_without_running_commands(monkeypatch, tmp_path):
+    command = Mock()
+    monkeypatch.setattr(launcher, "api_ready", lambda: True)
+    monkeypatch.setattr(launcher, "expo_ready", lambda: True)
+    monkeypatch.setattr(launcher, "run_command", command)
+    launcher.launch(tmp_path, False, None)
+    command.assert_not_called()
+    assert len(list(Path(tmp_path).glob("launch-*"))) == 1

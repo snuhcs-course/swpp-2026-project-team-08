@@ -1,0 +1,114 @@
+# AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
+# Changed: OpenRouter 이미지 호출과 페르소나 프롬프트 구성
+
+import base64
+import json
+import os
+import re
+from collections.abc import Callable
+from http.client import HTTPException
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from .inputs import nonempty, object_json
+
+DEFAULT_MODEL = "openai/gpt-4.1-mini"
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+ModelCall = Callable[[str, str, str | None], str]
+PLACEHOLDER = re.compile(r"\{\{(task|scenario|current_screen)\}\}")
+
+
+def render_persona(template: str, case: dict, screen: str) -> str:
+    values = {"task": case["task"], "scenario": case["scenario"], "current_screen": screen}
+    return PLACEHOLDER.sub(lambda match: values[match[1]], template)
+
+
+def screen_prompt(template: str, case: dict, history: list[dict]) -> str:
+    persona = render_persona(template, case, "첨부한 현재 스크린샷을 보세요.")
+    actions = json.dumps(history, ensure_ascii=False)
+    return (
+        f"{persona}\n\n[팀원의 실제 행동과 화면 결과]\n{actions}\n\n"
+        "이번 끼니에는 위 시나리오에 적힌 사실만 사용하세요. 과거 식사를 추가로 입력하지 마세요.\n"
+        "화면 응답 항목 순서대로 understood, next_action, reason, unknown_or_burden, state "
+        "필드를 가진 한국어 JSON 객체 하나만 출력하세요.\n"
+        "next_action은 화면에 있는 버튼·선택지 문구와 필요한 입력값을 담은 한 단계입니다. "
+        "제안할 행동이 없으면 null을 사용하세요. 그 외 내용 필드는 문자열이며, "
+        "모르는 정보나 부담이 없으면 unknown_or_burden에 ‘없음’을 쓰세요.\n"
+        "state는 진행 가능이면 in_progress, 막혔으면 blocked, 과업 완료를 확인했으면 "
+        "completed를 사용하세요. blocked 또는 completed에는 next_action이 null입니다. "
+        "팀원이 최종 종료를 결정합니다."
+    )
+
+
+def interview_prompt(template: str, case: dict, card: dict, questions: str) -> str:
+    persona = render_persona(template, case, json.dumps(card, ensure_ascii=False))
+    return (
+        f"{persona}\n\n[후속 질문]\n{questions}\n\n"
+        "이번에는 화면 응답 형식을 생략하고 세 질문에 한 번에 한국어로 번호를 붙여 답하세요. "
+        "저장 의향과 실제 시도를 구분하고, 시도했다는 정보가 없으면 실제 사용을 꾸며내지 마세요."
+    )
+
+
+def screen_response(raw: str) -> dict:
+    result = object_json(raw, "화면 응답")
+    text_fields = ("understood", "reason", "unknown_or_burden")
+    if set(result) != {*text_fields, "next_action", "state"}:
+        raise ValueError("화면 응답에 지정된 5개 필드가 필요합니다.")
+    for key in text_fields:
+        if not nonempty(result[key]):
+            raise ValueError(f"화면 응답 {key}에 문자열이 필요합니다.")
+    match result["state"]:
+        case "in_progress" if nonempty(result["next_action"]):
+            return result
+        case "blocked" | "completed" if result["next_action"] is None:
+            return result
+        case _:
+            raise ValueError("화면 응답의 state 또는 next_action이 진행 상태와 맞지 않습니다.")
+
+
+def screenshot_type(raw: bytes) -> tuple[str, str]:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n") and raw[12:16] == b"IHDR":
+        return "png", "image/png"
+    if raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"):
+        return "jpg", "image/jpeg"
+    if (
+        raw.startswith(b"RIFF")
+        and raw[8:12] == b"WEBP"
+        and raw[12:16] in {b"VP8 ", b"VP8L", b"VP8X"}
+    ):
+        return "webp", "image/webp"
+    raise ValueError("스크린샷은 PNG, JPEG 또는 WebP 이미지여야 합니다.")
+
+
+def image_url(raw: bytes, mime: str) -> str:
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+
+
+def openrouter(model: str, prompt: str, image: str | None) -> str:
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        raise ValueError("OPENROUTER_API_KEY 환경변수를 설정하세요.")
+    content = [{"type": "text", "text": prompt}]
+    if image is not None:
+        content.append({"type": "image_url", "image_url": {"url": image}})
+    payload = {"model": model, "messages": [{"role": "user", "content": content}]}
+    if key in json.dumps(payload, ensure_ascii=False):
+        raise ValueError("모델 입력에서 API 키가 감지되었습니다.")
+    request = Request(
+        OPENROUTER_URL,
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+    )
+    try:
+        with urlopen(request, timeout=90) as response:
+            result = json.load(response)
+        raw = result["choices"][0]["message"]["content"]
+    except HTTPError as exc:
+        raise ValueError(f"OpenRouter 호출 실패 (HTTP {exc.code}).") from None
+    except (URLError, OSError, HTTPException):
+        raise ValueError("OpenRouter에 연결하지 못했거나 응답 시간이 초과되었습니다.") from None
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise ValueError("OpenRouter 응답에서 모델 메시지를 읽을 수 없습니다.") from None
+    if not nonempty(raw) or key in raw:
+        raise ValueError("모델이 저장할 수 있는 텍스트 응답을 반환하지 않았습니다.")
+    return raw

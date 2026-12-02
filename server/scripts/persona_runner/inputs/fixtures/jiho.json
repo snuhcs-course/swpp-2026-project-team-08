@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "persona_id": "jiho",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "profile": {
+    "caregiver_name": "테스트 보호자-지호",
+    "child_name": "지호",
+    "age_years_for_reference": 8,
+    "age_group": "AGE_6_8",
+    "age_label_ko": "6–8세",
+    "allergies": [
+      "ALLERGY.PEANUTS"
+    ],
+    "restrictions": [],
+    "dietary_pattern": "no_specific_pattern",
+    "sensory_textures": [],
+    "sensory_note": null,
+    "refused_foods": [],
+    "consent": {
+      "account_privacy": true,
+      "meal_data_for_recommendations": true,
+      "ai_training": false
+    }
+  },
+  "meals": [
+    {
+      "date": "2026-11-23",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "찐만두 A",
+          "ingredients": [
+            "밀가루",
+            "돼지고기",
+            "양배추"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": "평소 사던 제품",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "생선가스 A",
+          "ingredients": [
+            "대구",
+            "밀가루",
+            "달걀"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": "평소 사던 제품",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "찐만두 B",
+          "ingredients": [
+            "밀가루",
+            "돼지고기",
+            "양배추"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": "품절로 다른 회사 제품을 같은 방법으로 제공",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "생선가스 B",
+          "ingredients": [
+            "대구",
+            "밀가루",
+            "달걀"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": "다른 회사 제품을 아이가 직접 고름",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    }
+  ]
+}

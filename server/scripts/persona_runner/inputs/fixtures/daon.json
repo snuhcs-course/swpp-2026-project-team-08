@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "persona_id": "daon",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "profile": {
+    "caregiver_name": "테스트 보호자-다온",
+    "child_name": "다온",
+    "age_years_for_reference": 5,
+    "age_group": "AGE_4_5",
+    "age_label_ko": "4–5세",
+    "allergies": [
+      "ALLERGY.NONE"
+    ],
+    "restrictions": [],
+    "dietary_pattern": "no_specific_pattern",
+    "sensory_textures": [],
+    "sensory_note": null,
+    "refused_foods": [],
+    "consent": {
+      "account_privacy": true,
+      "meal_data_for_recommendations": true,
+      "ai_training": false
+    }
+  },
+  "meals": [
+    {
+      "date": "2026-11-20",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "김주먹밥",
+          "ingredients": [
+            "쌀",
+            "김"
+          ],
+          "cooking_method": "other",
+          "serving_note": "전날 남은 밥으로 만든 작은 주먹밥",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-22",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "찐고구마",
+          "ingredients": [
+            "고구마"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": null,
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "김주먹밥",
+          "ingredients": [
+            "쌀",
+            "김"
+          ],
+          "cooking_method": "other",
+          "serving_note": "11월 20일과 같은 형태",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        },
+        {
+          "name": "사과 조각",
+          "ingredients": [
+            "사과"
+          ],
+          "cooking_method": "raw",
+          "serving_note": "주먹밥 옆에 제공",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "토스트",
+          "ingredients": [
+            "식빵"
+          ],
+          "cooking_method": "other",
+          "serving_note": "토스터에 구워 제공",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "찐고구마",
+          "ingredients": [
+            "고구마"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": "가족이 먹던 고구마에서 덜어 줌",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "meal_type": "breakfast",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "김주먹밥",
+          "ingredients": [
+            "쌀",
+            "김"
+          ],
+          "cooking_method": "other",
+          "serving_note": "11월 20일과 같은 형태",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    }
+  ]
+}

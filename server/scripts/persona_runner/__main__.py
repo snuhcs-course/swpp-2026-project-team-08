@@ -1,0 +1,107 @@
+# AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
+# Changed: 페르소나 러너 CLI 명령 제공
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+from .card import reject_credentials
+from .inputs import load_cases, nonempty
+from .launch import launch
+from .model import DEFAULT_MODEL
+from .runs import DEFAULT_RUNS, PACKAGE, json_text, start_run
+from .session import interview, record_action, record_card, step
+
+
+def parser() -> argparse.ArgumentParser:
+    cli = argparse.ArgumentParser(description="NurtureBites 페르소나 테스트 러너")
+    cli.add_argument("--runs-dir", type=Path, default=DEFAULT_RUNS, help="실행 기록 디렉터리")
+    command = cli.add_subparsers(dest="command", required=True)
+
+    local = command.add_parser("launch", help="로컬 Postgres, API, Expo 실행")
+    local.add_argument("--apply-migrations", action="store_true", help="로컬 DB 마이그레이션 승인")
+    local.add_argument("--api-host", help="기기에서 접근할 수 있는 개발 머신의 로컬 IPv4 주소")
+    command.add_parser("list", help="케이스 ID와 모드 출력")
+    start = command.add_parser("start", help="입력을 복사하고 새 실행 시작")
+    start.add_argument("--case", required=True)
+    start.add_argument("--app-version", required=True)
+    start.add_argument("--model", default=DEFAULT_MODEL, help="OpenRouter vision 모델 ID")
+
+    screen = command.add_parser("step", help="화면을 저장하고 다음 행동 한 단계 제안")
+    screen.add_argument("--run", required=True)
+    screen.add_argument("--image", type=Path, required=True)
+
+    action = command.add_parser("record-action", help="팀원이 수행한 행동과 앱 결과 기록")
+    action.add_argument("--run", required=True)
+    action.add_argument("--status", choices=("performed", "different", "blocked"), required=True)
+    action.add_argument("--note", required=True, help="실제 수행한 행동 또는 막힌 이유")
+    action.add_argument("--observation", help="앱에 표시된 결과")
+    action.add_argument("--finish", action="store_true", help="팀원이 이번 화면 실행을 종료")
+
+    card = command.add_parser("record-card", help="홈에서 생성한 첫 카드 또는 실패 기록")
+    card.add_argument("--run", required=True)
+    card.add_argument("--card", required=True, type=Path)
+
+    questions = command.add_parser("interview", help="저장된 카드를 바탕으로 보호자에게 질문")
+    questions.add_argument("--run", required=True)
+    return cli
+
+
+def announce_start(root: Path, args: argparse.Namespace) -> None:
+    cases = load_cases(PACKAGE / "inputs")
+    if args.case not in cases:
+        raise ValueError("케이스 ID를 찾을 수 없습니다. list로 확인하세요.")
+    if not nonempty(args.app_version) or not nonempty(args.model):
+        raise ValueError("앱 버전과 모델 ID를 입력하세요.")
+    reject_credentials([args.app_version, args.model])
+    run, metadata = start_run(root, cases[args.case], args.app_version, args.model)
+    print(f"실행 ID: {metadata['run_id']}\n실행 폴더: {run}\n팀원 평가: {run / 'review.md'}")
+    if metadata["case"]["mode"] == "ui":
+        print(f"과업: {metadata['case']['task']}\n시나리오: {metadata['case']['scenario']}")
+    else:
+        print(f"가상 계정 입력: {run / metadata['inputs']['fixture']}")
+        print("가상 계정으로 프로필, 모든 식사와 식후 결과를 앱에 저장하세요.")
+        print("입력 선택지와 절차는 server/README.md의 페르소나 테스트 절을 확인하세요.")
+        print("홈에서 ‘추천받기’를 누르고 첫 카드 또는 첫 실패를 record-card로 남기세요.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    root = args.runs_dir.expanduser().resolve()
+    try:
+        match args.command:
+            case "launch":
+                launch(root, args.apply_migrations, args.api_host)
+            case "list":
+                for case in load_cases(PACKAGE / "inputs").values():
+                    print(f"{case.id}\t{case.mode}")
+            case "start":
+                announce_start(root, args)
+            case "step":
+                print(json_text(step(root, args.run, args.image)["response"]), end="")
+            case "record-action":
+                result = record_action(
+                    root, args.run, args.status, args.note, args.observation, args.finish
+                )
+                print(
+                    "실행을 종료했습니다."
+                    if result["finished"]
+                    else "실제 수행 결과를 저장했습니다."
+                )
+            case "record-card":
+                result = record_card(root, args.run, args.card)
+                print(f"첫 카드 결과를 저장했습니다 ({result['status']}).")
+            case "interview":
+                result = interview(root, args.run)
+                print(result.get("raw_response") or "카드 생성 실패로 인터뷰를 생략했습니다.")
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"{args.command}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,134 @@
+# AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
+# Changed: 화면 단계와 추천 카드 및 인터뷰 전이 구현
+
+from pathlib import Path
+from uuid import uuid4
+
+from .card import CARD_CONTENT, normalize_card, reject_credentials
+from .inputs import nonempty, object_json, read_file
+from .model import (
+    ModelCall,
+    image_url,
+    interview_prompt,
+    openrouter,
+    screen_prompt,
+    screen_response,
+    screenshot_type,
+)
+from .runs import (
+    now,
+    open_run,
+    read_json,
+    read_steps,
+    snapshot_text,
+    write_bytes,
+    write_json,
+    write_steps,
+)
+
+
+def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -> dict:
+    with open_run(root, run_id, "ui") as (run, metadata):
+        steps = read_steps(run)
+        if steps and steps[-1]["action"] is None:
+            raise ValueError("다음 화면 전에 record-action으로 이전 단계의 수행 결과를 기록하세요.")
+        if steps and steps[-1]["action"]["finished"]:
+            raise ValueError("팀원이 종료한 실행입니다. 새 실행은 start로 시작하세요.")
+        raw_image = read_file(image, "스크린샷", 10 * 1024 * 1024)
+        extension, mime = screenshot_type(raw_image)
+        number = len(steps) + 1
+        screenshot = run / "screenshots" / f"{number:03}-{uuid4().hex[:12]}.{extension}"
+        screenshot.parent.mkdir(exist_ok=True)
+        write_bytes(screenshot, raw_image)
+        captured_at = now()
+        prompt = screen_prompt(
+            snapshot_text(run, metadata, "persona"),
+            metadata["case"],
+            [item["action"] for item in steps],
+        )
+        try:
+            raw = invoke(metadata["model"]["id"], prompt, image_url(raw_image, mime))
+            reject_credentials(raw)
+            response = screen_response(raw)
+        except ValueError as exc:
+            raise ValueError(f"화면 {number}단계 실패 ({screenshot.name}): {exc}") from None
+        entry = {
+            "step": number,
+            "captured_at": captured_at,
+            "screenshot": screenshot.relative_to(run).as_posix(),
+            "raw_response": raw,
+            "response": response,
+            "action": None,
+        }
+        write_steps(run, [*steps, entry])
+        return entry
+
+
+def record_action(
+    root: Path,
+    run_id: str,
+    status: str,
+    note: str,
+    observation: str | None,
+    finish: bool,
+) -> dict:
+    if status not in {"performed", "different", "blocked"} or not nonempty(note):
+        raise ValueError("수행 상태와 실제 행동 또는 막힌 이유를 입력하세요.")
+    reject_credentials([note, observation])
+    with open_run(root, run_id, "ui") as (run, _):
+        steps = read_steps(run)
+        if not steps or steps[-1]["action"] is not None:
+            raise ValueError("수행 결과를 기다리는 단계가 없습니다.")
+        action = {
+            "status": status,
+            "note": note,
+            "observation": observation,
+            "finished": finish,
+            "recorded_at": now(),
+        }
+        steps[-1]["action"] = action
+        write_steps(run, steps)
+        return action
+
+
+def record_card(root: Path, run_id: str, source: Path) -> dict:
+    with open_run(root, run_id, "recommendation") as (run, _):
+        card_file = run / "card.json"
+        original = run / "card-original.json"
+        if card_file.exists():
+            raise ValueError("첫 카드가 이미 기록됐습니다. 다른 카드는 start로 새 실행을 만드세요.")
+        raw = read_file(source, "카드", 1024 * 1024)
+        card = normalize_card(object_json(raw, "카드"))
+        if original.exists() and original.read_bytes() != raw:
+            raise ValueError("이전 저장의 카드 원문이 있습니다. 같은 카드 파일로 재시도하세요.")
+        if not original.exists():
+            write_bytes(original, raw)
+        write_json(card_file, card)
+        return card
+
+
+def interview(root: Path, run_id: str, invoke: ModelCall = openrouter) -> dict:
+    with open_run(root, run_id, "recommendation") as (run, metadata):
+        if not (run / "card.json").is_file():
+            raise ValueError("먼저 record-card로 홈에서 캡처한 카드를 기록하세요.")
+        card = read_json(run / "card.json")
+        destination = run / "interview.json"
+        if destination.is_file():
+            return read_json(destination)
+        if card["status"] == "failure":
+            result = {"status": "skipped", "reason": "card_generation_failed"}
+        else:
+            prompt = interview_prompt(
+                snapshot_text(run, metadata, "persona"),
+                metadata["case"],
+                {key: card[key] for key in CARD_CONTENT},
+                snapshot_text(run, metadata, "interview"),
+            )
+            raw = invoke(metadata["model"]["id"], prompt, None)
+            if not nonempty(raw):
+                raise ValueError("인터뷰 응답이 비어 있습니다.")
+            reject_credentials(raw)
+            result = {"status": "completed", "raw_response": raw}
+        result.update(recorded_at=now(), card="card.json", model=metadata["model"])
+        write_json(destination, result)
+        return result

@@ -1,3 +1,5 @@
+# AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo
+# Changed: EAS 배포에서 저장소의 Firebase 클라이언트 설정 사용
 name: Client Deploy
 
 on:

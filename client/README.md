@@ -2,6 +2,8 @@
 <!-- Changed: 문서 역할 정리 -->
 <!-- AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim -->
 <!-- Changed: Firebase 설정 파일과 Telemetry 명세 안내 -->
+<!-- AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo -->
+<!-- Changed: Git에서 관리하는 Firebase 설정과 네이티브 빌드 절차 안내 -->
 
 # 클라이언트
 
@@ -58,9 +60,11 @@ bunx eas-cli build --profile development
 ```
 
 로컬 네이티브 빌드에는 해당 플랫폼 개발 도구가 필요하다.
-Firebase 설정 파일 `google-services.json`과 `GoogleService-Info.plist`는 Git에 올리지 않는다.
-팀에서 공유받아 `client/`에 두고, EAS 빌드는 파일 환경 변수 `GOOGLE_SERVICES_JSON`과
-`GOOGLE_SERVICE_INFO_PLIST`를 사용한다. Firebase는 네이티브 모듈이므로 Expo Go에서 실행할 수 없다.
+로컬 네이티브 빌드와 EAS 빌드는 저장소의 `client/google-services.json`(Android)과
+`client/GoogleService-Info.plist`(iOS)를 사용한다. 두 파일은 Git에서 관리한다.
+기존 네이티브 프로젝트에 Firebase 설정을 적용하려면 `bunx expo prebuild --platform ios --clean` 또는
+`bunx expo prebuild --platform android --clean`으로 해당 플랫폼의 생성 폴더를 다시 만든 뒤 위의 로컬 빌드 명령을 실행한다.
+Expo Go에서는 Firebase Telemetry 수집이 꺼진다.
 기록하는 Telemetry 이벤트는 [Telemetry 명세](specs/telemetry/spec.md)를 따른다.
 클라우드 빌드·제출·무선 업데이트는 각각 `bunx eas-cli build`, `submit`, `update`를 사용한다.
 EAS 계정·프로젝트·빌드 프로필은 해당 실행 환경에 맞게 준비한다.

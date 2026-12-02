@@ -1,5 +1,5 @@
 # AI-generated with GPT-6 and GPT-6.2-Sol, 2026-12-03; human review pending
-# Changed: SQLite test server with timezone-aware meal timestamps
+# Changed: Isolate browser E2E DB, timestamps, and model fixtures
 
 """Run the real API against a disposable database for browser E2E tests."""
 
@@ -13,11 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.types import String, TypeDecorator
 
-import app.models  # noqa: F401
 from app.core.database import Base, get_session
 from app.features.suggestions import generator
 from app.main import create_app
-from app.models.meal import Meal
+from app.models import FoodRecommendation, FoodRecommendationTry, Ingredient, Meal
+from tests.helpers.fake_chat_model import ScriptedChatModel
+from tests.helpers.fake_judge import ScriptedJudge
+from tests.helpers.suggestions import batch
 
 
 class _OffsetTimestamp(TypeDecorator[datetime]):
@@ -33,8 +35,8 @@ class _OffsetTimestamp(TypeDecorator[datetime]):
         return None if value is None else datetime.fromisoformat(value)
 
 
-def forbid_external_model() -> None:
-    raise AssertionError("External LLM calls are disabled in browser E2E tests")
+def scripted_chat_model() -> ScriptedChatModel:
+    return ScriptedChatModel(drafts=[batch()])
 
 
 def create_e2e_app() -> FastAPI:
@@ -46,6 +48,8 @@ def create_e2e_app() -> FastAPI:
         try:
             async with engine.begin() as connection:
                 await connection.run_sync(Base.metadata.create_all)
+            async with sessions.begin() as session:
+                session.add(Ingredient(english_name="Rice"))
             yield
         finally:
             await engine.dispose()
@@ -62,13 +66,19 @@ def create_e2e_app() -> FastAPI:
     app = create_app()
     app.router.lifespan_context = lifespan
     app.dependency_overrides[get_session] = test_session
-    generator.build_chat_model = forbid_external_model
-    generator.build_judge = forbid_external_model
+    generator.build_chat_model = scripted_chat_model
+    generator.build_judge = ScriptedJudge
     return app
 
 
 if __name__ == "__main__":
     # Apply only in this standalone test process, before the schema is created.
-    saved_at = Meal.__table__.c.saved_at
-    saved_at.type = saved_at.type.with_variant(_OffsetTimestamp(), "sqlite")
+    for table, names in (
+        (Meal.__table__, ("saved_at",)),
+        (FoodRecommendation.__table__, ("created_at", "saved_at")),
+        (FoodRecommendationTry.__table__, ("created_at", "updated_at")),
+    ):
+        for name in names:
+            column = table.c[name]
+            column.type = column.type.with_variant(_OffsetTimestamp(), "sqlite")
     uvicorn.run(create_e2e_app(), host="127.0.0.1", port=8765)

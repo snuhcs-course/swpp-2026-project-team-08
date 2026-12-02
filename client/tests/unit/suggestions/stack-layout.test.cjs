@@ -20,7 +20,8 @@ test('맨 위 카드는 가운데에 제 크기로, 양옆 카드는 스택 가�
   const front = stackCardPlacement(0, 3, width);
   const right = stackCardPlacement(1, 3, width);
   const left = stackCardPlacement(-1, 3, width);
-  assert.deepEqual(front, { cardWidth: 318, x: 0, scale: 1, dim: 0 });
+  // 맨 위 카드는 화면 좌우 여백(24)만 뺀, 카드 한 장일 때와 같은 폭이다.
+  assert.deepEqual(front, { cardWidth: 342, x: 0, scale: 1, dim: 0 });
   assert.equal(right.x, -left.x);
   assert.ok(right.x > 0);
   assert.equal(right.scale, 0.9);
@@ -29,7 +30,7 @@ test('맨 위 카드는 가운데에 제 크기로, 양옆 카드는 스택 가�
   // 옆 카드의 바깥 가장자리가 스택 가장자리와 만나고, 맨 위 카드 옆으로 일부가 보인다.
   const rightEdge = width / 2 + right.x + (right.cardWidth * right.scale) / 2;
   assert.ok(Math.abs(rightEdge - width) < 1e-9);
-  assert.ok(rightEdge - (width / 2 + front.cardWidth / 2) >= 30);
+  assert.equal(rightEdge - (width / 2 + front.cardWidth / 2), 24);
 });
 
 test('옆자리를 지난 카드는 맨 위 카드 뒤로 숨어 반대쪽으로 이어진다', () => {

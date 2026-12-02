@@ -4,6 +4,8 @@
 // Changed: 홈 추천 생성 응답과 진입·중복 탭·재진입·입력 부족·조회 실패 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 식사 기록 없이도 추천 화면을 여는지와 식사 조회 중 추천 버튼 활성 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 홈 추천 진입이 추천 세 장 묶음을 요청하는지 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,14 +15,17 @@ const { profileResponse } = require('../../fixtures/account-profile.cjs');
 const { homeSuggestionResponse } = require('../../fixtures/server-suggestion.cjs');
 
 const getSuggestion = app => control(app, 'button', 'Get a suggestion');
+// 추천 화면은 한 번에 세 장을 받는다. 첫 장이 맨 위에 보인다.
+const batch = firstId => ['Potato mash', 'Corn soup', 'Rice balls'].map((name, index) =>
+  homeSuggestionResponse({ id: String(firstId + index), what_to_try: name }));
 
-test('홈 추천 버튼은 식후 리뷰 전에도 추천 한 장을 열고 홈으로 돌아온 뒤 새로 열 수 있다', async t => {
+test('홈 추천 버튼은 식후 리뷰 전에도 추천 세 장을 열고 홈으로 돌아온 뒤 새로 열 수 있다', async t => {
   let requests = 0;
   const app = await mountMeal(t, { initialPath: '/home', meals: [mealResponse()], respond(path, method, init) {
-    if (path === '/api/v1/suggestions' && method === 'POST') {
+    if (path === '/api/v1/suggestions/batch' && method === 'POST') {
       assert.equal(init.body, undefined);
       requests++;
-      return Response.json(homeSuggestionResponse({ id: String(requests), what_to_try: 'Potato mash' }));
+      return Response.json(batch(requests * 10));
     }
   } });
   await waitFor(() => app.container.textContent.includes('Awaiting review'));
@@ -63,9 +68,9 @@ for (const [title, meals] of [
         profile.profile.restrictions = ['ALLERGY.NONE'];
         return Response.json(profile);
       }
-      if (path === '/api/v1/suggestions' && method === 'POST') {
+      if (path === '/api/v1/suggestions/batch' && method === 'POST') {
         requests++;
-        return Response.json(homeSuggestionResponse({ what_to_try: 'Potato mash' }));
+        return Response.json(batch(30));
       }
     } });
     await waitFor(() => getSuggestion(app).getAttribute('aria-disabled') !== 'true');

@@ -10,6 +10,8 @@
 // Changed: 앞 카드는 수평으로 두고 뒤 카드 두 장을 반대 방향으로 배치
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 저장 카드 화살표와 홈 추천 양면·하단 버튼·완료 화면 배치
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 카드 스택과 결정된 카드 면 스타일
 
 import { topBarStyles } from '../../../components/AppHeader';
 import { StyleSheet } from 'react-native';
@@ -107,6 +109,20 @@ export const suggestionStyles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   hidden: { display: 'none' },
   cardStack: { height: 406, flexShrink: 1, minHeight: 280, marginTop: 6, marginBottom: 8 },
+  // 옆 카드의 가장자리가 화면 끝까지 보이도록 화면 좌우 여백(24)만큼 넓힌다.
+  cardStackArea: { height: 440, flexGrow: 1, flexShrink: 1, minHeight: 320, marginTop: 6, marginHorizontal: -24, gap: 10 },
+  cardStackCards: { flex: 1 },
+  cardStackSlot: { position: 'absolute', top: 0, bottom: 0 },
+  cardStackDim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 24, backgroundColor: colors.homeBackground },
+  cardStackDots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, minHeight: 12 },
+  cardStackDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.homeBorder },
+  cardStackDotOn: { width: 18, backgroundColor: colors.homePrimary },
+  decidedContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  decidedSavedBadge: { width: 95, height: 70, marginBottom: 10 },
+  decidedDismissedBadge: { width: 64, height: 64, marginBottom: 14 },
+  decidedFood: { fontFamily: fonts.interMedium, fontSize: 15, lineHeight: 22, color: colors.navyDecoration, textAlign: 'center', marginTop: 6 },
+  decidedActions: { alignSelf: 'stretch', gap: 8 },
+  hiddenFooter: { opacity: 0 },
   stackFace: { flex: 1, borderRadius: 24, borderWidth: 1, borderColor: colors.suggestionCardBorder, backgroundColor: colors.surface, paddingHorizontal: 18, paddingVertical: 16, gap: 10, shadowColor: colors.homeText, shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
   cardPosition: { fontFamily: fonts.poppinsRegular, fontSize: 12, lineHeight: 18, color: colors.suggestionMuted },
   cardTitle: { marginTop: 10, fontFamily: fonts.interBold, fontSize: 20, lineHeight: 26, color: colors.homeText },
@@ -123,20 +139,14 @@ export const suggestionStyles = StyleSheet.create({
   loadingSegment: { width: 72, height: 6, borderRadius: 3, backgroundColor: colors.homePrimary },
   emptyState: { alignItems: 'center', gap: 20, paddingHorizontal: 16, paddingVertical: 110 },
   fullWidth: { alignSelf: 'stretch' },
-  completed: { paddingHorizontal: 16, paddingTop: 44, paddingBottom: 24 },
-  completionCard: { minHeight: 493, borderRadius: 24, paddingTop: 36, paddingHorizontal: 24, paddingBottom: 48, alignItems: 'center', backgroundColor: colors.afterMealBackground, shadowColor: colors.homeText, shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
   savedBackground: { backgroundImage: `radial-gradient(ellipse at 50% 16%, ${colors.saveSavedHalo}, ${colors.afterMealBackground} 62%)` },
   dismissedBackground: { backgroundImage: `radial-gradient(ellipse at 50% 16%, ${colors.saveErrorHalo}, ${colors.afterMealBackground} 62%)` },
-  savedBadge: { width: 133, height: 98, marginBottom: 14 },
-  dismissedBadge: { width: 88, height: 88, marginBottom: 24 },
   completionTitle: { fontFamily: fonts.interBold, fontSize: 22, lineHeight: 31, color: colors.homeText, textAlign: 'center' },
   completionDetail: { fontFamily: fonts.interRegular, fontSize: 14, lineHeight: 21, color: colors.suggestionMuted, textAlign: 'center', marginTop: 12 },
   completionReasons: { alignSelf: 'stretch', gap: 5, marginTop: 18, padding: 12, borderRadius: 16, backgroundColor: colors.surface },
   reasonHeading: { fontFamily: fonts.interMedium, fontSize: 13, textAlign: 'center', color: colors.error },
-  completionActions: { alignSelf: 'stretch', flexGrow: 1, justifyContent: 'flex-end', gap: 8, paddingTop: 20 },
   leaveButton: { backgroundColor: 'transparent', borderWidth: 0 },
   leaveLabel: { color: colors.homePrimary },
-  completionUndo: { paddingHorizontal: 24, paddingBottom: 40 },
   dismissCard: { transform: [], backgroundColor: colors.suggestionDismissSurface },
   checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1, borderColor: colors.homeBorder, alignItems: 'center', justifyContent: 'center' },
   checkboxChecked: { backgroundColor: colors.homePrimary, borderColor: colors.homePrimary },

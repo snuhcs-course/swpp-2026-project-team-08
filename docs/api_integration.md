@@ -15,7 +15,7 @@
 <!-- AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung -->
 <!-- Changed: 홈 추천 생성과 저장 목록 조회 계약 -->
 <!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
-<!-- Changed: 추천 세 장 묶음 생성 API 계약 -->
+<!-- Changed: 추천 세 장 묶음 생성 API 계약과 클라이언트 반영 -->
 
 # API 연동 변경 사항 (클라이언트)
 
@@ -279,7 +279,8 @@ DB는 `0029_optional_meal_setting` 마이그레이션으로 미응답을 허용�
 
 **클라이언트 반영 완료.**
 
-- 홈 화면에서 `POST /suggestions`로 추천을 한 장씩 요청한다. 응답을 최대 70초 기다린다.
+- 추천 화면에 들어오면 `POST /suggestions/batch`로 추천 세 장을 한 번에 받고, 결정한 카드의 `Regenerate`는
+  `POST /suggestions`로 그 자리의 한 장만 새로 받는다. 두 요청 모두 응답을 최대 70초 기다린다.
 - 추천 카드 앞면은 제목 `Suggestion` 아래 `what_to_try`(추천 음식 이름)와 `why_this_may_help`를, 뒷면은
   제목 `Preparation tip` 아래 `ingredients`와 `preparation_method`를 보여 준다.
 - 저장된 추천 목록은 `what_to_try`를 제목으로, `why_this_may_help`를 미리보기로 보여 준다. 추천은 원본 식사에 묶이지 않아

@@ -10,7 +10,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 카드 뒷면 준비 방법을 preparationMethod 필드로 검증
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 좌우 스와이프 제거에 따라 스와이프 검증 삭제, 드래그 처리 없음 검증
+// Changed: 스와이프 검증 삭제, 드래그 처리 없음과 스택 자리 표시 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -63,7 +63,7 @@ const defaults = {
     whatToTry: 'Bread', whyThisMayHelp: 'A familiar texture.',
     preparationMethod: 'Use a separate spot on the plate.',
   },
-  language: 'en', disabled: false,
+  language: 'en', position: '2 of 3', disabled: false,
 };
 const face = tree => tree.props.children;
 const surface = tree => face(tree).props.children[0];
@@ -105,7 +105,7 @@ test('both card sides keep text outside 3D transforms throughout repeated flips'
     const outgoing = animations.at(-1);
     await act(async () => outgoing.complete());
     assert.equal(showingDetails(card.current), details);
-    assert.equal(content(card.current).props.children[0].props.children, '1 of 1');
+    assert.equal(content(card.current).props.children[0].props.children, '2 of 3');
     const [heading, sections] = body(card.current).props.children.props.children;
     assert.equal(heading.props.children, details ? 'Preparation tip' : 'Suggestion');
     assert.deepEqual(sections.map(section => section.props.children.map(text => text.props.children)), details
@@ -181,4 +181,21 @@ test('the card has no drag handlers, so saving and dismissing happen only throug
   assert.deepEqual(draggable, []);
   assert.equal(flatten(face(card.current).props.style).transform, undefined);
   assert.equal(flipButton(card.current).props.children.props.children, 'Tap for food preparation tip');
+});
+
+test('a press that moved like a drag does not flip the card, while a still press does', async t => {
+  const card = await renderHook(t, props => RecommendationCard(props), { props: defaults });
+  const at = (pageX, pageY) => ({ nativeEvent: { pageX, pageY } });
+  for (const pressable of [body(card.current).props.children, flipButton(card.current)]) {
+    // 가로로 끌어 넘기거나 세로로 스크롤한 뒤 손을 뗀 경우.
+    for (const [x, y] of [[40, 300], [200, 360]]) {
+      await act(async () => { pressable.props.onPressIn(at(200, 300)); pressable.props.onPress(at(x, y)); });
+      assert.equal(animations.length, 0);
+    }
+  }
+  await act(async () => {
+    flipButton(card.current).props.onPressIn(at(200, 300));
+    flipButton(card.current).props.onPress(at(204, 303));
+  });
+  assert.equal(animations.length, 1);
 });

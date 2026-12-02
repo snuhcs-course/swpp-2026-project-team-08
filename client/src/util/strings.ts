@@ -55,7 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 공통 실패·확인 버튼·초안 보존·리뷰 기기 저장·추천 연결 안내
+// Changed: 공통 실패·확인 버튼·초안 보존·추천 연결 안내
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -156,7 +156,6 @@ const en = {
   },
   mealCheckin: {
     alreadySaved: 'This meal has already been saved.',
-    deviceSaved: 'Saved on this device',
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },
     settingTitle: 'Setting of the meal', date: 'Meal date', month: 'Month', day: 'Day', year: 'Year', selectDate: 'Select date', dateHint: 'Today or earlier (caregiver timezone)', confirmDate: 'Confirm date', mealType: 'Meal type', setting: 'Setting',
     types: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' },
@@ -185,9 +184,6 @@ const en = {
     dateLabel: (date: string, today: boolean) => `${today ? 'Today · ' : ''}${date}`,
   },
   afterMealReview: {
-    deviceSavedHint: 'This review is stored on this device only. Submit it when you are connected.',
-    submitDeviceReview: 'Submit review',
-    deviceSaveFailed: 'Could not save this review on your device. Your entries are preserved. Free up storage and try again.',
     titles: { photo: 'after-meal photo', preview: 'Check your photo', compare: 'Review meal photos', comparing: 'Comparing photos', 'comparison-error': 'Analysis failed', outcomes: 'What happened with each food item?', difficulties: 'What made this food difficult?', suggestions: 'Did you try a saved suggestion?', },
     fileHint: 'Files accept supported images only', draftSaved: 'Your review draft is saved as you go.', optional: 'Optional', photoIntro: 'Add after-meal photo', photoRequirement: 'Optional — keep a photo for your meal record.',
     replaceSourceTitle: 'Replace after-meal photo', enlarge: 'Tap to enlarge',
@@ -437,7 +433,6 @@ const ko = {
   },
   mealCheckin: {
     alreadySaved: '이미 저장된 식사입니다.',
-    deviceSaved: '기기에 저장됨',
     titles: { details: '식사 정보', photo: '식전 사진', preview: '사진 확인', method: '식사 기록', analyzing: '사진 분석 중', 'analysis-error': '분석 실패', foods: '음식 확인', complete: '식사 저장 완료' },
     settingTitle: '식사 정보', date: '식사 날짜', month: '월', day: '일', year: '연도', selectDate: '날짜 선택', dateHint: '보호자 시간대 기준 오늘 또는 이전 날짜', confirmDate: '날짜 확인', mealType: '식사 유형', setting: '식사 장소',
     types: { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' },
@@ -466,9 +461,6 @@ const ko = {
     dateLabel: (date: string, today: boolean) => `${today ? '오늘 · ' : ''}${date}`,
   },
   afterMealReview: {
-    deviceSavedHint: '이 리뷰는 기기에만 저장되어 있습니다. 네트워크 연결 후 제출해 주세요.',
-    submitDeviceReview: '리뷰 제출하기',
-    deviceSaveFailed: '리뷰를 기기에 저장하지 못했습니다. 입력한 내용은 유지됩니다. 기기의 저장 공간을 확인하고 다시 시도해 주세요.',
     reviewStep: '식후 기록 · 3단계 중 2단계',
     amountQuestion: (name: string) => `${name}의 먹은 결과를 알려주세요`,
     amountHint: '음식 전체를 기준으로 밀거나 눌러 선택해 주세요',

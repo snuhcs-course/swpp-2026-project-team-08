@@ -15,7 +15,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식후 리뷰 시작·단계·사유·저장·저장 실패 Telemetry 기록
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 캐시 리뷰 복원·기기 저장과 음식 변경 연결 오류 안내 분리
+// Changed: 캐시 리뷰 복원·연결 오류 안내와 제출 실패 시 초안 보존
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,7 +30,6 @@ import {
   trackTelemetryExit,
 } from '../../../data/device/telemetry';
 import { readAfterMealDraft, saveAfterMealDraft } from '../../../data/storage/afterMealReviewStorage';
-import { DeviceSaveError } from '../../../data/storage/deviceSaveError';
 import { newFood } from '../../../rules/foodDraft';
 import {
   elapsedSeconds, hasIngredientResults, hoursSince, reviewTelemetrySummary,
@@ -330,29 +329,28 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
     setFinalSaveState('saving');
     try {
       const review = reviewFromDraft(value, meal);
-      const result = await saveMutation.mutateAsync({ review, detail });
-      if (result.kind === 'saved') {
-        const summary = reviewTelemetrySummary(review.outcomes, review.difficulties);
-        if (summary.reason_count === 0 && difficultyTargets(meal.foods, review.outcomes).length > 0) {
-          logTelemetryEvent('reason_skip', {});
-        }
-        logTelemetryEvent('review_save', {
-          duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
-          ...summary,
-          has_photo: review.afterPhoto ? 1 : 0,
-          has_ingredient_results: hasIngredientResults(review.outcomes),
-          ...telemetryFlags.current,
-        });
-        telemetryStartedAt.current = null;
+      await saveMutation.mutateAsync({ review, detail });
+      const summary = reviewTelemetrySummary(review.outcomes, review.difficulties);
+      if (summary.reason_count === 0 && difficultyTargets(meal.foods, review.outcomes).length > 0) {
+        logTelemetryEvent('reason_skip', {});
       }
+      logTelemetryEvent('review_save', {
+        duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
+        ...summary,
+        has_photo: review.afterPhoto ? 1 : 0,
+        has_ingredient_results: hasIngredientResults(review.outcomes),
+        ...telemetryFlags.current,
+      });
+      telemetryStartedAt.current = null;
       if (mounted.current && current.current?.mealId === value.mealId) {
-        if (result.kind === 'saved') update({ step: 'complete', difficulties: review.difficulties, difficultyInputs: {} });
+        update({ step: 'complete', difficulties: review.difficulties, difficultyInputs: {} });
         setSaveStatus('saved');
         setFinalSaveState('idle');
       }
       return true;
     } catch {
       logTelemetryEvent('review_save_fail', {});
+      await persist(value).catch(() => undefined);
       if (mounted.current && current.current?.mealId === value.mealId) setFinalSaveState('error');
       return false;
     }
@@ -368,7 +366,6 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
       || (!detail && isConnectionError(detailQuery.error)),
     retryLoad: () => { void detailQuery.refetch(); setLoadError(false); setLoadedKey(null); setLoadVersion((value) => value + 1); },
     saveStatus, finalSaveState, photoError: pickError ?? (afterPhotoUnreadable ? 'image' : null), picking, afterPhotoUnreadable,
-    deviceSaveError: saveMutation.error instanceof DeviceSaveError,
     markImageError: () => {
       const id = draft?.afterPhoto?.id;
       if (id && current.current?.afterPhoto?.id === id) setUnreadablePhotoId(id);

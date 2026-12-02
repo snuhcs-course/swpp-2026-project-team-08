@@ -1,11 +1,10 @@
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 기기 저장 완료 화면·연결 Alert 생략·복원·수동 제출·재연결 실패와 계정 격리 검증
+// Changed: 제출 실패 시 초안 보존·재개·재시도·중복 응답과 실패 안내 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, act, storage } = require('../../helpers/meal-checkin-screen.cjs');
 const { completionDraft, completionPhoto, completionResponse, expectedWrite } = require('../../fixtures/meal-completion.cjs');
 const { saveMealDraft, readMealDraft, readMeals } = require('../../../src/data/storage/mealStorage.ts');
-const { clearSession } = require('../../../src/data/storage/authStorage.ts');
 const { suggestionKey } = require('../../../src/data/queries/suggestionQueries.ts');
 const { newDraft } = require('../../../src/features/meal-checkin/rules.ts');
 const { router } = require('expo-router');

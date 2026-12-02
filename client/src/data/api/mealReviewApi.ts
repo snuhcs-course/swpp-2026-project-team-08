@@ -4,8 +4,6 @@
 // Changed: 리뷰 응답을 식사 상세로 받고 난이도 메모는 보내지 않도록 변경
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 식후 어려움 사유 메모 저장
-// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 요청별 실패 안내 옵션 전달
 
 import type { AfterMealReview } from '../../types/afterMealReview';
 import type { MealDetail } from '../../types/mealRecord';
@@ -13,7 +11,7 @@ import type { MealReviewDraft } from '../../types/reviewRecord';
 import { ingredientId } from '../../rules/ingredientIds';
 import { toMealDetail } from '../dto/mealDto';
 import { toMealReviewWrite } from '../dto/reviewDto';
-import { apiRequest, type RequestFailureOptions } from '../network/apiClient';
+import { apiRequest } from '../network/apiClient';
 
 export function prepareReviewWrite(review: AfterMealReview, detail: MealDetail): MealReviewDraft {
   if (review.mealId !== detail.id || review.childId !== detail.userId) {
@@ -52,13 +50,12 @@ export function prepareReviewWrite(review: AfterMealReview, detail: MealDetail):
 }
 
 export async function writeMealReview(
-  review: AfterMealReview, detail: MealDetail, options?: RequestFailureOptions,
+  review: AfterMealReview, detail: MealDetail,
 ): Promise<MealDetail> {
   const body = toMealReviewWrite(prepareReviewWrite(review, detail));
   const response = toMealDetail(await apiRequest<unknown>(
     `/api/v1/meals/${encodeURIComponent(detail.id)}/review`,
     { method: 'PUT', body: JSON.stringify(body) },
-    options,
   ));
   if (response.id !== detail.id || response.userId !== detail.userId) {
     throw new Error('Mismatched meal review response');

@@ -10,14 +10,13 @@
 // Changed: 홈 추천에 필요한 식사 기록 확인 및 저장 추천 음식명 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천을 음식 이름·이유로 표시하고 식사 기록 확인 제거
-// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
-// Changed: 기기 리뷰 목록과 홈 자동 조회·사용자 재시도 안내 구분
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 홈 자동 조회와 사용자 재시도의 실패 안내 구분
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSavedSuggestionsForCheckin } from '../../../data/queries/checkinReferenceQueries';
 import { useMealList } from '../../../data/queries/mealLogQueries';
 import { useMealDraft } from '../../../data/queries/mealQueries';
-import { useDeviceReviews } from '../../../data/queries/afterMealReviewQueries';
 import { toLegacyMeal } from '../../../data/dto/mealLegacyDto';
 import { notifyFirstRequestFailure } from '../../../data/network/apiClient';
 import type { ChildProfile } from '../../../types/profile';
@@ -26,19 +25,14 @@ export function useHome(profile: ChildProfile) {
   const meals = useMealList(profile.id, null, { notifyFailure: false });
   const saved = useSavedSuggestionsForCheckin(profile.id, { notifyFailure: false });
   const draft = useMealDraft(profile.id);
-  const reviews = useDeviceReviews(profile.id);
-  // 기기에 저장한 리뷰는 서버 목록과 별개로, 저장할 때 함께 보관한 식사 상세로 표시한다.
-  const deviceReviews = (reviews.data ?? []).map(item => item.detail);
-  const deviceReviewMealIds = new Set(deviceReviews.map(meal => meal.id));
   const details = meals.data ?? [];
   const [now, setNow] = useState(() => new Date());
   const refetchMeals = meals.refetch;
   const refetchSaved = saved.refetch;
   const refetchDraft = draft.refetch;
-  const refetchReviews = reviews.refetch;
   const refresh = useCallback(() => Promise.all([
-    refetchMeals(), refetchSaved(), refetchDraft(), refetchReviews(),
-  ]), [refetchMeals, refetchSaved, refetchDraft, refetchReviews]);
+    refetchMeals(), refetchSaved(), refetchDraft(),
+  ]), [refetchMeals, refetchSaved, refetchDraft]);
   const refreshByUser = useCallback(async () => {
     const [mealResult, savedResult] = await refresh();
     notifyFirstRequestFailure([mealResult.error, savedResult.error]);
@@ -56,9 +50,7 @@ export function useHome(profile: ChildProfile) {
   }));
   return {
     now,
-    deviceReviews,
-    deviceReviewsError: reviews.isError,
-    pendingMeals: details.filter(item => item.review === null && !deviceReviewMealIds.has(item.id)),
+    pendingMeals: details.filter((item) => item.review === null),
     storedMeals,
     draft: draft.data?.step !== 'complete' ? (draft.data ?? null) : null,
     lastSavedMealId: draft.data?.savedMealId ?? undefined,

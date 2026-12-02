@@ -4,11 +4,8 @@
 // Changed: 서버가 받지 않는 난이도 카테고리 제거
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 사용자 지정 어려움 유형
-// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 기기 저장 리뷰와 서버 저장 결과 구분
 
 import type { MealPhoto } from './meal';
-import type { MealDetail } from './mealRecord';
 
 export const outcomeValues = ['eaten', 'tasted', 'untouched', 'unclear'] as const;
 export type Outcome = (typeof outcomeValues)[number];
@@ -56,6 +53,3 @@ export type AfterMealReview = Omit<AfterMealReviewDraft, 'step' | 'difficultyInp
   savedAt: string;
   foodFormKeys?: Record<string, string>;
 };
-
-export type DeviceReview = { review: AfterMealReview; detail: MealDetail };
-export type ReviewSaveResult = DeviceReview & { kind: 'saved' | 'device' };

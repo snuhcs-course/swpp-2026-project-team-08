@@ -1,5 +1,5 @@
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
-// Changed: 로그아웃·계정 전환 시 기기 리뷰 보존과 계정별 수동 제출 검증
+// Changed: 로그아웃·계정 전환 시 리뷰 초안 보존과 계정별 재개·제출 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -13,9 +13,9 @@ const { ProfileProvider, useProfile } = require('../../../src/providers/ProfileP
 const { QueryScopeBoundary } = require('../../../src/providers/QueryScopeBoundary.tsx');
 const { OnboardingProvider } = require('../../../src/features/onboarding/OnboardingProvider.tsx');
 const { useAccountSession } = require('../../../src/features/my-page/hooks/useAccountSession.ts');
-const { useDeviceReviews, useSaveAfterMealReview, afterMealKeys } = require('../../../src/data/queries/afterMealReviewQueries.ts');
+const { useAfterMealDraft, useSaveAfterMealReview, afterMealKeys } = require('../../../src/data/queries/afterMealReviewQueries.ts');
 const { clearSession } = require('../../../src/data/storage/authStorage.ts');
-const { saveDeviceReview, readDeviceReviews } = require('../../../src/data/storage/afterMealReviewStorage.ts');
+const { saveAfterMealDraft, readAfterMealDraft } = require('../../../src/data/storage/afterMealReviewStorage.ts');
 const { completionFixture } = require('../../fixtures/after-meal-completion.cjs');
 const { reviewResponse } = require('../../fixtures/server-meal.cjs');
 const { toMealDetail } = require('../../../src/data/dto/mealDto.ts');
@@ -24,7 +24,7 @@ const { reviewFromDraft } = require('../../../src/features/after-meal-review/rul
 
 beforeEach(async () => { await clearSession(); values.clear(); });
 for (const logout of [true, false]) {
-  test(`${logout ? '오프라인 로그아웃 후' : '직접'} 계정을 전환해도 기기 리뷰는 소유 계정에서만 조회·제출한다`, async t => {
+  test(`${logout ? '오프라인 로그아웃 후' : '직접'} 계정을 전환해도 리뷰 초안은 소유 계정에서만 조회·제출한다`, async t => {
     server(t);
     const normalFetch = global.fetch;
     const writes = [];
@@ -41,19 +41,18 @@ for (const logout of [true, false]) {
       return normalFetch(url, init);
     });
     const detail = toMealDetail(response);
-    const review = reviewFromDraft(draft, toLegacyMeal(detail));
-    await saveDeviceReview({ review, detail });
-    await saveDeviceReview({ review: { ...review, childId: '2' }, detail: { ...detail, userId: '2' } });
+    await saveAfterMealDraft(draft);
+    await saveAfterMealDraft({ ...draft, childId: '2' });
     const app = await renderHook(t, () => {
       const profile = useProfile();
       return { auth: useAuth(), profile, account: useAccountSession(),
-        reviews: useDeviceReviews(profile.profile?.id ?? ''), saving: useSaveAfterMealReview() };
+        draft: useAfterMealDraft(profile.profile?.id ?? '', '10'), saving: useSaveAfterMealReview() };
     }, { wrapper: child => React.createElement(AuthProvider, null,
       React.createElement(ProfileProvider, null, React.createElement(OnboardingProvider, null,
         React.createElement(QueryScopeBoundary), child))) });
     await waitFor(() => app.current.auth.status === 'ready');
     await signIn(app);
-    await waitFor(() => app.current.reviews.data?.[0]?.review.childId === '1');
+    await waitFor(() => app.current.draft.data?.childId === '1');
     if (logout) {
       offline = true;
       onlineManager.setOnline(false);
@@ -61,25 +60,25 @@ for (const logout of [true, false]) {
       await act(async () => app.current.account.onLogOut());
       await act(async () => app.current.account.onConfirm());
       await waitFor(() => !app.current.auth.session && !app.current.account.busy);
-      assert.equal(app.client.getQueryData(afterMealKeys.device('1')), undefined);
-      assert.equal((await readDeviceReviews('1')).length, 1);
+      assert.equal(app.client.getQueryData(afterMealKeys.draft('1', '10')), undefined);
+      assert.equal((await readAfterMealDraft('1', '10')).step, draft.step);
       assert.deepEqual(writes, []);
       offline = false;
       onlineManager.setOnline(true);
     }
     await signIn(app, 'second@example.com');
-    await waitFor(() => app.current.reviews.data?.[0]?.review.childId === '2');
-    assert.equal(app.client.getQueryData(afterMealKeys.device('1')), undefined);
+    await waitFor(() => app.current.draft.data?.childId === '2');
+    assert.equal(app.client.getQueryData(afterMealKeys.draft('1', '10')), undefined);
     assert.deepEqual(writes, []);
-    await act(async () => app.current.saving.mutateAsync(app.current.reviews.data[0]));
-    assert.deepEqual(await readDeviceReviews('2'), []);
-    assert.equal((await readDeviceReviews('1')).length, 1);
+    await act(async () => app.current.saving.mutateAsync({ review: reviewFromDraft(app.current.draft.data, toLegacyMeal({ ...detail, userId: app.current.draft.data.childId })), detail: { ...detail, userId: app.current.draft.data.childId } }));
+    assert.equal((await readAfterMealDraft('2', '10')).step, 'complete');
+    assert.equal((await readAfterMealDraft('1', '10')).step, draft.step);
     await signIn(app);
-    await waitFor(() => app.current.reviews.data?.[0]?.review.childId === '1');
-    assert.equal(app.client.getQueryData(afterMealKeys.device('2')), undefined);
+    await waitFor(() => app.current.draft.data?.childId === '1');
+    assert.equal(app.client.getQueryData(afterMealKeys.draft('2', '10')), undefined);
     assert.deepEqual(writes, ['2']);
-    await act(async () => app.current.saving.mutateAsync(app.current.reviews.data[0]));
-    assert.deepEqual(await readDeviceReviews('1'), []);
+    await act(async () => app.current.saving.mutateAsync({ review: reviewFromDraft(app.current.draft.data, toLegacyMeal({ ...detail, userId: app.current.draft.data.childId })), detail: { ...detail, userId: app.current.draft.data.childId } }));
+    assert.equal((await readAfterMealDraft('1', '10')).step, 'complete');
     assert.deepEqual(writes, ['2', '1']);
   });
 }

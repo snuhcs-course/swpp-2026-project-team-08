@@ -4,6 +4,8 @@
 // Changed: 홈 식사 이동 카드를 공통 컴포넌트로 분리
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 식사 기록·추천 버튼의 배치와 색상 적용
+// AI-generated with GPT-6, 2026-12-03, reviewed by Haechan Jung
+// Changed: 홈 이니셜 표시의 미사용 스타일 제거
 
 import { StyleSheet } from 'react-native';
 import { colors } from '../../../util/colors';
@@ -15,8 +17,6 @@ export const homeStyles = StyleSheet.create({
   greetingCopy: { flex: 1, minWidth: 0, gap: 4 },
   date: { color: colors.homePrimary, fontFamily: fonts.poppinsBold, fontSize: 10, lineHeight: 15 },
   greetingTitle: { color: colors.homeText, fontFamily: fonts.poppinsSemiBold, fontSize: 23, lineHeight: 28.75 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.calendarEmpty, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.poppinsBold, fontSize: 14, color: colors.homeText },
   content: { paddingHorizontal: 24, gap: 18 },
   quickActions: { flexDirection: 'row', gap: 12 },
   actionCard: { flex: 1, minWidth: 0, minHeight: 142, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 16 },

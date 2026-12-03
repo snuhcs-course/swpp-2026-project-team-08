@@ -1,0 +1,58 @@
+# AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+# Changed: Run browser E2E separately on client and server PRs
+name: Browser E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/**"
+      - "server/**"
+      - ".github/workflows/browser-e2e.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser E2E / Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.0.0"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+      - name: Install server dependencies
+        working-directory: server
+        run: uv sync --frozen --python 3.12
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci --ignore-scripts
+      - name: Install Chromium headless shell
+        working-directory: client
+        run: npx --no-install playwright install --with-deps chromium --only-shell
+      - name: Run browser E2E
+        id: e2e
+        working-directory: client
+        run: npm run test:e2e -- --trace retain-on-failure
+      - name: Upload failed test traces
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-e2e-traces
+          path: client/node_modules/.cache/playwright/results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7

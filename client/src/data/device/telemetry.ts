@@ -1,5 +1,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 동의한 사용자만 기록하는 Telemetry 전송 창구
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 앱이 직접 연 카메라·사진 선택 화면은 앱 이탈로 기록하지 않음
 
 import type {
   TelemetryEventName,
@@ -87,8 +89,25 @@ export function clearTelemetryFlow(name: TelemetryFlow) {
   if (flow?.flow === name) flow = null;
 }
 
+let exitHolds = 0;
+
+/**
+ * Marks time spent in a system screen the app opened itself, such as the camera
+ * or a photo picker. While held, `left_app` is not recorded. Call the result to release.
+ */
+export function holdTelemetryExit(): () => void {
+  exitHolds += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    exitHolds -= 1;
+  };
+}
+
 /** Records Back, leaving a flow unsaved, or the app going to the background. */
 export function trackTelemetryExit(how: TelemetryExit) {
+  if (how === 'left_app' && exitHolds > 0) return;
   if (flow) {
     logTelemetryEvent('flow_exit', {
       how,
@@ -113,5 +132,6 @@ export function resetTelemetry() {
   access = undefined;
   screen = '';
   flow = null;
+  exitHolds = 0;
   queue = Promise.resolve();
 }

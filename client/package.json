@@ -5,6 +5,8 @@
   "_changed2": "스플래시 패키지 추가",
   "_comment3": "AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung",
   "_changed3": "기능별 Unit·Integration 경로로 테스트 실행",
+  "_comment4": "AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim",
+  "_changed4": "Register the standalone Playwright E2E runner",
   "name": "client",
   "version": "1.0.0",
   "main": "expo-router/entry",
@@ -41,6 +43,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/react": "~19.3.0",
     "c8": "12.0.0",
     "eslint": "^9.0.0",
@@ -56,6 +59,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "node --test \"tests/unit/**/*.test.cjs\" \"tests/integration/**/*.test.cjs\"",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.cjs",
     "test:coverage": "node scripts/coverage-layers.cjs"
   },
   "engines": {

@@ -10,6 +10,8 @@
 // Changed: Coordinate native sheet dismissal with every history navigation action
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 식사 목록 연결 실패 상태 전달
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 결과 필터 연결
 
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -58,6 +60,7 @@ export function MealLogScreen() {
       search={log.search}
       fromLabel={fromLabel}
       unreviewedOnly={log.unreviewedOnly}
+      outcomes={log.outcomes}
       records={log.meals.map((meal) => {
         const parts = mealDateParts(meal.mealDate, locale);
         return {
@@ -94,7 +97,9 @@ export function MealLogScreen() {
       onClearDate={log.clearDate}
       onSearch={log.setSearch}
       onSubmitSearch={log.submitSearch}
-      onToggleUnreviewed={() => log.setUnreviewedOnly((value) => !value)}
+      onToggleUnreviewed={log.toggleUnreviewedOnly}
+      onToggleOutcome={log.toggleOutcome}
+      onClearOutcomes={log.clearOutcomes}
       draftRemoved={!!deletion.removed}
       draftDeleteError={deletion.error}
       onDeleteDraft={() => { if (draft) void deletion.remove(draft); }}

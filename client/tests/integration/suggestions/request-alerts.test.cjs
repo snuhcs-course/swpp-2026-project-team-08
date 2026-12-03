@@ -1,5 +1,8 @@
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 추천 진입 자동 안내 제외와 사용자 요청 Alert·결정 실패 문구 구분 검증
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Combine batch suggestions with offline request handling
+
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -20,50 +23,52 @@ for (const failure of ['connection', 'request']) {
     t.mock.method(global, 'fetch', async (url, init) => {
       const path = new URL(url).pathname;
       requests.push([path, init.method]);
-      assert.ok(path === '/api/v1/suggestions' || path === '/api/v1/suggestions/31/decision');
+      assert.ok(path === '/api/v1/suggestions' || path === '/api/v1/suggestions/batch' || path === '/api/v1/suggestions/31/decision');
       if (failing) {
         if (failure === 'connection') throw new TypeError('offline');
         return Response.json({}, { status: 503 });
       }
+      if (path.endsWith('/batch')) return Response.json(['31', '98', '99'].map(id => homeSuggestionResponse({ id })));
       return Response.json(homeSuggestionResponse(init.method === 'PUT' ? JSON.parse(init.body) : {}));
     });
     const app = await renderHook(t, () => useRecommendationFlow('1'));
     await waitFor(() => app.current.generationFailed);
     assert.deepEqual(notices, []);
+    assert.equal(app.current.connectionFailed, failure === 'connection');
     await app.rerender();
     assert.equal(requests.length, 1);
 
     await act(async () => app.current.request());
     await waitFor(() => notices.length === 1 && app.current.generationFailed);
     assert.deepEqual(notices, [failure]);
-    assert.equal(app.current.current, null);
+    assert.equal(app.current.slots[0].card, null);
 
     failing = false;
     await act(async () => app.current.request());
-    await waitFor(() => app.current.current?.status === 'pending');
+    await waitFor(() => app.current.slots[0].card?.status === 'pending');
     failing = true;
     for (const status of ['saved', 'dismissed']) {
       const count = notices.length;
-      await act(async () => app.current.changeDecision(status, status === 'dismissed' ? ['dislike'] : []));
-      await waitFor(() => notices.length === count + 1 && !app.current.busy
-        && app.current.decisionFailed === (failure === 'request'));
-      assert.equal(app.current.current.status, 'pending');
-      assert.equal(app.current.decisionFailed, failure === 'request');
+      await act(async () => app.current.changeDecision(0, status, status === 'dismissed' ? ['dislike'] : []));
+      await waitFor(() => notices.length === count + 1 && !app.current.deciding
+        && app.current.slots[0].decisionFailed === (failure === 'request'));
+      assert.equal(app.current.slots[0].card.status, 'pending');
+      assert.equal(app.current.slots[0].decisionFailed, failure === 'request');
     }
 
     failing = false;
-    await act(async () => app.current.changeDecision('saved'));
-    await waitFor(() => app.current.current.status === 'saved' && !app.current.busy);
+    await act(async () => app.current.changeDecision(0, 'saved'));
+    await waitFor(() => app.current.slots[0].card.status === 'saved' && !app.current.deciding);
     failing = true;
-    await act(async () => app.current.changeDecision('pending'));
-    await waitFor(() => notices.length === 4 && !app.current.busy
-      && app.current.decisionFailed === (failure === 'request'));
-    assert.equal(app.current.current.status, 'saved');
-    assert.equal(app.current.decisionFailed, failure === 'request');
-    await act(async () => app.current.regenerate());
-    await waitFor(() => app.current.regenerationFailed);
+    await act(async () => app.current.changeDecision(0, 'pending'));
+    await waitFor(() => notices.length === 4 && !app.current.deciding
+      && app.current.slots[0].decisionFailed === (failure === 'request'));
+    assert.equal(app.current.slots[0].card.status, 'saved');
+    assert.equal(app.current.slots[0].decisionFailed, failure === 'request');
+    await act(async () => app.current.regenerate(0));
+    await waitFor(() => app.current.slots[0].regenerationFailed);
     assert.deepEqual(notices, Array(5).fill(failure));
-    assert.equal(app.current.current.status, 'saved');
+    assert.equal(app.current.slots[0].card.status, 'saved');
 
     // 자동 생성의 안내 제외 옵션이 다음 API 호출에 남지 않는다.
     await assert.rejects(generateSuggestion('1'));

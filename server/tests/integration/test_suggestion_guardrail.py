@@ -2,6 +2,8 @@
 # Changed: 가드레일 노드의 판정, 재시도, 실패 처리 검증 추가
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 음식 추천 입력과 추천 순서 기준 질문·피드백으로 변경
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 영어로 번역한 프롬프트 문구 기준으로 기대값 수정
 
 """가드레일 노드 테스트. 가짜 모델과 가짜 판정기로 그래프 전체를 실행하고 API는 호출하지 않는다."""
 
@@ -71,10 +73,10 @@ async def test_a_risky_ingredient_is_rewritten_with_feedback_naming_it() -> None
     assert len(llm.compose_inputs) == 2
     assert len(judge.calls) == 2
     feedback = llm.compose_inputs[1][-1].content
-    assert "추천 1의 재료 '땅콩버터'" in feedback
-    assert "식이 제한에 어긋날 가능성이 높다고 판정" in feedback
+    assert "Recommendation 1: the ingredient '땅콩버터'" in feedback
+    assert "conflict with this child's dietary restrictions" in feedback
     # 문제가 없는 추천은 피드백에 나오지 않는다.
-    assert "추천 2" not in feedback
+    assert "Recommendation 2" not in feedback
 
 
 async def test_a_risky_text_is_rewritten_with_feedback_about_the_sentences() -> None:
@@ -93,8 +95,8 @@ async def test_a_risky_text_is_rewritten_with_feedback_about_the_sentences() -> 
     await run(llm, judge)
 
     feedback = llm.compose_inputs[1][-1].content
-    assert "추천 1의 문장" in feedback
-    assert "먹을 수 없는 재료나 음식이 들어 있을 가능성이 높다고 판정" in feedback
+    assert "Recommendation 1: the text" in feedback
+    assert "judged highly likely to include an ingredient or food this child cannot eat" in feedback
 
 
 async def test_a_retry_sees_its_earlier_drafts_and_all_feedback_so_far() -> None:
@@ -117,7 +119,7 @@ async def test_a_retry_sees_its_earlier_drafts_and_all_feedback_so_far() -> None
     assert third_input[5].content == second.model_dump_json()
     assert "땅콩버터" in third_input[4].content and "땅콩버터" in third_input[6].content
     # 첫 대화(재료 목록 포함)는 시도마다 반복해서 쌓이지 않는다.
-    assert sum("쓸 수 있는 재료" in str(message.content) for message in third_input) == 2
+    assert sum("Available ingredients" in str(message.content) for message in third_input) == 2
 
 
 async def test_rejected_when_the_risk_stays_after_all_attempts() -> None:

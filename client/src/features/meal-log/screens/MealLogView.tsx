@@ -12,6 +12,8 @@
 // Changed: 식사 기록 탭 헤더의 뒤로가기 제거; 식사 기록 배경색 통일
 // AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
 // Changed: 식사 목록 연결 실패 상태 전달
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 결과 필터 전달
 
 import { DraftMenu, DraftMenuOverlay, DraftToast } from '../../../components/DraftActions';
 import { AppHeader } from '../../../components/AppHeader';
@@ -25,6 +27,7 @@ import {
   View,
 } from 'react-native';
 import type { Language } from '../../../types/profile';
+import type { Outcome } from '../../../types/reviewRecord';
 import { colors } from '../../../util/colors';
 import { copyFor } from '../../../util/strings';
 import { MealLogCalendar } from '../components/MealLogCalendar';
@@ -49,6 +52,7 @@ type Props = {
   search: string;
   fromLabel: string;
   unreviewedOnly: boolean;
+  outcomes: readonly Outcome[];
   records: MealLogRow[];
   query: string;
   hasMeals: boolean;
@@ -70,6 +74,8 @@ type Props = {
   onSearch: (value: string) => void;
   onSubmitSearch: () => void;
   onToggleUnreviewed: () => void;
+  onToggleOutcome: (outcome: Outcome) => void;
+  onClearOutcomes: () => void;
   onContinueDraft: () => void;
   onDeleteDraft: () => void;
   onUndoDraft: () => void;
@@ -102,6 +108,7 @@ export function MealLogView({ sheetRef, ...p }: Props) {
         search={p.search} fromLabel={p.fromLabel} unreviewedOnly={p.unreviewedOnly}
         onSearch={p.onSearch} onSubmitSearch={p.onSubmitSearch}
         onToggleUnreviewed={p.onToggleUnreviewed}
+        outcomes={p.outcomes} onToggleOutcome={p.onToggleOutcome} onClearOutcomes={p.onClearOutcomes}
         onRefresh={p.onRefresh} onOpenMeal={p.onOpenMeal} onGoCheckin={p.onGoCheckin} />
         <DraftMenuOverlay language={p.language} onDelete={p.onDeleteDraft} stage={menuStage}
           setStage={setMenuStage} position={menuPosition} /></>}>

@@ -1,6 +1,8 @@
 // AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 초안·완료 저장 연계 검증 이동 및 결과 규칙 중복 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -65,7 +67,7 @@ test('사진 없는 리뷰를 저장하고 조회하면 별도 기록한 재료�
 });
 
 test('Texture 세부 항목이 있는 초안을 저장하고 조회한 결과는 저장 전 태그와 같다', async () => {
-  let tags = addDifficulty([], 'texture', 'firm', '', 'hardness');
+  let tags = addDifficulty([], 'texture', 'hard', '', 'hardness');
   tags = addDifficulty(tags, 'texture', 'dry', '', 'moisture');
   tags = addDifficulty(tags, 'smell', 'mint');
   tags = addDifficulty(tags, 'arrangement', 'clustered');

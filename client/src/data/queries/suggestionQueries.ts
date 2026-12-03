@@ -10,10 +10,16 @@
 // Changed: 재생성 요청 ID 없이 추천 한 장을 생성
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 추천 생성 요청별 실패 안내 옵션과 앱 공통 오프라인 정책 적용
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 묶음 생성과 자리별 카드 조회 추가
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Combine batch suggestions with offline request handling
 
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DismissReason, Suggestion } from '../../types/suggestionRecord';
-import { decideSuggestion, generateSuggestion, removeSavedSuggestion, undoSuggestion } from '../api/suggestionApi';
+import {
+  decideSuggestion, generateSuggestion, generateSuggestionBatch, removeSavedSuggestion, undoSuggestion,
+} from '../api/suggestionApi';
 import { checkinReferenceKeys } from './checkinReferenceQueries';
 import type { RequestFailureOptions } from '../network/apiClient';
 
@@ -22,6 +28,16 @@ export const suggestionKey = (userId: string, id: string | null) => ['suggestion
 // 홈 추천 한 장의 최신 상태는 추천 생성·결정 응답과 식사 저장 성공으로 갱신한다.
 export function useCurrentSuggestion(userId: string, id: string | null) {
   return useQuery<Suggestion>({ queryKey: suggestionKey(userId, id), queryFn: skipToken }).data ?? null;
+}
+
+/** 추천 화면의 자리별 카드. 아직 받지 못한 자리는 null 이다. */
+export function useSuggestionCards(userId: string, ids: readonly (string | null)[]): (Suggestion | null)[] {
+  // 아직 카드가 없는 자리는 조회하지 않는다. 같은 키(null)를 여러 번 조회하지 않기 위해서다.
+  const known = ids.filter((id): id is string => id !== null);
+  const cards = useQueries({
+    queries: known.map(id => ({ queryKey: suggestionKey(userId, id), queryFn: skipToken })),
+  }).map(result => (result.data as Suggestion | undefined) ?? null);
+  return ids.map(id => id === null ? null : cards[known.indexOf(id)] ?? null);
 }
 
 export function useRemoveSavedSuggestion(userId: string) {
@@ -47,6 +63,12 @@ export function useSuggestionActions(userId: string) {
   const generate = useMutation({
     mutationFn: (options?: RequestFailureOptions) => generateSuggestion(userId, options),
     onSuccess: updateCard,
+    retry: false,
+  });
+  const generateBatch = useMutation({
+    mutationFn: (options?: RequestFailureOptions) => generateSuggestionBatch(userId, options),
+    onSuccess: items => { items.forEach(updateCard); },
+    networkMode: 'always',
     retry: false,
   });
   const decide = useMutation({
@@ -81,5 +103,5 @@ export function useSuggestionActions(userId: string) {
     },
     onSettled: refreshSaved,
   });
-  return { generate, decide, undo };
+  return { generate, generateBatch, decide, undo };
 }

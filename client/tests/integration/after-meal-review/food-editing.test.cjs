@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 리뷰의 음식 추가·수정 저장과 실패 후 편집 재시도의 실제 화면 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, enter, input, waitFor, act, modal, waitForModal }
@@ -44,7 +46,7 @@ async function start(t) {
   return { app, server, draft };
 }
 async function expectOutcomes(app) {
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   assert.equal(app.pathname, '/after-meal-review');
   assert.equal(new URL(window.location.href).searchParams.get('mealId'), '10');
 }
@@ -95,7 +97,7 @@ async function expectUnselectedIngredient(app, name) {
 
 async function continueToDifficulties(app, name) {
   await click(control(app, 'button', 'Continue'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.equal(app.pathname, '/after-meal-review');
   assert.ok(app.container.textContent.includes(name));
   assert.ok(control(app, 'button', 'Remove: Colors: Yellow'));

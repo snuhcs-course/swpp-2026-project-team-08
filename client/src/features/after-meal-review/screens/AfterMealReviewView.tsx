@@ -19,6 +19,8 @@
 // Changed: 식후 검토 완료 화면에서 저장한 추천 목록으로 이동
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 제출 실패 시 초안 보관 안내
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+// Changed: 결과 입력 화면에 사진 확대 연결
 
 import { OutcomesHeader } from '../components/OutcomesHeader';
 import { Ionicons } from '@expo/vector-icons';
@@ -150,7 +152,6 @@ export function AfterMealReviewView(
           {photoStep && (
             <AfterMealPhotoStepsView
               p={{
-                meal: p.meal,
                 draft: p.draft,
                 language: p.language,
                 picking: p.picking,
@@ -174,6 +175,7 @@ export function AfterMealReviewView(
                 onSelectOutcome: p.onSelectOutcome,
                 onToggleIngredient: p.onToggleIngredient,
                 onEditFood: p.onEditFood,
+                onFullPhoto: p.onFullPhoto,
                 canContinueOutcomes: p.canContinueOutcomes,
                 showUnanswered,
               }}

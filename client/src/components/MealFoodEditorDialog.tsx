@@ -9,6 +9,8 @@
 
 // AI-generated with GPT-6, 2026-11-19, reviewed by Haechan Jung
 // Changed: 조리법 열 가지를 고정 ID와 공통 표시명으로 선택
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 편집창에서 Acceptance 입력 제거
 
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,15 +23,10 @@ import { AppButton } from './AppButton';
 import { Dialog } from './Dialog';
 import { DropdownChoice } from './DropdownChoice';
 import { FormField } from './FormField';
-import { AcceptanceSlider } from './AcceptanceSlider';
 
 type Labels = { 
   cooking: string; 
   detail: string; 
-  acceptance: string;
-  acceptanceHint?: string;
-  acceptanceOptions: readonly [string, string, string, string];
-  acceptanceUnset: string;
   selectCooking: string; 
   cookingMethods: Record<CookingMethod, string>;
 };
@@ -165,13 +162,6 @@ export function MealFoodEditorDialog({ food, mode, meal: m, common, labels, ingr
         <FormField variant="editor" label={labels.detail} hideLabel value={food.servingNote} placeholder={m.detailPlaceholder} onChangeText={(servingNote) => onChange({ servingNote })} />
       </View>
     </View>
-    <View style={styles.acceptance}>
-      <View style={styles.fieldHeading}><Text style={styles.label}>{labels.acceptance}</Text><Text style={styles.optional}>{m.optional}</Text></View>
-      {labels.acceptanceHint && <Text style={styles.label}>{labels.acceptanceHint}</Text>}
-      <AcceptanceSlider showTicks value={food.acceptance ?? null} label={labels.acceptance}
-        options={labels.acceptanceOptions} unsetLabel={labels.acceptanceUnset}
-        onChange={(acceptance) => onChange({ acceptance })} />
-    </View>
     {suggestion && (
       <View style={styles.field}>
         <View style={styles.fieldHeading}>
@@ -238,7 +228,6 @@ const styles = StyleSheet.create({
   ingredientInput: { minWidth: 112, maxWidth: '100%' },
   ingredientSizer: { opacity: 0 },
   ingredientField: { paddingHorizontal: 8, paddingVertical: 0, borderRadius: 999 },
-  acceptance: { gap: 8 },
   actions: { flexDirection: 'row', gap: 8 },
   button: { flex: 1, minHeight: 44, height: 44, borderRadius: 10 },
   buttonText: { fontSize: 13, fontFamily: fonts.poppinsSemiBold },

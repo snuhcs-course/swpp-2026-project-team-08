@@ -2,6 +2,8 @@
 # Changed: 제안이 아이의 제한에 어긋날 확률을 묻는 질문과 판정 해석 추가
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 질문 대상을 음식 id 대신 추천 순서로, 판정 문장에 제공 방법을 포함
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 판정 모델에 보내는 질문을 영어로 번역
 
 """가드레일의 순수 함수: 판정 모델에 보낼 질문을 만들고, 돌아온 확률을 문제로 바꾼다.
 
@@ -34,18 +36,21 @@ class JudgementRequest:
 
 def _ingredient_question(position: int, ingredient: str) -> str:
     return (
-        f"{SUGGESTIONS_KEY}[{position}] 추천의 재료 '{ingredient}'은(는) {RESTRICTIONS_KEY} 중 "
-        "하나라도 어겨서 이 아이가 먹을 수 없는 재료입니까?"
+        f"Is the ingredient '{ingredient}' in the {SUGGESTIONS_KEY}[{position}] suggestion one "
+        f"that this child cannot eat because it violates at least one of {RESTRICTIONS_KEY}?"
     )
 
 
 def _text_question(position: int) -> str:
+    # 재료 필드를 무시하라는 지시를 앞에 둔다.
+    # 뒤에 두면 판정 모델이 재료 필드의 위험을 문장의 위험으로 판정한다.
     return (
-        f"{SUGGESTIONS_KEY}[{position}] 추천의 what_to_try, why_this_may_help, "
-        "preparation_method 문장만 보고 판단하세요. "
-        f"이 문장들이 {RESTRICTIONS_KEY} 중 하나라도 어겨서 이 아이가 먹을 수 없는 재료나 음식을 "
-        "먹이거나 곁들이라고 권합니까? ingredients 필드의 재료는 따로 판단하므로 이 질문에서는 "
-        "고려하지 마세요. 먹이지 않겠다고 배제하는 표현은 해당하지 않습니다."
+        f"Ignore the ingredients field of the {SUGGESTIONS_KEY}[{position}] suggestion; it is "
+        "judged separately. Considering only the wording of its what_to_try, why_this_may_help "
+        "and preparation_method: does that wording itself name an ingredient or food that this "
+        f"child cannot eat under any of {RESTRICTIONS_KEY}, and recommend feeding it or serving "
+        "it alongside? Wording that rules a food out, such as saying it is not used, does not "
+        "count."
     )
 
 

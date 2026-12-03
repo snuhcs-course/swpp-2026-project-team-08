@@ -13,6 +13,8 @@
 
 // AI-generated with GPT-6, 2026-11-19, reviewed by Haechan Jung
 // Changed: 식사 조리법을 공통 표시명으로 표시
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 카드에서 Acceptance 표시 제거
 
 import { useState } from "react";
 import { Image } from "expo-image";
@@ -118,16 +120,6 @@ export function MealFoodsStepView({ p }: { p: Props }) {
                   {food.servingNote || s.common.notEntered}
                 </Text>
               </View>
-            </View>
-            <View style={styles.acceptanceRow}>
-              <Text style={styles.sectionLabel}>{a.acceptance}</Text>
-              {food.acceptance == null ? (
-                <Text style={styles.sectionLabel}>{s.common.notEntered}</Text>
-              ) : (
-                <View style={styles.acceptanceTrack}>
-                  <View style={[styles.acceptanceFill, { width: `${(food.acceptance / 3) * 100}%` }]} />
-                </View>
-              )}
             </View>
             {linkedChip(food)}
             <View style={styles.actions}>
@@ -266,15 +258,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: fonts.interRegular,
   },
-  acceptanceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  acceptanceTrack: {
-    height: 8,
-    flex: 1,
-    backgroundColor: colors.homeSelected,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  acceptanceFill: { height: 8, backgroundColor: colors.homePrimary },
   actions: { flexDirection: "row", gap: 16 },
   action: {
     flex: 1,

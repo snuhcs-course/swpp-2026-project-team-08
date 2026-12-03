@@ -1,9 +1,11 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: Telemetry 매개변수를 계산하는 순수 규칙
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 요청 실패 원인을 분류하는 규칙 추가
 
 import type { DifficultyTag, FoodOutcome } from '../types/afterMealReview';
 import type { FoodItem } from '../types/meal';
-import type { TelemetryFlag } from '../types/telemetry';
+import type { TelemetryFailureReason, TelemetryFlag } from '../types/telemetry';
 
 const flag = (value: boolean): TelemetryFlag => (value ? 1 : 0);
 
@@ -62,6 +64,32 @@ export function hoursSince(iso: string | null | undefined, now: number): number 
 export function hasIngredientResults(outcomes: readonly FoodOutcome[]): TelemetryFlag {
   return flag(outcomes.some((food) => food.ingredients.some((ingredient) =>
     ingredient.selected === true || ingredient.decision.confirmed !== null)));
+}
+
+const serverCode = /^[A-Z0-9_]{1,40}$/;
+
+/**
+ * Sorts a failed request into a fixed reason. Error messages are never reported;
+ * a server error code is kept only when it looks like a fixed code.
+ */
+export function requestFailureDetails(error: unknown): {
+  reason: TelemetryFailureReason;
+  status?: number;
+  error_code?: string;
+} {
+  if (!error || typeof error !== 'object') return { reason: 'unknown' };
+  const { name, message, status, errorCode } = error as Record<string, unknown>;
+  if (typeof status === 'number' && typeof errorCode === 'string') {
+    return {
+      reason: 'server', status, error_code: serverCode.test(errorCode) ? errorCode : 'OTHER',
+    };
+  }
+  if (name === 'TimeoutError' || name === 'AbortError') return { reason: 'timeout' };
+  if (name === 'TypeError' && typeof message === 'string' && /network/i.test(message)) {
+    return { reason: 'network' };
+  }
+  if (error instanceof Error) return { reason: 'bad_response' };
+  return { reason: 'unknown' };
 }
 
 const routeGroup = /^\(.*\)$/;

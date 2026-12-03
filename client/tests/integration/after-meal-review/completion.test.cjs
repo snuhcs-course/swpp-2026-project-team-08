@@ -2,6 +2,8 @@
 // Changed: 리뷰 완료·홈 갱신·Retry·실패 후 편집과 초안 실패 후 제출 흐름 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 저장 및 완료 화면 이동 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Firm 대신 Hard 선택 및 식후 리뷰 단계 제목 축약 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -44,7 +46,7 @@ async function start(t) {
     .find(node => node.textContent.includes('Lunch') && node.textContent.includes('Awaiting review'));
   await waitFor(() => card());
   await click(card());
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   return { app, server };
 }
 function radio(app, name, outcome) {
@@ -74,7 +76,7 @@ async function enterReview(app) {
   await click(control(app, 'checkbox', 'Carrot'));
   await click(radio(app, 'Carrot', 'Tasted'));
   await click(control(app, 'button', 'Continue'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   await choose(app, 'Rice', 'Select category', 'Colors');
   await choose(app, 'Rice', 'value', 'Yellow');
   await click(control(editor(app, 'Rice'), 'button', '+ Add'));
@@ -82,7 +84,7 @@ async function enterReview(app) {
   await choose(app, 'Rice', 'value', 'Cool mint-like smell');
   await choose(app, 'Carrot in Rice', 'Select category', 'Texture');
   await choose(app, 'Carrot in Rice', 'Select texture characteristic', 'How hard it feels');
-  await choose(app, 'Carrot in Rice', 'value', 'Firm');
+  await choose(app, 'Carrot in Rice', 'value', 'Hard');
 }
 function expectPhotos(app) {
   for (const side of ['before', 'after']) {
@@ -169,20 +171,20 @@ test('리뷰 저장 실패 후 편집으로 돌아가 답변과 사유를 바꾸
   assert.deepEqual(server.requests, [expectedReview()]);
   assert.equal(server.meal.foods[0].outcome, null);
   await click(control(app, 'button', 'Go back'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.ok(control(editor(app, 'Rice'), 'button', 'Remove: Colors: Yellow'));
   assert.ok(control(editor(app, 'Rice'), 'button', 'value').textContent.includes('Cool mint-like smell'));
-  assert.ok(control(editor(app, 'Carrot in Rice'), 'button', 'value').textContent.includes('Firm'));
+  assert.ok(control(editor(app, 'Carrot in Rice'), 'button', 'value').textContent.includes('Hard'));
   await click(control(editor(app, 'Rice'), 'button', 'Remove: Colors: Yellow'));
   await choose(app, 'Rice', 'Select category', 'Colors');
   await choose(app, 'Rice', 'value', 'Red');
   await click(control(editor(app, 'Rice'), 'button', '+ Add'));
   await click(control(app, 'button', 'Go back'));
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   await click(control(app, 'button', 'Expand or collapse Rice'));
   await click(radio(app, 'Rice', 'Tasted'));
   await click(control(app, 'button', 'Continue'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.ok(control(editor(app, 'Rice'), 'button', 'Remove: Colors: Red'));
   assert.equal(editor(app, 'Rice').container.textContent.includes('Yellow'), false);
   assert.equal(server.requests.length, 1);

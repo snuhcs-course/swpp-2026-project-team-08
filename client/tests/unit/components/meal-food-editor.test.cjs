@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 음식 편집기의 필수 이름·단일 조리법 선택·선택 설명·추천 연결 버튼 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 편집창에 수용도 입력이 없음을 검증
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -33,7 +35,6 @@ const { createRoot } = require('react-dom/client');
 const { MealFoodEditorDialog } = require('../../../src/components/MealFoodEditorDialog.tsx');
 const { copyFor, abcCopyFor } = require('../../../src/util/strings.ts');
 const { DropdownChoice } = require('../../../src/components/DropdownChoice.tsx');
-const { AcceptanceSlider } = require('../../../src/components/AcceptanceSlider.tsx');
 const { newFood } = require('../../../src/rules/foodDraft.ts');
 const s = copyFor('en'), labels = abcCopyFor('en');
 const cookingOptions = [
@@ -112,8 +113,6 @@ async function mountEditor(t, { food = newFood(), mode = 'add', suggestion } = {
   }
   return { dialog, field, save, saved, changed, cancelled, openCooking,
     get preparation() { return findElement(tree, DropdownChoice).props.value; },
-    // RN Web은 accessibilityState.checked를 출력하지 않아 공통 슬라이더에 전달한 값을 검사한다.
-    get acceptance() { return findElement(tree, AcceptanceSlider).props.value; },
     typeName: value => typeField(s.mealCheckin.name, value),
     typeDetail: value => typeField(labels.detail, value),
     async showSuggestion(value) { await act(async () => showSuggestion(value)); },
@@ -133,26 +132,25 @@ async function mountEditor(t, { food = newFood(), mode = 'add', suggestion } = {
   };
 }
 
-test('음식을 추가하려고 열면 이름·재료·조리법·추가 설명은 비어 있고 수용도는 선택되어 있지 않다', async t => {
+test('음식을 추가하려고 열면 이름·재료·조리법·추가 설명은 비어 있고 수용도 입력은 표시되지 않는다', async t => {
   const h = await mountEditor(t);
   assert.equal(h.dialog.querySelector('[role="heading"]').textContent, 'Add food item');
   assert.equal(h.field(s.mealCheckin.name).value, '');
   assert.equal(h.field(s.mealCheckin.name).placeholder, 'Enter food name');
   assert.equal(h.field(labels.detail).value, '');
   assert.ok(h.dialog.textContent.includes(labels.selectCooking));
-  const options = [...h.dialog.querySelectorAll('[role="radio"]')];
-  assert.equal(options.length, 4);
-  assert.equal(h.acceptance, null);
+  assert.equal(h.dialog.querySelectorAll('[role="radio"]').length, 0);
+  assert.ok(!h.dialog.textContent.includes(labels.acceptance));
 });
 
-test('음식을 수정하려고 열면 기존 이름·조리법·추가 설명·수용도가 입력되어 있다', async t => {
+test('음식을 수정하려고 열면 기존 이름·조리법·추가 설명이 입력되어 있고 수용도 입력은 표시되지 않는다', async t => {
   const h = await mountEditor(t, { mode: 'edit', food: { ...newFood(), name: 'My soup',
     preparation: 'steamed', servingNote: 'Small pieces', acceptance: 0 } });
   assert.equal(h.dialog.querySelector('[role="heading"]').textContent, 'Edit My soup');
   assert.equal(h.field(s.mealCheckin.name).value, 'My soup');
   assert.equal(h.field(labels.detail).value, 'Small pieces');
   assert.ok(h.dialog.textContent.includes('Steamed'));
-  assert.equal(h.acceptance, 0);
+  assert.equal(h.dialog.querySelectorAll('[role="radio"]').length, 0);
 });
 
 test('음식 이름이 비어 있거나 공백뿐이면 저장 버튼이 비활성화되고, 이름을 입력하면 선택 항목 없이 활성화된다', async t => {

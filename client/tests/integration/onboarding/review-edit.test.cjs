@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: Cover review edits for the current onboarding profile sections
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act, waitFor, mountReview } = require('../../helpers/onboarding-screen.cjs');
@@ -20,7 +22,7 @@ const initialSummaries = {
   'Child basics': '나루 · 4-5 years',
   'Safety restrictions': 'Allergies: Eggs',
   'Dietary Pattern': 'Flexitarian',
-  'Sensory Profile': 'How hard it feels: Hard\nLikes crisp food',
+  'Sensory Traits': 'How hard it feels: Hard\nLikes crisp food',
   'Refused foods': 'Peas',
 };
 const click = async element => act(async () => element.click());
@@ -95,7 +97,7 @@ test('Review의 감각·거부 음식 수정 화면에서 Previous를 누르면 
   const app = await mountReview(t, reviewAnswers());
   const before = structuredClone(app.current.draft);
   for (const [card, step, title] of [
-    ['Sensory Profile', 'sensory', s.sensory.title],
+    ['Sensory Traits', 'sensory', s.sensory.title],
     ['Refused foods', 'refused-foods', s.refusedFoods.title('나루')],
   ]) {
     await click(edit(app, card));

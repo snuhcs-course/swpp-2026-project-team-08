@@ -12,11 +12,14 @@
 // Changed: 달력 월 이동·요일·일수 계산을 UTC로 통일
 // AI-generated with GPT-6, 2026-11-09, reviewed by Haechan Jung
 // Changed: 음식·재료 기록의 어려움 세부 항목 유지
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 결과 기준 식사 기록 필터 추가
 
 import type { AfterMealReview, FoodOutcome } from '../../types/afterMealReview';
 import type { FoodItem } from '../../types/meal';
 import type { FoodResponseCard, MealRecord } from './types';
 import type { MealDetail } from '../../types/mealRecord';
+import type { Outcome } from '../../types/reviewRecord';
 
 export function monthKey(year: number, monthIndex: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
@@ -95,9 +98,17 @@ export function sortMealDetailsLatestFirst(meals: MealDetail[]): MealDetail[] {
   });
 }
 
-export function filterMealDetails(meals: MealDetail[], query: string, unreviewedOnly: boolean): MealDetail[] {
+/** 리뷰한 식사 중 고른 결과가 기록된 음식이 하나라도 있는 식사인지. 재료의 결과는 보지 않는다. */
+function hasFoodOutcome(meal: MealDetail, outcomes: readonly Outcome[]): boolean {
+  return !!meal.review?.foodResults.some((result) => result.outcome !== null && outcomes.includes(result.outcome));
+}
+
+export function filterMealDetails(
+  meals: MealDetail[], query: string, unreviewedOnly: boolean, outcomes: readonly Outcome[] = [],
+): MealDetail[] {
   const needle = query.trim().toLocaleLowerCase();
   return meals.filter((meal) => (!unreviewedOnly || meal.review === null)
+    && (!outcomes.length || hasFoodOutcome(meal, outcomes))
     && (!needle || meal.foods.some((food) => food.name.toLocaleLowerCase().includes(needle)
       || food.ingredients.some((ingredient) => ingredient.name.toLocaleLowerCase().includes(needle)))));
 }

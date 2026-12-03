@@ -4,6 +4,8 @@
 // Changed: 시트 높이·내비게이션 및 스택 터치 좌표 배치 검증
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Unit 테스트를 담당 기능·공통 컴포넌트 폴더로 이동
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 결과 필터 버튼·펼침 패널·선택 전달과 빈 결과 안내 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -45,6 +47,7 @@ mockModules(name => {
 });
 const { MealLogSheetLayout } = require('../../../src/features/meal-log/components/MealLogSheetLayout.native.tsx');
 const { MealLogList } = require('../../../src/features/meal-log/components/MealLogList.tsx');
+const { OutcomeFilterPanel } = require('../../../src/features/meal-log/components/OutcomeFilterPanel.tsx');
 const { copyFor } = require('../../../src/util/strings.ts');
 const noop = () => {};
 const s = copyFor('en');
@@ -53,6 +56,7 @@ const defaults = {
   minimum: false, onFiltersLayout: noop,
   search: '', fromLabel: 'From all meal records', unreviewedOnly: false,
   onSearch: noop, onSubmitSearch: noop, onToggleUnreviewed: noop,
+  outcomes: [], onToggleOutcome: noop, onClearOutcomes: noop,
   loading: false, error: false,
   onRefresh: noop, onOpenMeal: noop, onGoCheckin: noop,
 };
@@ -166,6 +170,62 @@ test('search and date/review filters stay at the top of the meal sheet and retai
   assert.equal(hook.current.props.children[0].props.children[0].props.children[0].props.children[0].props.value, 'Carrot');
 });
 
+
+test('필터 버튼을 누르면 음식 결과 패널이 펼쳐지고, 칩 네 개가 선택 상태와 누른 결과를 전달하며 다시 누르면 접힌다', async t => {
+  const toggled = [];
+  const hook = await renderHook(t, () => MealLogList({
+    ...defaults, hasMeals: true, outcomes: ['tasted'], onToggleOutcome: outcome => toggled.push(outcome),
+    onClearOutcomes: () => toggled.push('clear'),
+  }));
+  const filters = () => hook.current.props.children[0].props.children[0].props.children;
+  const button = () => filters()[1].props.children[2];
+  // 접혀 있어도 버튼이 고른 결과 수를 보여 준다.
+  assert.equal(filters()[2], null);
+  assert.equal(button().props.accessibilityLabel, s.mealLog.outcomeFilter);
+  assert.deepEqual(button().props.accessibilityState, { expanded: false });
+  assert.equal(button().props.children[1].props.children.props.children, 1);
+  await act(async () => button().props.onPress());
+  assert.deepEqual(button().props.accessibilityState, { expanded: true });
+  const panel = OutcomeFilterPanel(filters()[2].props);
+  assert.equal(panel.props.accessibilityLabel, s.mealLog.outcomeFilter);
+  const [heading, chipRow] = panel.props.children;
+  assert.equal(heading.props.children[0].props.children, s.mealLog.outcomeFilterTitle);
+  const chips = chipRow.props.children;
+  assert.deepEqual(chips.map(chip => [chip.key, chip.props.accessibilityRole, chip.props.accessibilityState.checked,
+    chip.props.children.props.children]), [
+    ['eaten', 'checkbox', false, 'Eaten'], ['tasted', 'checkbox', true, 'Tasted'],
+    ['untouched', 'checkbox', false, 'Untouched'], ['unclear', 'checkbox', false, 'Unclear'],
+  ]);
+  chips[2].props.onPress();
+  chips[1].props.onPress();
+  heading.props.children[1].props.onPress();
+  assert.deepEqual(toggled, ['untouched', 'tasted', 'clear']);
+  await act(async () => button().props.onPress());
+  assert.equal(filters()[2], null);
+});
+
+test('고른 결과가 없으면 필터 버튼에 개수가 없고 패널에 해제 버튼이 없다', async t => {
+  const hook = await renderHook(t, () => MealLogList({ ...defaults, hasMeals: true }));
+  const button = hook.current.props.children[0].props.children[0].props.children[1].props.children[2];
+  assert.equal(button.props.children[1], null);
+  const panel = OutcomeFilterPanel({ language: 'en', outcomes: [], onToggle: noop, onClear: noop });
+  assert.equal(panel.props.children[0].props.children[1], null);
+});
+
+test('결과 필터에 맞는 식사가 없으면 결과 필터 안내를 표시하고, 맞는 식사가 있으면 개수를 표시한다', () => {
+  const none = renderToStaticMarkup(React.createElement(MealLogList, {
+    ...defaults, hasMeals: true, outcomes: ['unclear'],
+  }));
+  assert.ok(none.includes(s.mealLog.noMatchingTitle));
+  assert.ok(none.includes(s.mealLog.noMatchingOutcomeBody));
+  assert.ok(!none.includes(s.mealLog.goToCheckin));
+  const records = [{ id: '1', title: 'Dinner', foods: 'Carrot', photoUri: null, awaiting: false }];
+  const some = renderToStaticMarkup(React.createElement(MealLogList, {
+    ...defaults, hasMeals: true, outcomes: ['eaten'], records,
+  }));
+  assert.ok(some.includes(s.mealLog.mealCount(1)));
+  assert.ok(!some.includes(s.mealLog.noMatchingTitle));
+});
 
 test('minimum height shows just the filter rows until the sheet expands', async t => {
   const records = [{ id: '1', title: 'Dinner', foods: 'Carrot', photoUri: null, awaiting: true }];

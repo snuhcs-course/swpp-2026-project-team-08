@@ -1,19 +1,21 @@
 # AI-generated with Claude Sonnet 5.5, 2026-11-18, reviewed by Jaemin Kim
 # Changed: 식후 먹은 정도(outcome) 코드를 프롬프트에 풀어 쓰기 위한 설명 사전 추가
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 프롬프트용 먹은 정도 설명을 영어로 번역
 
 """식후 먹은 정도(`EatingOutcome`) 코드의 프롬프트용 설명.
 
-LLM 에는 코드(`UNTOUCHED`) 대신 "~했다" 로 끝나는 문장을 보낸다.
+LLM 에는 코드(`UNTOUCHED`) 대신 먹은 정도를 서술하는 영어 구절을 보낸다.
 모든 `EatingOutcome` 에 설명이 있어야 하며 테스트가 이를 확인한다.
 """
 
 from app.models.meal_enums import EatingOutcome
 
 OUTCOME_DESCRIPTIONS: dict[EatingOutcome, str] = {
-    EatingOutcome.EATEN: "잘 먹었다",
-    EatingOutcome.TASTED: "맛만 보고 더 먹지 않았다",
-    EatingOutcome.UNTOUCHED: "입에 대지 않았다",
-    EatingOutcome.UNCLEAR: "얼마나 먹었는지 확인하지 못했다",
+    EatingOutcome.EATEN: "ate it well",
+    EatingOutcome.TASTED: "only tasted it and did not eat more",
+    EatingOutcome.UNTOUCHED: "did not touch it",
+    EatingOutcome.UNCLEAR: "could not tell how much was eaten",
 }
 
 

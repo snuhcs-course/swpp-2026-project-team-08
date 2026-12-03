@@ -7,6 +7,8 @@
 // Changed: 체크인에서 저장 추천의 음식명 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천을 음식 이름·이유·준비 방법으로 표시하고 원본 식사 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 선택지에 추천 음식의 재료 전달
 
 import {
   useMealsForCheckin,
@@ -22,6 +24,7 @@ export function useMealSuggestions(userId: string) {
       id: item.id,
       title: item.whatToTry,
       description: item.whyThisMayHelp,
+      ingredients: item.ingredients,
       servingTip: item.preparationMethod ?? undefined,
     })),
     loading: query.isPending,

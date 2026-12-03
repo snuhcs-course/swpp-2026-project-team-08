@@ -2,6 +2,9 @@
 // Changed: 재개·편집 취소·사진별 단계 왕복과 진입 화면 복귀의 사용자 흐름 검증 · 통합 사진 확인 흐름 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Firm 대신 Hard 선택 및 식후 리뷰 단계 제목 축약 검증
+// 식사 기록이 날짜 미선택으로 열려 Clear 단계 제거
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,7 +32,7 @@ function pendingCard(app) {
   return [...app.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Lunch') && node.textContent.includes('Awaiting review'));
 }
-async function resume(app, title = 'What happened with each food item?') {
+async function resume(app, title = 'Food Outcomes') {
   await click(pendingCard(app));
   await expectStep(app, title);
 }
@@ -73,7 +76,7 @@ async function cancelFoodEdit(app, action) {
   await enter(modal(), 'Food name', 'Changed rice');
   await click(control(modal(), 'button', action));
   await waitFor(() => !document.querySelector('[role="dialog"]'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   assert.ok(control(app, 'button', 'Expand or collapse Rice'));
   assert.equal(app.container.textContent.includes('Changed rice'), false);
   await expectAnswers(app);
@@ -90,17 +93,16 @@ function editor(app) {
 async function addReason(app) {
   const target = editor(app);
   await click(control(target, 'button', 'value'));
-  const firm = [...target.container.querySelectorAll('div,span')]
-    .find(node => node.childElementCount === 0 && node.textContent === 'Firm');
-  assert.ok(firm);
-  await click(firm.closest('[role="button"]'));
+  const hard = [...target.container.querySelectorAll('div,span')]
+    .find(node => node.childElementCount === 0 && node.textContent === 'Hard');
+  assert.ok(hard);
+  await click(hard.closest('[role="button"]'));
   await click(control(target, 'button', '+ Add'));
-  assert.ok(control(target, 'button', 'Remove: Texture · How hard it feels: Firm'));
+  assert.ok(control(target, 'button', 'Remove: Texture · How hard it feels: Hard'));
 }
 async function openDetails(app) {
   await click(control(app, 'button', 'View meal history'));
   await waitFor(() => app.pathname === '/section/mealLog' && control(app, 'heading', 'Meal History'));
-  await click(control(app, 'button', 'clear'));
   const card = () => [...app.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Rice') && node.textContent.includes('Soup'));
   await waitFor(() => card());
@@ -121,13 +123,13 @@ test('결과 화면을 재개해 음식 수정을 취소하면 답변이 유지�
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
   await resume(app);
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   await click(control(app, 'button', 'Go back'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await click(control(app, 'button', 'Go back'));
   await expectStep(app, 'Check your photo');
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
   await click(control(app, 'button', 'Save & exit'));
@@ -149,25 +151,25 @@ test('사진을 확대하고 돌아와도 재개 직후에는 홈으로 나가�
   await expectHome(app);
   await resume(app, 'Check your photo');
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await select(app, 'Soup', 'Unclear');
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   await addReason(app);
   const answered = await readAfterMealDraft('1', '10');
   await click(control(app, 'button', 'Go back'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   await click(control(app, 'button', 'Go back'));
   await expectStep(app, 'Check your photo');
   assert.deepEqual(await readAfterMealDraft('1', '10'), { ...answered, step: 'preview' });
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expectAnswers(app);
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   assert.ok(control(editor(app), 'button', 'Remove: Colors: Yellow'));
-  assert.ok(control(editor(app), 'button', 'Remove: Texture · How hard it feels: Firm'));
+  assert.ok(control(editor(app), 'button', 'Remove: Texture · How hard it feels: Hard'));
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
 });
 
@@ -184,13 +186,13 @@ test('식사 상세에서 시작한 리뷰는 사진 유무에 맞는 이전 단
         await expectStep(app, 'Check your photo');
         await click(control(app, 'button', 'Use this photo'));
       } else await click(button(app, 'Continue without photo'));
-      await expectStep(app, 'What happened with each food item?');
+      await expectStep(app, 'Food Outcomes');
       await select(app, 'Soup', 'Unclear');
       await click(control(app, 'button', 'Continue'));
-      await expectStep(app, 'What made this food difficult?');
+      await expectStep(app, 'Difficulty Reasons');
       const answered = await readAfterMealDraft('1', '10');
       await click(control(app, 'button', 'Go back'));
-      await expectStep(app, 'What happened with each food item?');
+      await expectStep(app, 'Food Outcomes');
       await expectAnswers(app);
       await click(control(app, 'button', 'Go back'));
       await expectStep(app, withAfterPhoto ? 'Check your photo' : 'after-meal photo');

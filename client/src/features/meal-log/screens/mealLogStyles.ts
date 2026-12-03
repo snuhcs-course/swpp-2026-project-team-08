@@ -8,6 +8,8 @@
 // Changed: Meal sheet layout and compact calendar matching the reference design
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 식사 기록 배경색 통일
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 결과 필터 버튼·패널·칩 스타일
 
 import { topBarStyles } from '../../../components/AppHeader';
 import { StyleSheet } from 'react-native';
@@ -117,7 +119,58 @@ export const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: colors.homePrimary, borderColor: colors.homePrimary },
   filterLabel: { color: colors.homeText, fontSize: 12, fontFamily: fonts.poppinsRegular },
-  resultCount: { color: colors.homeMuted, fontSize: 12, fontFamily: fonts.poppinsRegular, marginTop: -4 },
+  outcomeFilterButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.homeBorder,
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outcomeFilterButtonOn: { borderColor: colors.homePrimary, backgroundColor: colors.homeSelected },
+  // 버튼 폭을 늘리지 않도록 고른 결과 수는 버튼 모서리에 겹쳐 표시한다.
+  outcomeFilterBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: colors.homePrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outcomeFilterCount: { color: colors.surface, fontSize: 10, lineHeight: 14, fontFamily: fonts.poppinsSemiBold },
+  outcomeFilterPanel: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.homeBorder,
+    backgroundColor: colors.surface,
+    gap: 8,
+  },
+  outcomeFilterHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  outcomeFilterTitle: { color: colors.homeText, fontSize: 12, fontFamily: fonts.poppinsSemiBold },
+  outcomeFilterClear: { color: colors.homePrimary, fontSize: 12, fontFamily: fonts.poppinsMedium },
+  outcomeFilterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  outcomeFilterChip: {
+    minHeight: 30,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.homeBorder,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  outcomeFilterChipOn: { backgroundColor: colors.homePrimary, borderColor: colors.homePrimary },
+  outcomeFilterChipText: { color: colors.homeText, fontSize: 12, fontFamily: fonts.poppinsMedium },
+  outcomeFilterChipTextOn: { color: colors.surface },
+  resultCount: { color: colors.homeMuted, fontSize: 12, fontFamily: fonts.poppinsRegular, marginTop: 8 },
   controlsScroll: { paddingBottom: 220 },
   controls: { ...topBarStyles.content, gap: 12 },
   webSheet: {

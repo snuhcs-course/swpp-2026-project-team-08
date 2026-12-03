@@ -8,8 +8,12 @@
 # Changed: 추천 생성 조리법 열 가지와 프롬프트 설명을 일치
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 음식 이름·이유·재료·제공 방법 네 필드의 음식 추천 출력으로 개편
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: LLM에 전달되는 스키마 설명을 영어로 번역
 
 """LLM 구조화 출력 스키마.
+
+클래스 docstring과 필드 설명은 스키마에 실려 LLM에 전달되므로 영어로 쓴다.
 
 LLM이 돌려주는 값은 외부에서 온 값이므로 Pydantic으로 파싱한다. 파싱한 뒤에는
 `GeneratedSuggestion`(dataclass)으로 바꿔 워크플로 안에서는 이 스키마를 쓰지 않는다.
@@ -21,23 +25,26 @@ from app.features.suggestions.workflow.state import GeneratedSuggestion
 
 
 class SuggestionDraft(BaseModel):
-    """음식 추천 하나의 초안."""
+    """A draft of one food recommendation."""
 
-    what_to_try: str = Field(description="아이에게 시도해 볼 음식 하나의 이름.")
-    why_this_may_help: str = Field(description="이 음식이 아이에게 도움이 될 것이라 본 이유.")
+    what_to_try: str = Field(description="The name of one food to try with the child.")
+    why_this_may_help: str = Field(description="Why this food is expected to help the child.")
     ingredients: list[str] = Field(
         description=(
-            "추천한 음식에 들어가는 재료를 빠짐없이 모두. "
-            "쓸 수 있는 재료 목록의 이름 그대로 적는다."
+            "Every ingredient that goes into the recommended food, with none left out. "
+            "Write each name exactly as it appears in the available ingredients list."
         )
     )
     preparation_method: str = Field(
-        description="편식을 덜기 위해 이 음식을 제공할 때 고려할 조리·손질·크기·제공 방식."
+        description=(
+            "The cooking, handling, size and serving approach to consider when serving this food "
+            "to ease picky eating."
+        )
     )
 
 
 class SuggestionsDraft(BaseModel):
-    """음식 추천 초안 묶음."""
+    """A set of food recommendation drafts."""
 
     suggestions: list[SuggestionDraft]
 

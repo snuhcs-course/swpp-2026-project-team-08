@@ -2,6 +2,8 @@
 # Changed: 가드레일 질문 생성과 위험 판정 해석 검증 추가
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 질문 대상을 추천 순서로, 판정 값에 제공 방법을 싣도록 변경
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 영어로 번역한 프롬프트 문구 기준으로 기대값 수정
 
 """가드레일의 순수 함수 테스트. 판정 모델은 호출하지 않는다."""
 
@@ -32,7 +34,7 @@ def test_every_restriction_except_none_has_a_description() -> None:
 
 def test_descriptions_are_readable_not_codes() -> None:
     for kind, text in RESTRICTION_DESCRIPTIONS.items():
-        assert not text.isascii(), kind
+        assert text.isascii() and not text.isupper(), kind
         assert kind.value not in text, kind
 
 
@@ -43,7 +45,7 @@ def test_describe_restrictions_skips_none_and_follows_code_order() -> None:
         RestrictionType.ALLERGY_EGGS,
     }
 
-    assert describe_restrictions(types) == ("달걀 알러지", "땅콩 알러지")
+    assert describe_restrictions(types) == ("egg allergy", "peanut allergy")
     assert describe_restrictions([]) == ()
 
 

@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 리뷰 완료 입력·제출값·중복 요청과 로컬 실패·서버 실패·재시도 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -79,14 +81,14 @@ test('완성된 어려움 입력은 Add 없이 최종 사유에 포함되고 미
   const before = structuredClone(draft);
   const review = reviewFromDraft(draft, meal);
   assert.deepEqual(review.difficulties['1'].map(tag => tag.value), ['yellow', 'mint']);
-  assert.deepEqual(review.difficulties[carrotId].map(tag => [tag.subcategory, tag.value]), [['hardness', 'firm']]);
+  assert.deepEqual(review.difficulties[carrotId].map(tag => [tag.subcategory, tag.value]), [['hardness', 'hard']]);
   assert.deepEqual(draft, before);
   const withSavedTags = { ...draft, difficulties: review.difficulties };
   assert.deepEqual(reviewFromDraft(withSavedTags, meal).difficulties, review.difficulties);
   for (const input of [
     { category: null, value: '', note: '' },
-    { category: 'texture', value: 'firm', note: '' },
-    { category: 'texture', subcategory: 'moisture', value: 'firm', note: '' },
+    { category: 'texture', value: 'hard', note: '' },
+    { category: 'texture', subcategory: 'moisture', value: 'hard', note: '' },
     { category: 'color', value: 'other', note: ' ' },
   ]) {
     draft.difficultyInputs['1'] = input;

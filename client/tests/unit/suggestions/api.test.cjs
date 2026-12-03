@@ -11,6 +11,8 @@
 // Changed: 홈 추천 생성·재생성 요청과 잔여 횟수, 사유 없는 제외 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 ID·잔여 횟수 없는 추천 한 장 생성과 준비 방법 필드 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 세 장 묶음 생성 요청과 묶음 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -65,6 +67,41 @@ test('현재 아이의 완전한 새 카드 하나만 표시한다', async () =>
   for (const value of [null, [], [suggestion]]) {
     request = async () => value;
     await assert.rejects(api.generateSuggestion('1'));
+  }
+});
+
+test('추천 묶음 요청은 본문 없이 보내고 현재 아이의 서로 다른 카드 세 장을 순서대로 받는다', async t => {
+  const controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', milliseconds => {
+    assert.equal(milliseconds, 70_000);
+    return controller.signal;
+  });
+  const cards = ['31', '32', '33'].map((id, index) => homeSuggestionResponse({ id, what_to_try: `Food ${index + 1}` }));
+  request = async (path, init) => {
+    assert.equal(path, '/api/v1/suggestions/batch');
+    assert.equal(init.method, 'POST');
+    assert.equal(init.body, undefined);
+    assert.equal(init.signal, controller.signal);
+    return cards;
+  };
+  const items = await api.generateSuggestionBatch('1');
+  assert.equal(api.SUGGESTION_BATCH_SIZE, 3);
+  assert.deepEqual(items.map(item => [item.id, item.whatToTry, item.status]),
+    [['31', 'Food 1', 'pending'], ['32', 'Food 2', 'pending'], ['33', 'Food 3', 'pending']]);
+});
+
+test('세 장이 아니거나 한 장이라도 온전하지 않거나 같은 카드가 섞인 묶음은 쓰지 않는다', async () => {
+  const card = id => homeSuggestionResponse({ id });
+  for (const value of [
+    null, card('31'), [], [card('31'), card('32')], [card('31'), card('32'), card('33'), card('34')],
+    [card('31'), card('32'), card('31')],
+    [card('31'), card('32'), { ...card('33'), user_id: '2' }],
+    [card('31'), { ...card('32'), status: 'SAVED' }, card('33')],
+    [{ ...card('31'), why_this_may_help: ' ' }, card('32'), card('33')],
+    [card('31'), card('32'), { ...card('33'), ingredients: [] }],
+  ]) {
+    request = async () => value;
+    await assert.rejects(api.generateSuggestionBatch('1'), undefined, JSON.stringify(value)?.slice(0, 80));
   }
 });
 

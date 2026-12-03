@@ -56,6 +56,7 @@
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: Sensory Traits 명칭, 식후 리뷰 제목 축약, 식사 기록 검색 예시·결과 필터 문구
+// Changed: 추천 카드 묶음 문구
 
 import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
@@ -657,7 +658,7 @@ const suggestionCopy = {
   en: {
     generatingDetail: 'Using your child’s profile and meal history to find a suggestion.', generationTitle: 'Couldn’t load the suggestion', generationDetail: 'Something went wrong. Please try again in a moment.',
     emptyDetail: 'Save a suggestion from Home to find it here.',
-    undoLast: '↶ Undo last action',
+    undoLast: '↶ Undo',
     title: 'Suggestion',
     generating: 'Finding a next step…',
     what: 'What to try', why: 'Why this may help',
@@ -670,20 +671,21 @@ const suggestionCopy = {
     done: 'Done',
     savedNotice: 'Suggestion saved', dismissedNotice: 'Suggestion dismissed',
     savedLocation: 'You can find this suggestion in Saved Suggestions.', because: 'Because',
-    regenerate: 'Regenerate', regenerateHint: 'You can regenerate another suggestion.', leave: 'Leave',
+    regenerate: 'Regenerate', regenerateHint: 'You can replace this card with a new suggestion.',
     saveFailed: "Changes couldn't be saved. Please try again.",
     savedTitle: 'Saved Suggestions',
     savedIntro: 'Suggestions you can come back to', backHome: 'Back to Home', empty: 'No saved suggestions yet',
     history: 'View Meal History', remove: 'Remove', removedNotice: 'Suggestion removed from saved.',
     recordTry: 'Record a Try', tried: 'Tried',
-    unavailable: 'This suggestion is no longer saved.', trying: 'Trying this suggestion', swipeSave: 'Keep swiping to save', swipeDismiss: 'Keep swiping to dismiss', count: '1 of 1',
+    unavailable: 'This suggestion is no longer saved.', trying: 'Trying this suggestion', count: (index: number, total: number) => `${index} of ${total}`,
+    showCard: (index: number, total: number) => `Show suggestion ${index} of ${total}`,
     close: 'Close', skipReason: 'Skip', back: 'Back', retry: 'Retry',
     noDetails: 'Not entered', loadFailed: 'Suggestions could not be loaded. Please try again.',
   },
   ko: {
     generatingDetail: '아이의 프로필과 식사 기록을 바탕으로 추천을 찾고 있어요.', generationTitle: '추천을 불러오지 못했어요', generationDetail: '잠시 후 다시 시도해 주세요.',
     emptyDetail: '홈에서 받은 추천을 저장하면 여기서 다시 볼 수 있어요.',
-    undoLast: '↶ 마지막 동작 되돌리기',
+    undoLast: '↶ 되돌리기',
     title: '추천',
     generating: '추천을 만들고 있어요…',
     what: '시도해 볼 음식', why: '도움이 될 수 있는 이유',
@@ -696,13 +698,14 @@ const suggestionCopy = {
     done: '추천 제외하기',
     savedNotice: '추천을 저장했어요', dismissedNotice: '추천을 제외했어요',
     savedLocation: '저장된 추천 목록에서 이 추천을 다시 볼 수 있어요.', because: '제외 이유',
-    regenerate: '새 추천 받기', regenerateHint: '다른 추천을 한 장 더 받을 수 있어요.', leave: '나가기',
+    regenerate: '새 추천 받기', regenerateHint: '이 카드를 새 추천으로 바꿀 수 있어요.',
     saveFailed: '변경을 저장하지 못했어요. 다시 시도해 주세요.',
     savedTitle: '저장된 추천',
     savedIntro: '다시 살펴볼 수 있는 추천이에요', backHome: '홈으로 돌아가기', empty: '아직 저장된 추천이 없어요',
     history: '식사 기록 보기', remove: '저장 해제', removedNotice: '저장 목록에서 추천을 제거했어요.',
     recordTry: '시도 기록', tried: '시도함',
-    unavailable: '더 이상 저장된 추천이 아니에요.', trying: '이 추천을 시도하는 식사', swipeSave: '더 밀면 저장해요', swipeDismiss: '더 밀면 제외해요', count: '1개 중 1번째',
+    unavailable: '더 이상 저장된 추천이 아니에요.', trying: '이 추천을 시도하는 식사', count: (index: number, total: number) => `${total}개 중 ${index}번째`,
+    showCard: (index: number, total: number) => `추천 ${total}개 중 ${index}번째 보기`,
     close: '닫기', skipReason: '건너뛰기', back: '뒤로', retry: '다시 시도',
     noDetails: '입력하지 않음', loadFailed: '추천을 불러오지 못했어요. 다시 시도해 주세요.',
   },

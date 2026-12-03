@@ -7,6 +7,8 @@
 
 # AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
 # Changed: 가드레일 시도별 위험 사유와 HTTP 오류 기록 검증
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 영어로 번역한 프롬프트 문구 기준으로 기대값 수정
 
 """실제 API·서비스·DB·그래프를 거쳐 가드레일 동작을 검증한다. LLM과 판정 모델만 가짜다."""
 
@@ -49,7 +51,7 @@ async def test_the_childs_restrictions_reach_the_judge_as_readable_descriptions(
 
     state, questions = judge.calls[0]
     # tests/fixtures/onboarding.py 프로필: 달걀 알러지와 채식(유제품).
-    assert state["child_restrictions"] == ["달걀 알러지", "채식: 유제품을 먹지 않음"]
+    assert state["child_restrictions"] == ["egg allergy", "vegetarian: does not eat dairy"]
     assert [item["ingredients"] for item in state["suggestions"]] == [["Rice"]]
     assert set(questions) == {"suggestion0_text", "suggestion0_ingredient0"}
 

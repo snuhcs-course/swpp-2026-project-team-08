@@ -2,6 +2,8 @@
 // Changed: 자녀 프로필 감각 요약 이동 검증
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 감각 프로필 요약과 편집 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act, waitFor, mountReview, mountDraft, click, control } = require('../../helpers/onboarding-screen.cjs');
@@ -37,7 +39,7 @@ test('review sensory card opens the editor and returns with updated notes', asyn
     consent: { accountPrivacy: true, photoAnalysis: true, aiTraining: false },
     sensoryTextures: ['hardness.hard'], sensoryNote: 'Avoid mixed textures' });
   assert.ok(app.container.textContent.includes('How hard it feels: Hard'));
-  await click(control(app, 'button', 'Edit Sensory Profile'));
+  await click(control(app, 'button', 'Edit Sensory Traits'));
   await waitFor(() => app.pathname === '/onboarding/sensory');
   await changeNote(app, 'Prefers smooth foods');
   await click(control(app, 'button', 'Continue'));
@@ -55,11 +57,11 @@ test('child profile sensory card preserves a failed edit and saves on retry', as
       sensory_textures: body.profile.sensory_textures, sensory_note: body.profile.sensory_note,
       refused_foods: body.profile.refused_foods } }),
   });
-  assert.equal(app.container.textContent.includes('Sensory Profile'), false);
+  assert.equal(app.container.textContent.includes('Sensory Traits'), false);
   await click(control(app, 'button', 'Child 14-5 yearsView profile >'));
   await waitFor(() => app.pathname === '/child-profile');
   await waitFor(() => app.container.textContent.includes('How hard it feels: Hard'));
-  const sensoryCard = [...app.container.querySelectorAll('[role="button"]')].find(el => el.textContent.includes('Sensory Profile'));
+  const sensoryCard = [...app.container.querySelectorAll('[role="button"]')].find(el => el.textContent.includes('Sensory Traits'));
   assert.ok(sensoryCard);
   await click(sensoryCard);
   await waitFor(() => app.pathname === '/onboarding/sensory');
@@ -74,7 +76,7 @@ test('child profile sensory card preserves a failed edit and saves on retry', as
   assert.equal(app.profile.sensoryNote, 'Prefers smooth foods');
   assert.ok(app.container.textContent.includes('Prefers smooth foods'));
   assert.deepEqual(app.submissions[0].profile.sensory_textures, ['hardness.hard']);
-  await click([...app.container.querySelectorAll('[role="button"]')].find(el => el.textContent.includes('Sensory Profile')));
+  await click([...app.container.querySelectorAll('[role="button"]')].find(el => el.textContent.includes('Sensory Traits')));
   await waitFor(() => app.pathname === '/onboarding/sensory');
   await changeNote(app, 'Unsaved');
   await click(control(app, 'button', 'Previous'));

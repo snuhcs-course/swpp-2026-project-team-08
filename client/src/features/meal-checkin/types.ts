@@ -5,11 +5,15 @@
 // Changed: 추천 선택지에서 재료 필드 제거
 // AI-generated with Grok 4.6, 2026-11-13, reviewed by Doyeon Kim
 // Changed: 음식 편집에서 저장 추천 연결
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 선택지에 추천 음식의 재료 추가
 
 export type MealSuggestionOption = {
   id: string;
   title: string;
   description: string;
+  /** 추천하는 음식에 들어가는 재료 이름 */
+  ingredients?: readonly string[];
   servingTip?: string;
   mealDate?: string;
   mealType?: string;

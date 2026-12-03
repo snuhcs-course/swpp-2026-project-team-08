@@ -18,96 +18,150 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 추천 생성 실패 원인 Telemetry 기록
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+// Changed: 추천 세 장을 자리별로 결정·재생성하는 흐름으로 변경
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SUGGESTION_BATCH_SIZE } from '../../../data/api/suggestionApi';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
-import { useCurrentSuggestion, useSuggestionActions } from '../../../data/queries/suggestionQueries';
+import { requestFailureDetails } from '../../../rules/telemetry';
+import { useSuggestionActions, useSuggestionCards } from '../../../data/queries/suggestionQueries';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
 
-export function useRecommendationFlow(userId: string) {
-  const { generate, decide, undo } = useSuggestionActions(userId);
-  const [currentId, setCurrentId] = useState<string | null>(null);
-  const current = useCurrentSuggestion(userId, currentId);
-  // 마지막 생성 요청이 결정한 카드 다음의 새 추천(재생성)이었는지. 첫 생성 실패와 구분한다.
-  const [regenerationRequested, setRegenerationRequested] = useState(false);
-  const inFlight = useRef(false);
-  const telemetryRequestedAt = useRef<number | null>(null);
-  const telemetryShown = useRef(new Set<string>());
-  const { mutate: generateOne } = generate;
+type SlotWork = 'decision' | 'regeneration' | null;
 
-  const request = useCallback((regeneration: boolean) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setRegenerationRequested(regeneration);
-    telemetryRequestedAt.current = Date.now();
-    logTelemetryEvent('suggestion_request', { source: regeneration ? 'regenerate' : 'recommendation' });
-    generateOne(undefined, {
-      onSuccess: suggestion => { setCurrentId(suggestion.id); },
-      onError: () => {
-        const startedAt = telemetryRequestedAt.current;
-        telemetryRequestedAt.current = null;
+/** 스택의 한 자리. 카드는 결정된 뒤에도 그 자리에 남고, 재생성하면 같은 자리의 카드만 바뀐다. */
+export type RecommendationSlot = {
+  card: Suggestion | null;
+  /** 이 자리의 저장·제외·되돌리기 요청이 진행 중이다. */
+  deciding: boolean;
+  decisionFailed: boolean;
+  regenerating: boolean;
+  regenerationFailed: boolean;
+};
+
+const emptySlots = <T,>(value: T): T[] => Array.from({ length: SUGGESTION_BATCH_SIZE }, () => value);
+
+export function useRecommendationFlow(userId: string) {
+  const { generate, generateBatch, decide, undo } = useSuggestionActions(userId);
+  const [ids, setIds] = useState<(string | null)[]>(() => emptySlots(null));
+  const [working, setWorking] = useState<SlotWork[]>(() => emptySlots(null));
+  const [failed, setFailed] = useState<SlotWork[]>(() => emptySlots(null));
+  const cards = useSuggestionCards(userId, ids);
+  // 상태 갱신 전의 연속 호출도 막도록 진행 중인 자리를 ref 로도 기억한다.
+  const batchInFlight = useRef(false);
+  const slotInFlight = useRef<boolean[]>(emptySlots(false));
+  // 카드별 생성 대기 시간과 표시 기록 여부.
+  const generationMs = useRef(new Map<string, number>());
+  const telemetryShown = useRef(new Set<string>());
+  const { mutate: requestBatch } = generateBatch;
+
+  const setSlot = (setter: typeof setWorking, slot: number, value: SlotWork) =>
+    setter(current => current.map((item, index) => index === slot ? value : item));
+
+  const request = useCallback(() => {
+    if (batchInFlight.current) return;
+    batchInFlight.current = true;
+    const startedAt = Date.now();
+    logTelemetryEvent('suggestion_request', { source: 'recommendation' });
+    requestBatch(undefined, {
+      onSuccess: items => {
+        items.forEach(item => generationMs.current.set(item.id, Date.now() - startedAt));
+        setIds(items.map(item => item.id));
+      },
+      onError: (error: unknown) => {
         logTelemetryEvent('suggestion_fail', {
-          error_type: regeneration ? 'regeneration' : 'generation',
-          wait_ms: startedAt === null ? 0 : Date.now() - startedAt,
+          error_type: 'generation', wait_ms: Date.now() - startedAt, ...requestFailureDetails(error),
         });
       },
-      onSettled: () => { inFlight.current = false; },
+      onSettled: () => { batchInFlight.current = false; },
     });
-  }, [generateOne]);
-  useEffect(() => { request(false); }, [request]);
-  const shownId = current?.id;
-  useEffect(() => {
-    if (!shownId || telemetryShown.current.has(shownId)) return;
-    telemetryShown.current.add(shownId);
-    const startedAt = telemetryRequestedAt.current;
-    telemetryRequestedAt.current = null;
-    logTelemetryEvent('suggestion_show', {
-      suggestion_id: shownId,
-      wait_ms: startedAt === null ? undefined : Date.now() - startedAt,
-    });
-  }, [shownId]);
+  }, [requestBatch]);
+  useEffect(() => { request(); }, [request]);
 
-  const regenerating = generate.isPending && regenerationRequested;
-  const regenerationFailed = generate.isError && regenerationRequested;
-  const regenerate = () => {
-    if (!current || current.status === 'pending' || inFlight.current) return;
-    undo.reset();
-    request(true);
+  /** 카드가 스택 맨 위에 처음 올라왔을 때 한 번만 표시를 기록한다. */
+  const trackShown = useCallback((slot: number) => {
+    const id = ids[slot];
+    if (!id || telemetryShown.current.has(id)) return;
+    telemetryShown.current.add(id);
+    logTelemetryEvent('suggestion_show', { suggestion_id: id, wait_ms: generationMs.current.get(id) });
+  }, [ids]);
+
+  const begin = (slot: number, work: Exclude<SlotWork, null>) => {
+    if (slotInFlight.current[slot]) return false;
+    slotInFlight.current[slot] = true;
+    setSlot(setWorking, slot, work);
+    setSlot(setFailed, slot, null);
+    return true;
+  };
+  const finish = (slot: number, failure: SlotWork) => {
+    slotInFlight.current[slot] = false;
+    setSlot(setWorking, slot, null);
+    setSlot(setFailed, slot, failure);
+  };
+
+  /** 결정한 카드의 자리에 새 추천 한 장을 받는다. 다른 자리의 카드는 그대로 둔다. */
+  const regenerate = (slot: number) => {
+    const card = cards[slot];
+    if (!card || card.status === 'pending' || !begin(slot, 'regeneration')) return;
+    const startedAt = Date.now();
+    logTelemetryEvent('suggestion_request', { source: 'regenerate' });
+    generate.mutateAsync().then(item => {
+      generationMs.current.set(item.id, Date.now() - startedAt);
+      setIds(current => current.map((id, index) => index === slot ? item.id : id));
+      finish(slot, null);
+    }, (error: unknown) => {
+      logTelemetryEvent('suggestion_fail', {
+        error_type: 'regeneration', wait_ms: Date.now() - startedAt, ...requestFailureDetails(error),
+      });
+      finish(slot, 'regeneration');
+    });
   };
 
   const changeDecision = (
+    slot: number,
     status: 'saved' | 'dismissed' | 'pending',
     reasons: DismissReason[] = [],
     onSuccess?: (item: Suggestion) => void,
+    onSettled?: () => void,
   ) => {
-    if (!current || current.status === 'tried' || current.status === status || inFlight.current) return;
-    inFlight.current = true;
-    const callbacks = {
-      onSuccess: (item: Suggestion) => {
-        if (status === 'saved') {
-          // Only Use now passes a follow-up step; the Save buttons pass none.
-          logTelemetryEvent('suggestion_save', {
-            suggestion_id: item.id, action: onSuccess ? 'use_now' : 'save',
-          });
-        } else if (status === 'dismissed') {
-          logTelemetryEvent('suggestion_dismiss', {
-            suggestion_id: item.id, reasons: reasons.join(','), reason_count: reasons.length,
-          });
-        } else logTelemetryEvent('suggestion_undo', { suggestion_id: item.id });
-        generate.reset();
-        onSuccess?.(item);
-      },
-      onSettled: () => { inFlight.current = false; },
-    };
-    if (status === 'pending') undo.mutate(current.id, callbacks);
-    else decide.mutate({ id: current.id, status, reasons }, callbacks);
+    const card = cards[slot];
+    if (!card || card.status === 'tried' || card.status === status || !begin(slot, 'decision')) return;
+    const requested = status === 'pending'
+      ? undo.mutateAsync(card.id)
+      : decide.mutateAsync({ id: card.id, status, reasons });
+    requested.then(item => {
+      if (status === 'saved') {
+        // Only Use now passes a follow-up step; the Save buttons pass none.
+        logTelemetryEvent('suggestion_save', {
+          suggestion_id: item.id, action: onSuccess ? 'use_now' : 'save',
+        });
+      } else if (status === 'dismissed') {
+        logTelemetryEvent('suggestion_dismiss', {
+          suggestion_id: item.id, reasons: reasons.join(','), reason_count: reasons.length,
+        });
+      } else logTelemetryEvent('suggestion_undo', { suggestion_id: item.id });
+      finish(slot, null);
+      onSuccess?.(item);
+    }, () => finish(slot, 'decision')).finally(() => onSettled?.());
   };
 
+  const slots: RecommendationSlot[] = cards.map((card, slot) => ({
+    card,
+    deciding: working[slot] === 'decision',
+    decisionFailed: failed[slot] === 'decision',
+    regenerating: working[slot] === 'regeneration',
+    regenerationFailed: failed[slot] === 'regeneration',
+  }));
+
   return {
-    current, request: () => request(false), regenerate, changeDecision,
-    generationFailed: generate.isError && !regenerationRequested,
-    regenerating, regenerationFailed,
-    busy: decide.isPending || undo.isPending || regenerating,
-    decisionFailed: decide.isError || undo.isError,
+    slots,
+    /** 묶음 세 장이 모두 도착했다. */
+    ready: cards.every(card => card !== null),
+    generationFailed: generateBatch.isError,
+    request, regenerate, changeDecision, trackShown,
+    deciding: working.some(work => work === 'decision'),
   };
 }

@@ -1,12 +1,15 @@
 // This Code is generated with AI
 // AI-generated with GPT-6, 2026-11-24, reviewed by Seoyeon Heo
 // Changed: 식사 초안의 로컬 사진 삭제
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 사진 촬영·선택 중에는 앱 이탈 Telemetry를 기록하지 않음
 
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { Image, Platform } from 'react-native';
 import type { MealPhoto, PhotoSource } from '../../types/meal';
+import { holdTelemetryExit } from './telemetry';
 
 async function canOpenImage(uri: string): Promise<boolean> {
   try {
@@ -42,7 +45,16 @@ const supported = [
   'image/heif',
   'image/avif',
 ];
-export async function pickMealPhoto(
+/** The camera and pickers put the app in the background; that is not leaving the app. */
+export async function pickMealPhoto(source: PhotoSource): Promise<MealPhoto | null> {
+  const release = holdTelemetryExit();
+  try {
+    return await openMealPhotoPicker(source);
+  } finally {
+    release();
+  }
+}
+async function openMealPhotoPicker(
   source: PhotoSource,
 ): Promise<MealPhoto | null> {
   let uri: string;

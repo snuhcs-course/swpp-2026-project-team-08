@@ -4,6 +4,8 @@
 // Changed: 사용자 지정 사유 입력 문구 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 완료 화면의 홈 이동 확인
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,13 +34,13 @@ async function start(t) {
     .find(node => node.textContent.includes('Lunch') && node.textContent.includes('Awaiting review'));
   await waitFor(() => card());
   await click(card());
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   await click(control(app, 'button', 'Continue'));
   await expectDifficulties(app);
   return { app, writes };
 }
 async function expectDifficulties(app) {
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.equal(app.pathname, '/after-meal-review');
   assert.equal(new URL(window.location.href).searchParams.get('mealId'), '10');
 }
@@ -110,7 +112,7 @@ test('Eaten 음식과 재료에 어려움을 추가하고 음식의 냄새를 �
   assert.deepEqual(tags(app, 'Carrot in Rice'), ['Colors: Red']);
   assert.deepEqual(tags(app, 'Soup'), []);
   await click(control(app, 'button', 'Go back'));
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   await expectOutcome(app, 'Rice', 'Eaten');
   await expectOutcome(app, 'Carrot', 'Tasted');
   await expectOutcome(app, 'Soup', 'Unclear');

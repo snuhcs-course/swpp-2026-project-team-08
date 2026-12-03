@@ -2,6 +2,8 @@
 // Changed: 빈 식사 초안의 종료·재진입·기존 기록 및 사용자 입력 보존 검증
 // AI-generated with GPT-6, GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 초안 저장·재시도, 이어갈 단계 안내, 음식 편집 복원과 재개 후 뒤로가기 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 새 음식의 추천 연결이 목록에 바로 반영되는 흐름으로 수정
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, input, click, enter, waitFor, act, deferred,
@@ -124,8 +126,12 @@ test('음식 목록에서 초안을 저장하고 홈에서 새 식사를 누르�
   await waitForModal('Add food item');
   await enter(modal(), 'Food name', 'Apple');
   await enter(modal(), 'Additional detail', 'Small pieces');
-  await chooseSuggestion('Potato mash', 'Add food item');
-  await saveFood();
+  // 새 음식은 추천을 연결하는 즉시 목록에 추가되고 편집창이 닫힌다.
+  await click(control(modal(), 'button', 'Link a saved suggestion'));
+  await waitForModal('Saved suggestions');
+  await click(control(modal(), 'radio', 'Potato mash'));
+  await click(control(modal(), 'button', 'Link suggestion'));
+  await waitFor(() => !document.querySelector('[role="dialog"]'));
   const original = await readMealDraft('1');
   await click(control(app, 'button', 'Save as Draft & Exit'));
   await waitFor(() => app.pathname === '/home' && control(app, 'button', 'Log new meal'));

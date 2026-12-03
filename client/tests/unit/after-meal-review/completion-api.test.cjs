@@ -11,6 +11,8 @@
 // Changed: 음식 편집 API와 리뷰 완료 API 검증을 행동별로 분리
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 사용자 지정 사유 저장과 복원 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 const { test } = require("node:test");
 
 const assert = require("node:assert/strict");
@@ -170,7 +172,7 @@ test("ingredient difficulties survive API saving and restore to their own review
   draft.difficulties[ingredientId] = addDifficulty(
     [],
     "texture",
-    "firm",
+    "hard",
     "",
     "hardness",
   );
@@ -182,7 +184,7 @@ test("ingredient difficulties survive API saving and restore to their own review
       {
         ingredient_id: "212",
         outcome: "UNTOUCHED",
-        difficulty_reasons: ["TEXTURE.HARDNESS.FIRM"],
+        difficulty_reasons: ["TEXTURE.HARDNESS.HARD"],
       },
     ]);
     return reviewResponse(response, body);
@@ -192,7 +194,7 @@ test("ingredient difficulties survive API saving and restore to their own review
   assert.equal(restored.outcomes[0].ingredients[0].selected, true);
   assert.equal(restored.difficulties[ingredientId][0].category, "texture");
   assert.equal(restored.difficulties[ingredientId][0].subcategory, "hardness");
-  assert.equal(restored.difficulties[ingredientId][0].value, "firm");
+  assert.equal(restored.difficulties[ingredientId][0].value, "hard");
   assert.equal(restored.difficulties["2"][0].category, "smell");
   assert.deepEqual(
     prepareReviewWrite(reviewFromDraft(restored, meal), saved),
@@ -204,7 +206,7 @@ for (const [category, value, note, subcategory, reason] of [
   ["tasteType", "sweet", "단맛 메모", undefined, "TASTE.SWEET"],
   ["color", "other", "보라색", undefined, 'CUSTOM:["COLOR",null,"보라색"]'],
   ["arrangement", "other", "소스: 한쪽에 몰림\n음식 위에 있음", undefined, 'CUSTOM:["ARRANGEMENT",null,"소스: 한쪽에 몰림\\n음식 위에 있음"]'],
-  ["texture", "firm", "씹기 어려움", "hardness", "TEXTURE.HARDNESS.FIRM"],
+  ["texture", "hard", "씹기 어려움", "hardness", "TEXTURE.HARDNESS.HARD"],
   ["notSure", "notSure", "확인 필요", undefined, "NOT_SURE"],
 ]) {
   test(`${category}/${value}: food and ingredient reason codes and custom text survive repeated API saves`, async () => {

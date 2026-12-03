@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 추천 연결의 저장·취소 후 재선택·음식 간 이동·개별 해제 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 새 음식의 추천 연결 시 추천 음식 자동 추가 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -107,14 +109,42 @@ test('추천 변경을 취소하고 목록을 다시 열면 기존 추천이 선
   }
 });
 
-test('새 음식 편집을 취소하면 음식과 임시 연결이 남지 않고 기존 음식의 연결은 유지된다', async t => {
+test('새 음식에 추천을 연결하면 추천 음식 이름으로 목록에 바로 추가·연결되고 편집창이 닫힌다', async t => {
+  const original = linkingDraft([link(0, 'rice')]);
+  const h = await start(t, original);
+  await act(async () => h.current.edit());
+  const newId = h.current.draft.editingFood.id;
+  await select(h, '32');
+  assert.equal(h.current.suggestionLinking.pickerOpen, false);
+  const added = { id: newId, name: 'Soft carrot', ingredients: [], preparation: '', servingNote: '',
+    source: 'parent', confirmed: true };
+  await expectStored(h, { ...original, foods: [...original.foods, added], editingFood: null,
+    editingSuggestionLink: null, suggestionLinks: [link(0, 'rice'), link(1, newId)] });
+});
+
+test('이름·재료를 적은 새 음식에 추천을 연결하면 적은 값을 유지한 채 추가되고, 추천의 기존 연결은 새 음식으로 옮겨진다', async t => {
+  const original = linkingDraft([link(0, 'rice')]);
+  const h = await start(t, original);
+  await act(async () => h.current.edit());
+  const newId = h.current.draft.editingFood.id;
+  await act(async () => h.current.changeFood({ name: ' My mash ', ingredients: ['Butter'], servingNote: 'Warm' }));
+  await select(h, '31');
+  assert.equal(h.current.draft.editingFood, null);
+  assert.deepEqual(h.current.draft.foods.at(-1), { id: newId, name: 'My mash', ingredients: ['Butter'],
+    preparation: '', servingNote: 'Warm', source: 'parent', confirmed: true });
+  assert.deepEqual(h.current.draft.foods.slice(0, -1), original.foods);
+  assert.deepEqual(h.current.draft.suggestionLinks, [link(0, newId)]);
+});
+
+test('추천을 연결하지 않은 새 음식 편집을 취소하면 음식과 연결이 남지 않고 기존 음식의 연결은 유지된다', async t => {
   const original = linkingDraft([link(0, 'rice')]);
   const h = await start(t, original);
   for (const close of ['cancelEdit', 'back']) {
     await act(async () => h.current.edit());
-    const newId = h.current.draft.editingFood.id;
-    await select(h, '31');
-    assert.deepEqual(h.current.draft.editingSuggestionLink, link(0, newId));
+    await act(async () => h.current.changeFood({ name: 'Discarded' }));
+    await act(async () => h.current.suggestionLinking.onOpenPicker());
+    await act(async () => h.current.suggestionLinking.onSelectSuggestion('32'));
+    await act(async () => h.current.suggestionLinking.onClosePicker());
     await act(async () => h.current[close]());
     await expectStored(h, original);
   }

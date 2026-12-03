@@ -4,6 +4,8 @@
 // Changed: Unit 테스트를 담당 기능·공통 컴포넌트 폴더로 이동
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 사용자 지정 사유 변환 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 식감 사유의 표시용 변환 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -23,14 +25,25 @@ function allTags() {
   return tags;
 }
 
-test('every selectable difficulty maps to one of the 77 server reasons and back', () => {
+test('every selectable difficulty maps to a distinct server reason and back', () => {
   const tags = allTags();
   const reasons = tags.map(toDifficultyReason);
-  assert.equal(reasons.length, 77);
-  assert.equal(new Set(reasons).size, 77);
+  assert.equal(reasons.length, 68);
+  assert.equal(new Set(reasons).size, 68);
   for (const [index, reason] of reasons.entries()) {
     assert.match(reason, /^[A-Z_]+(\.[A-Z_]+){0,2}$/);
     assert.deepEqual(fromDifficultyReason(reason), tags[index]);
+  }
+});
+
+test('a stored reason that is no longer selectable still converts for display', () => {
+  for (const [subcategory, value] of [
+    ['oiliness', 'greasy'], ['hardness', 'firm'], ['breaking', 'brittle'], ['stickiness', 'gummy'], ['thickness', 'fluid'],
+    ['thickness', 'viscous'], ['graininess', 'gritty'], ['graininess', 'sandy'], ['graininess', 'mealy'],
+  ]) {
+    const tag = { category: 'texture', subcategory, value };
+    assert.deepEqual(fromDifficultyReason(toDifficultyReason(tag)), tag);
+    assert.equal(textureQuestions[subcategory].includes(value), false);
   }
 });
 

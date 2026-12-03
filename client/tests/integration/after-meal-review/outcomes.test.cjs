@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 결과 선택·변경·재선택 유지와 재료 답변 복원·미응답 재료 해제 후 진행 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor } = require('../../helpers/meal-checkin-screen.cjs');
@@ -45,7 +47,7 @@ function expectSelected(app, name, expected) {
     .map(node => node.textContent), expected === null ? [] : [expected]);
 }
 async function expectOutcomes(app) {
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   assert.equal(app.pathname, '/after-meal-review');
   assert.equal(new URL(window.location.href).searchParams.get('mealId'), '10');
 }
@@ -54,12 +56,12 @@ async function expectBlocked(app) {
   assert.equal(next.getAttribute('aria-disabled'), 'true');
   await click(next);
   await expectOutcomes(app);
-  assert.equal(app.container.textContent.includes('What made this food difficult?'), false);
+  assert.equal(app.container.textContent.includes('Difficulty Reasons'), false);
 }
 async function continueToDifficulties(app, names) {
   assert.notEqual(control(app, 'button', 'Continue').getAttribute('aria-disabled'), 'true');
   await click(control(app, 'button', 'Continue'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.equal(app.pathname, '/after-meal-review');
   assert.equal(new URL(window.location.href).searchParams.get('mealId'), '10');
   for (const name of names) assert.ok(app.container.textContent.includes(name));

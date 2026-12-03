@@ -4,6 +4,8 @@
 // Changed: Trying 상태와 음식 연결·해제·Undo 흐름 분리
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천 응답의 음식 이름을 체크인 선택지 제목으로 지정
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Try 진입 시 추천 음식 자동 추가·연결 흐름 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -57,7 +59,8 @@ async function mountCheckin(t, { delaySuggestions = false } = {}) {
     harness.current.props.onUpdate({ mealType: 'lunch', setting: 'home', mealDate: '2026-10-23' });
     harness.current.props.onGo('foods');
   });
-  if (!delaySuggestions) await waitFor(() => harness.current.props.suggestions[0]?.title === 'Rice');
+  // 음식 목록 단계에서 추천 목록이 있으면 추천 음식이 자동으로 추가·연결된다.
+  if (!delaySuggestions) await waitFor(() => harness.current.props.draft.suggestionLinks?.[0]?.suggestionId === '31');
   return { harness, requests, resolveSuggestions: () => suggestionsGate.resolve(suggestions) };
 }
 async function addFood(harness) {
@@ -69,22 +72,51 @@ async function saveCheckin(harness) {
   await waitFor(() => harness.current.props.draft.step === 'complete');
 }
 
-test('Trying을 해제하고 식사를 저장하면 기존 음식의 추천 연결이 삭제되고 서버 요청에서도 제외된다', async t => {
+test('Try로 시작하면 추천 음식이 이름·재료와 함께 자동으로 추가·연결되고, 새 음식 편집창에는 추천이 채워지지 않는다', async t => {
   const { harness, requests } = await mountCheckin(t);
+  const { foods, suggestionLinks } = harness.current.props.draft;
+  assert.deepEqual(foods.map(food => [food.name, food.ingredients, food.confirmed]), [['Rice', ['Potato'], true]]);
+  assert.deepEqual(suggestionLinks.map(link => [link.suggestionId, link.foodId]), [['31', foods[0].id]]);
+  const stored = await readMealDraft('1');
+  assert.deepEqual([stored.foods, stored.suggestionLinks], JSON.parse(JSON.stringify([foods, suggestionLinks])));
   await addFood(harness);
-  assert.equal(harness.current.props.draft.editingSuggestionLink.suggestionId, '31');
+  assert.equal(harness.current.props.draft.editingSuggestionLink, null);
   await act(async () => harness.current.props.onSaveFood());
+  assert.deepEqual(harness.current.props.draft.foods.map(food => food.name), ['Rice', 'Soup']);
+  await saveCheckin(harness);
+  assert.deepEqual(requests[0].foods.map(food => [food.name, food.food_recommendation_ids]),
+    [['Rice', ['31']], ['Soup', []]]);
+});
+
+test('자동 추가된 추천 음식을 지우면 다시 추가되지 않고 Undo로 음식과 연결이 함께 복원된다', async t => {
+  const { harness } = await mountCheckin(t);
+  const food = harness.current.props.draft.foods[0];
+  await act(async () => harness.current.props.onRemove(food.id));
+  assert.deepEqual(harness.current.props.draft.foods, []);
+  assert.deepEqual(harness.current.props.draft.suggestionLinks, []);
+  await act(async () => harness.current.props.onGo('photo'));
+  await act(async () => harness.current.props.onGo('foods'));
+  assert.deepEqual(harness.current.props.draft.foods, []);
+  await act(async () => harness.current.props.onUndoRemove());
+  assert.deepEqual(harness.current.props.draft.foods, [food]);
+  assert.deepEqual(harness.current.props.draft.suggestionLinks.map(link => [link.suggestionId, link.foodId]),
+    [['31', food.id]]);
+});
+
+test('Trying을 해제하고 식사를 저장하면 자동 추가된 음식은 남고 추천 연결만 삭제되어 서버 요청에서도 제외된다', async t => {
+  const { harness, requests } = await mountCheckin(t);
   assert.equal(harness.current.props.draft.suggestionLinks[0].suggestionId, '31');
   await act(async () => harness.current.props.tryingSuggestion.onToggle());
   assert.equal(harness.current.props.tryingSuggestion.checked, false);
   assert.deepEqual((await readMealDraft('1')).suggestionLinks, []);
+  assert.deepEqual((await readMealDraft('1')).foods.map(food => food.name), ['Rice']);
   await saveCheckin(harness);
   assert.equal(requests.length, 1);
-  assert.deepEqual(requests[0].foods[0].food_recommendation_ids, []);
+  assert.deepEqual(requests[0].foods.map(food => [food.name, food.food_recommendation_ids]), [['Rice', []]]);
   assert.equal((await readMealDraft('1')).step, 'complete');
 });
 
-test('Trying을 해제하면 편집 중 연결이 지워지고 늦은 추천 응답에도 복원되지 않으며 다시 선택하면 연결할 수 있다', async t => {
+test('Trying을 해제하면 늦은 추천 응답에도 연결·음식이 생기지 않고, 다시 선택하면 추천 음식이 추가·연결된다', async t => {
   const { harness, resolveSuggestions } = await mountCheckin(t, { delaySuggestions: true });
   await addFood(harness);
   await act(async () => harness.current.props.tryingSuggestion.onToggle());
@@ -92,17 +124,17 @@ test('Trying을 해제하면 편집 중 연결이 지워지고 늦은 추천 응
   await waitFor(() => harness.current.props.suggestions.length === 1);
   assert.equal(harness.current.props.draft.editingSuggestionLink, null);
   await act(async () => harness.current.props.onCancelFood());
+  assert.deepEqual(harness.current.props.draft.foods, []);
   await act(async () => harness.current.props.tryingSuggestion.onToggle());
-  await addFood(harness);
-  assert.equal(harness.current.props.draft.editingSuggestionLink.suggestionId, '31');
+  await waitFor(() => harness.current.props.draft.suggestionLinks?.[0]?.suggestionId === '31');
+  assert.deepEqual(harness.current.props.draft.foods.map(food => food.name), ['Rice']);
   await act(async () => harness.current.props.tryingSuggestion.onToggle());
-  assert.equal((await readMealDraft('1')).editingSuggestionLink, null);
+  assert.deepEqual((await readMealDraft('1')).suggestionLinks, []);
+  assert.deepEqual((await readMealDraft('1')).foods.map(food => food.name), ['Rice']);
 });
 
 test('편집창의 추천 해제를 취소하면 연결을 유지하고 저장하면 Trying도 해제되어 식사 저장 요청에서 제외된다', async t => {
   const { harness, requests } = await mountCheckin(t);
-  await addFood(harness);
-  await act(async () => harness.current.props.onSaveFood());
   const food = harness.current.props.draft.foods[0];
   await act(async () => harness.current.props.onEdit(food));
   await act(async () => harness.current.props.suggestionLinking.onUnlink('31'));
@@ -120,8 +152,6 @@ test('편집창의 추천 해제를 취소하면 연결을 유지하고 저장�
 
 test('음식 카드에서 추천을 해제하면 Trying도 해제되고 다시 선택한 뒤 식사를 저장하면 추천이 연결된다', async t => {
   const { harness, requests } = await mountCheckin(t);
-  await addFood(harness);
-  await act(async () => harness.current.props.onSaveFood());
   await act(async () => harness.current.props.suggestionLinking.onUnlink('31'));
   assert.equal(harness.current.props.tryingSuggestion.checked, false);
   assert.deepEqual((await readMealDraft('1')).suggestionLinks, []);
@@ -133,8 +163,6 @@ test('음식 카드에서 추천을 해제하면 Trying도 해제되고 다시 �
 
 test('음식 삭제 후 Trying을 해제하고 Undo를 누르면 음식만 복원되고 추천 연결은 없다', async t => {
   const { harness } = await mountCheckin(t);
-  await addFood(harness);
-  await act(async () => harness.current.props.onSaveFood());
   const food = harness.current.props.draft.foods[0];
   await act(async () => harness.current.props.onRemove(food.id));
   await act(async () => harness.current.props.tryingSuggestion.onToggle());

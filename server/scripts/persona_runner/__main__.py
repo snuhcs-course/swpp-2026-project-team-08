@@ -2,6 +2,8 @@
 # Changed: 페르소나 러너 CLI 명령 제공
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: usage 명령
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤
 
 import argparse
 import subprocess
@@ -38,7 +40,11 @@ def parser() -> argparse.ArgumentParser:
     action = command.add_parser("record-action", help="팀원이 수행한 행동과 앱 결과 기록")
     action.add_argument("--run", required=True)
     action.add_argument("--status", choices=("performed", "different", "blocked"), required=True)
-    action.add_argument("--note", required=True, help="실제 수행한 행동 또는 막힌 이유")
+    action.add_argument(
+        "--note",
+        required=True,
+        help="실제로 한 행동 또는 멈춘 지점 (1인칭으로 짧게, 이유·해석 없이)",
+    )
     action.add_argument("--observation", help="앱에 표시된 결과")
     action.add_argument("--finish", action="store_true", help="팀원이 이번 화면 실행을 종료")
 

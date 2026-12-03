@@ -2,6 +2,8 @@
 # Changed: 화면 단계와 추천 카드 및 인터뷰 전이 구현
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤
 
 from pathlib import Path
 from uuid import uuid4
@@ -77,7 +79,7 @@ def record_action(
     finish: bool,
 ) -> dict:
     if status not in {"performed", "different", "blocked"} or not nonempty(note):
-        raise ValueError("수행 상태와 실제 행동 또는 막힌 이유를 입력하세요.")
+        raise ValueError("수행 상태와 실제로 한 행동 또는 멈춘 지점을 입력하세요.")
     reject_credentials([note, observation])
     with open_run(root, run_id, "ui") as (run, _):
         steps = read_steps(run)

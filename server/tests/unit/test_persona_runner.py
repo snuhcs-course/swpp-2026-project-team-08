@@ -2,6 +2,8 @@
 # Changed: 페르소나 실행 상태와 로컬 서비스 재사용 검증
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: JSON 모드, 코드 펜스 응답, Metro 환경, 사용량 기록 검증
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증
 
 import base64
 import json
@@ -73,7 +75,10 @@ def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
     assert selected_model == MODEL
     assert invoke.call_args.kwargs["json_output"] is True
     assert "흰밥과 구운 당근" in prompt
-    assert "과거 식사를 추가로 입력하지 마세요" in prompt
+    assert "이번 단계의 행동을 하나만 제안하세요" in prompt
+    assert "understood는 화면에서 이해한 내용입니다" in prompt
+    assert "팀원" not in prompt
+    assert "추천 카드를" not in prompt
     assert "{{current_screen}}" not in prompt
     assert url.startswith("data:image/png;base64,")
     assert base64.b64decode(url.split(",", 1)[1]) == PNG
@@ -134,6 +139,9 @@ def test_minwoo_recommendation_interview_preserves_app_payload(tmp_path):
     assert "json_output" not in invoke.call_args.kwargs
     assert "소량의 구운 당근" in prompt
     assert "저장하고 싶은가요?" in prompt
+    assert "추천 카드를 평소 장보기·조리·식사 여건과 비교하세요" in prompt
+    assert "이번 단계의 행동" not in prompt
+    assert "응답 형식" not in prompt
     assert "user_id" not in prompt
     assert (run / metadata["inputs"]["review_notes"]).read_text().strip() not in prompt
     assert (run / metadata["inputs"]["rubric"]).read_text().strip() not in prompt
@@ -200,6 +208,25 @@ def fake_openrouter(monkeypatch, key: str, raw: str, **extra) -> Mock:
     http = Mock(return_value=response)
     monkeypatch.setattr(model, "urlopen", http)
     return http
+
+
+REMOVED_PERSONA_RULES = (
+    "처음 쓰는",
+    "저장 완료를 가정",
+    "[매 화면 응답 형식]",
+    "과거 사례를 이번 끼니의 기록으로 입력하지 마세요",
+    "직접 관찰했거나 전달받은 내용까지만",
+    "이유를 모르는 경우를 구분하세요",
+    "건너뛸 수 있는지 살피고",
+    "저장할 의향과 실제로 시도한 기록을 구분",
+    "추천이 아직 보이지 않으면",
+)
+
+
+@pytest.mark.parametrize("persona", sorted((PACKAGE / "inputs" / "personas").glob("*.txt")))
+def test_persona_files_omit_removed_common_rules(persona):
+    text = persona.read_text(encoding="utf-8")
+    assert [rule for rule in REMOVED_PERSONA_RULES if rule in text] == []
 
 
 def test_openrouter_sends_an_image_attachment(monkeypatch):

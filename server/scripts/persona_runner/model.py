@@ -2,6 +2,8 @@
 # Changed: OpenRouter 이미지 호출과 페르소나 프롬프트 구성
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 화면 응답 JSON 모드와 코드 펜스 허용, 사용량 보고
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거
 
 import base64
 import json
@@ -57,16 +59,18 @@ def screen_prompt(template: str, case: dict, history: list[dict]) -> str:
     persona = render_persona(template, case, "첨부한 현재 스크린샷을 보세요.")
     actions = json.dumps(history, ensure_ascii=False)
     return (
-        f"{persona}\n\n[팀원의 실제 행동과 화면 결과]\n{actions}\n\n"
-        "이번 끼니에는 위 시나리오에 적힌 사실만 사용하세요. 과거 식사를 추가로 입력하지 마세요.\n"
-        "화면 응답 항목 순서대로 understood, next_action, reason, unknown_or_burden, state "
-        "필드를 가진 한국어 JSON 객체 하나만 출력하세요.\n"
-        "next_action은 화면에 있는 버튼·선택지 문구와 필요한 입력값을 담은 한 단계입니다. "
-        "제안할 행동이 없으면 null을 사용하세요. 그 외 내용 필드는 문자열이며, "
-        "모르는 정보나 부담이 없으면 unknown_or_burden에 ‘없음’을 쓰세요.\n"
+        f"{persona}\n\n[지금까지 내가 한 행동과 화면 결과]\n{actions}\n\n"
+        "화면에 보이는 문구나 요소를 근거로 이번 단계의 행동을 하나만 제안하세요. "
+        "보이지 않는 기능을 가정하지 마세요. "
+        "과업을 끝냈거나 진행이 막혔다면 그 상태와 이유를 말하세요.\n"
+        "understood, next_action, reason, unknown_or_burden, state 필드를 이 순서로 가진 "
+        "한국어 JSON 객체 하나만 출력하세요.\n"
+        "understood는 화면에서 이해한 내용입니다. next_action은 화면에 있는 버튼·선택지 문구와 "
+        "필요한 입력값을 담은 한 단계이며, 제안할 행동이 없으면 null을 사용하세요. "
+        "reason은 그 행동을 고른 이유입니다. unknown_or_burden은 모르는 정보 또는 입력이 "
+        "부담스러운 부분이며, 없으면 ‘없음’을 쓰세요. next_action 외의 내용 필드는 문자열입니다.\n"
         "state는 진행 가능이면 in_progress, 막혔으면 blocked, 과업 완료를 확인했으면 "
-        "completed를 사용하세요. blocked 또는 completed에는 next_action이 null입니다. "
-        "팀원이 최종 종료를 결정합니다."
+        "completed를 사용하세요. blocked 또는 completed에는 next_action이 null입니다."
     )
 
 
@@ -74,8 +78,8 @@ def interview_prompt(template: str, case: dict, card: dict, questions: str) -> s
     persona = render_persona(template, case, json.dumps(card, ensure_ascii=False))
     return (
         f"{persona}\n\n[후속 질문]\n{questions}\n\n"
-        "이번에는 화면 응답 형식을 생략하고 세 질문에 한 번에 한국어로 번호를 붙여 답하세요. "
-        "저장 의향과 실제 시도를 구분하고, 시도했다는 정보가 없으면 실제 사용을 꾸며내지 마세요."
+        "추천 카드를 평소 장보기·조리·식사 여건과 비교하세요. "
+        "세 질문에 한 번에 한국어로 번호를 붙여 답하세요."
     )
 
 

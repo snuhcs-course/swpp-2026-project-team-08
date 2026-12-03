@@ -5,7 +5,7 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
 #   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증,
-#   leave·finish·상한 실행 종료 검증
+#   leave·finish·상한 실행 종료, 페르소나 관점 단계 이력 검증
 
 import base64
 import json
@@ -113,7 +113,8 @@ def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
     prompt = invoke.call_args.args[1]
     assert "‘사진 건너뛰기’를 눌렀어요." in prompt
     assert "입력 화면이 열렸어요." not in prompt and "observation" not in prompt
-    assert IN_PROGRESS["next_action"]["expected"] not in prompt
+    assert IN_PROGRESS["next_action"]["expected"] in prompt
+    assert '"result": "differently"' in prompt
     assert read_steps(run)[0]["action"]["observation"] == "입력 화면이 열렸어요."
     failed = [json.loads(line) for line in (run / "failed_steps.jsonl").read_text().splitlines()]
     assert [entry["step"] for entry in failed] == [1, 1]
@@ -565,17 +566,87 @@ def test_screen_prompt_describes_action_fields_and_states():
     assert "next_action is null" not in prompt and "use null if there is no action" not in prompt
 
 
-def test_screen_prompt_never_shows_the_observation():
-    history = [
-        {"status": "performed", "note": "I tapped Dinner", "observation": "HIDDEN-NOTE"},
-        {"status": "blocked", "note": "I could not find Save", "observation": None},
-    ]
-    prompt = model.screen_prompt(
-        "{{task}} {{scenario}} {{current_screen}}", {"task": "t", "scenario": "s"}, history
+def recorded(number: int, status: str, note: str | None, **response) -> dict:
+    observation = f"HIDDEN-OBSERVATION-{number}" if status != "not_done" else None
+    return {
+        "step": number,
+        "response": {**IN_PROGRESS, **response},
+        "action": {
+            "status": status,
+            "note": note,
+            "observation": observation,
+            "recorded_at": "2026-12-04T20:00:00+09:00",
+            "finished": status == "not_done",
+            "end_reason": "teammate" if status == "not_done" else None,
+        },
+    }
+
+
+def history_prompt(steps: list[dict]) -> str:
+    return model.screen_prompt(
+        "{{task}} {{scenario}} {{current_screen}}", {"task": "t", "scenario": "s"}, steps
     )
-    assert "HIDDEN-NOTE" not in prompt and "observation" not in prompt
-    assert "I tapped Dinner" in prompt and "I could not find Save" in prompt
-    assert history[0]["observation"] == "HIDDEN-NOTE"
+
+
+def test_step_history_maps_every_recorded_step_from_the_persona_view():
+    steps = [
+        recorded(1, "performed", "I tapped Add food"),
+        recorded(2, "different", "I tapped Skip photo"),
+        recorded(3, "blocked", "I could not find Save", state="blocked"),
+        recorded(4, "performed", "I scrolled down", next_action=action("scroll", direction="down")),
+        recorded(5, "not_done", None, state="completed"),
+    ]
+    history = model.step_history(steps)
+    assert [item["step"] for item in history] == [1, 2, 3, 4, 5]
+    assert [item["result"] for item in history] == [
+        "as_suggested",
+        "differently",
+        "not_done",
+        "as_suggested",
+        "not_done",
+    ]
+    assert history[0] == {
+        "step": 1,
+        "your_suggestion": IN_PROGRESS["next_action"],
+        "your_state": "in_progress",
+        "result": "as_suggested",
+    }
+    assert history[1]["what_you_did"] == "I tapped Skip photo"
+    assert history[2] == {
+        "step": 3,
+        "your_suggestion": IN_PROGRESS["next_action"],
+        "your_state": "blocked",
+        "result": "not_done",
+        "what_you_did": "I could not find Save",
+    }
+    assert history[3]["your_suggestion"]["direction"] == "down"
+    assert "what_you_did" not in history[3]
+    assert history[4]["what_you_did"] is None and history[4]["your_state"] == "completed"
+
+
+def test_screen_prompt_shows_all_steps_without_observation_or_operator_details():
+    steps = [recorded(number, "performed", f"I did step {number}") for number in range(1, 6)]
+    steps[1] = recorded(2, "different", "I tapped Back instead")
+    prompt = history_prompt(steps)
+    history = json.loads(prompt.split("[What I have done so far]\n", 1)[1].split("\n", 1)[0])
+    assert [item["step"] for item in history] == [1, 2, 3, 4, 5]
+    assert "I tapped Back instead" in prompt and "I did step 1" not in prompt
+    assert "HIDDEN-OBSERVATION" not in prompt and "observation" not in prompt
+    allowed = {"step", "your_suggestion", "your_state", "result", "what_you_did"}
+    assert all(set(item) <= allowed for item in history)
+    for apparatus in ("teammate", "operator", "tester", "real phone"):
+        assert apparatus not in prompt.lower()
+    assert steps[0]["action"]["observation"] == "HIDDEN-OBSERVATION-1"
+
+
+def test_screen_prompt_explains_results_without_assuming_failure():
+    prompt = history_prompt([recorded(1, "performed", "I tapped Add food")])
+    assert "as_suggested means the action was carried out as you described it" in prompt
+    assert "Compare it with what you expected from your last step." in prompt
+    first = history_prompt([])
+    assert "[What I have done so far]\n[]" in first and "last step" not in first
+    for banned in ("assume", "worked", "succeeded", "failed", "for example", "such as"):
+        assert banned not in prompt.replace("Do not assume features", "")
 
 
 def test_failed_step_drops_a_raw_reply_with_the_api_key(monkeypatch, tmp_path):

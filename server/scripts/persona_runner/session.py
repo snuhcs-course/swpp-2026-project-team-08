@@ -4,7 +4,7 @@
 # Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
-#   짧은 관찰 필수, leave·finish·상한에 따른 실행 종료와 종료 이유
+#   짧은 관찰 필수, leave·finish·상한에 따른 실행 종료와 종료 이유, 화면 프롬프트에 기록된 단계 전달
 
 from pathlib import Path
 from uuid import uuid4
@@ -75,7 +75,7 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         prompt = screen_prompt(
             snapshot_text(run, metadata, "persona"),
             metadata["case"],
-            [item["action"] for item in steps],
+            steps,
         )
         raw = None
         try:

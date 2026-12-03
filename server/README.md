@@ -21,7 +21,7 @@
 <!-- Changed: 페르소나 러너 사용량 기록 안내 -->
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
 <!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시, -->
-<!--   구조화된 행동·실패 응답·관찰 규칙, 그대로 실행 규칙과 실행 종료 조건 안내 -->
+<!--   구조화된 행동·실패 응답·관찰 규칙, 그대로 실행 규칙과 실행 종료 조건, 단계 이력 안내 -->
 
 # 서버
 
@@ -111,8 +111,8 @@ uv run python -m scripts.persona_runner finish --run "$RUN_ID"
 
 화면 모드에서는 `start`가 보여 주는 이번 한 끼를 사용한다. 제안을 읽고 앱을 직접 조작한 뒤 실제 행동과
 화면 결과를 남긴다. 다른 행동을 했다면 `different`, 진행하지 못했다면 `blocked`를 선택한다.
-`--note`는 영어 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면 멈춘 지점)을 영어
-1인칭으로 짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
+`--note`는 `different`·`blocked`일 때 영어 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면
+멈춘 지점)을 영어 1인칭으로 짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
 모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다.
 
 - `step`의 다음 행동은 모든 응답에 있는 `type`·`target`·`where`·`direction`·`input`·`expected`
@@ -125,6 +125,9 @@ uv run python -m scripts.persona_runner finish --run "$RUN_ID"
 - `--observation`은 `performed`·`different`에서 필수다. 행동 뒤의 결과를 확인하고, 사용자가 알아챘을
   변화(눈에 띄는 변화가 없으면 그 사실)만 120자 이내 한 줄로 쓴다. 관찰은 사람이 검토할 때만 쓰고
   페르소나에게 보내지 않는다.
+- 다음 화면 프롬프트에는 실행의 모든 단계가 페르소나의 제안(`expected` 포함)·판단·결과로 들어간다.
+  결과는 `performed`→`as_suggested`, `different`→`differently`, `blocked`와 `finish`가 만든
+  `not_done`→`not_done`이며, `as_suggested`가 아니면 `--note`를 함께 보낸다.
 - 제안이 틀려 보여도 그대로 실행하고 `performed`로 기록한다. `step`은 매번 이 규칙을 출력한다.
 - 실행은 다음 중 하나로 끝나고, 종료 이유(`end_reason`)는 마지막 행동 기록과 `run.json`의
   `end_reasons`(단계별 맵, 현재는 `main` 하나)에 남는다.

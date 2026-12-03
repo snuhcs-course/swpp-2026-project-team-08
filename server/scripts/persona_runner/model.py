@@ -5,7 +5,7 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거,
 #   페르소나 프롬프트 영어 번역, 모든 상태에서 필수인 구조화된 next_action(스크롤 방향,
-#   아이콘 target), 관찰 비노출
+#   아이콘 target), 관찰 비노출, 실행 전체 단계를 페르소나 관점으로 정리한 이력
 
 import base64
 import json
@@ -61,22 +61,48 @@ ACTION_TYPES = ("tap", "type", "scroll", "back", "wait", "leave")
 ACTION_FIELDS = {"type", "target", "where", "direction", "input", "expected"}
 DIRECTIONS = ("up", "down", "left", "right")
 STATES = ("in_progress", "blocked", "completed")
-# 팀원의 관찰은 사람이 검토할 때만 쓰고 페르소나에게 보내지 않는다.
-HIDDEN_ACTION_FIELDS = {"observation"}
+# 기록된 수행 상태를 페르소나가 보는 결과로 바꾼다. finish가 만든 not_done도 not_done이다.
+RESULTS = {
+    "performed": "as_suggested",
+    "different": "differently",
+    "blocked": "not_done",
+    "not_done": "not_done",
+}
 
 
-def persona_actions(history: list[dict]) -> list[dict]:
-    return [
-        {key: value for key, value in action.items() if key not in HIDDEN_ACTION_FIELDS}
-        for action in history
-    ]
+def step_history(steps: list[dict]) -> list[dict]:
+    """기록된 단계를 페르소나 관점의 이력으로 만든다. 관찰과 종료 정보는 넣지 않는다."""
+    history = []
+    for entry in steps:
+        result = RESULTS[entry["action"]["status"]]
+        item = {
+            "step": entry["step"],
+            "your_suggestion": entry["response"]["next_action"],
+            "your_state": entry["response"]["state"],
+            "result": result,
+        }
+        if result != "as_suggested":
+            item["what_you_did"] = entry["action"]["note"]
+        history.append(item)
+    return history
 
 
-def screen_prompt(template: str, case: dict, history: list[dict]) -> str:
+HISTORY_GUIDE = (
+    "Each entry is one of your earlier steps in this app. your_suggestion is the action you "
+    "chose then, including what you expected, and your_state is your judgement at that time. "
+    "result as_suggested means the action was carried out as you described it; differently "
+    "means something else was done instead, described in what_you_did; not_done means the "
+    "action was not carried out, and what_you_did says where it stopped. The attached "
+    "screenshot shows the screen now. Compare it with what you expected from your last step.\n"
+)
+
+
+def screen_prompt(template: str, case: dict, steps: list[dict]) -> str:
     persona = render_persona(template, case, "See the attached screenshot of the current screen.")
-    actions = json.dumps(persona_actions(history), ensure_ascii=False)
+    history = json.dumps(step_history(steps), ensure_ascii=False)
     return (
-        f"{persona}\n\n[What I have done so far]\n{actions}\n\n"
+        f"{persona}\n\n[What I have done so far]\n{history}\n\n"
+        f"{HISTORY_GUIDE if steps else ''}"
         "Based on the text and elements visible on the screen, suggest only one action for "
         "this step. Do not assume features you cannot see. "
         "If you have finished the task or are stuck, say so and why.\n"

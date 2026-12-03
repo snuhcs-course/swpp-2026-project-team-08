@@ -1,5 +1,5 @@
-# AI-generated with GPT-6 and GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
-# Changed: Isolate browser E2E DB, timestamps, and model fixtures
+# AI-generated with GPT-6 and GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+# Changed: Isolate browser E2E DB and support three generated recommendation cards
 
 """Run the real API against a disposable database for browser E2E tests."""
 
@@ -36,7 +36,7 @@ class _OffsetTimestamp(TypeDecorator[datetime]):
 
 
 def scripted_chat_model() -> ScriptedChatModel:
-    return ScriptedChatModel(drafts=[batch()])
+    return ScriptedChatModel(drafts=[batch("Rice porridge", "Soft rice balls", "Steamed rice")])
 
 
 def create_e2e_app() -> FastAPI:

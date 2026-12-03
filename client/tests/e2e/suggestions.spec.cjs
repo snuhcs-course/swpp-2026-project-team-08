@@ -1,5 +1,5 @@
-// AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
-// Changed: Exercise recommendation generation, saving, and linked meal check-in
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Verify batch generation and a linked meal with prefilled food
 
 const { expect, test } = require('@playwright/test');
 const { api, prepareAccount, logIn } = require('./meal-setup.cjs');
@@ -14,11 +14,14 @@ test('generates a suggestion, saves it with Use now, and records a linked meal',
   const suggestionsUrl = `${api}/suggestions`;
   const [generation] = await Promise.all([
     page.waitForResponse((response) =>
-      response.url() === suggestionsUrl && response.request().method() === 'POST'),
+      response.url() === `${suggestionsUrl}/batch` && response.request().method() === 'POST'),
     page.getByRole('button', { name: 'Get a suggestion', exact: true }).click(),
   ]);
   expect(generation.status()).toBe(201);
-  const suggestion = await generation.json();
+  const cards = await generation.json();
+  expect(cards).toHaveLength(3);
+  expect(new Set(cards.map(card => card.id)).size).toBe(3);
+  const [suggestion] = cards;
   const foodName = 'Rice porridge';
   expect(suggestion).toMatchObject({ status: 'PENDING', what_to_try: foodName, ingredients: ['Rice'] });
   await expect(page.getByText(foodName, { exact: true })).toBeVisible();
@@ -43,9 +46,7 @@ test('generates a suggestion, saves it with Use now, and records a linked meal',
   await page.getByText('Lunch', { exact: true }).click();
   await page.getByRole('button', { name: 'Continue to photo' }).click();
   await page.getByRole('button', { name: /Skip photo/ }).click();
-  await page.getByRole('button', { name: 'Add food item', exact: true }).click();
-  await page.getByPlaceholder('Enter food name').fill(foodName);
-  await page.getByRole('button', { name: 'Save food', exact: true }).click();
+  await expect(page.getByRole('button', { name: foodName, exact: true })).toBeVisible();
 
   const [written] = await Promise.all([
     page.waitForResponse((response) =>
@@ -60,7 +61,11 @@ test('generates a suggestion, saves it with Use now, and records a linked meal',
   expect(reread.status()).toBe(200);
   expect(await reread.json()).toMatchObject({
     id: meal.id,
-    foods: [{ name: foodName, recommendation_tries: [{ food_recommendation_id: suggestion.id }] }],
+    foods: [{
+      name: foodName,
+      ingredients: [{ name: 'Rice' }],
+      recommendation_tries: [{ food_recommendation_id: suggestion.id }],
+    }],
   });
   const tried = await request.get(suggestionsUrl, { headers: account.headers });
   expect(tried.status()).toBe(200);

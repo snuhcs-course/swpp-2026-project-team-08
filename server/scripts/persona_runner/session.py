@@ -4,7 +4,8 @@
 # Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
-#   짧은 관찰 필수, leave·finish·상한에 따른 실행 종료와 종료 이유, 화면 프롬프트에 기록된 단계 전달
+#   짧은 관찰 필수, leave·finish·상한에 따른 단계 종료와 종료 이유,
+#   화면 프롬프트에 기록된 단계 전달, 단계 전환과 현재 단계만의 상황·이력
 
 from pathlib import Path
 from uuid import uuid4
@@ -19,6 +20,14 @@ from .model import (
     screen_prompt,
     screen_response,
     screenshot_type,
+)
+from .phases import (
+    current_phase,
+    following_phase,
+    phase_case,
+    phase_finished,
+    step_cap,
+    steps_in_phase,
 )
 from .runs import (
     append_line,
@@ -35,25 +44,6 @@ from .usage import UsageMeter
 
 FAILED_STEPS = "failed_steps.jsonl"
 OBSERVATION_LIMIT = 120
-# 한 실행에서 받을 수 있는 화면 응답 수
-MAX_STEPS = 30
-# 처음 completed라고 판단한 뒤 더 받을 수 있는 화면 응답 수
-AFTER_COMPLETED_STEPS = 3
-# 종료 이유는 run.json의 end_reasons에 단계(phase)별로 남긴다. 지금은 단일 단계뿐이다.
-MAIN_PHASE = "main"
-
-
-def step_cap(steps: list[dict]) -> str | None:
-    """화면 응답 수가 상한에 닿았으면 해당 종료 이유를 돌려준다."""
-    if len(steps) >= MAX_STEPS:
-        return "step_cap"
-    states = [entry["response"]["state"] for entry in steps]
-    if (
-        "completed" in states
-        and len(states) - states.index("completed") - 1 >= AFTER_COMPLETED_STEPS
-    ):
-        return "after_completed_cap"
-    return None
 
 
 def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -> dict:
@@ -61,10 +51,18 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         steps = read_steps(run)
         if steps and steps[-1]["action"] is None:
             raise ValueError("다음 화면 전에 record-action으로 이전 단계의 수행 결과를 기록하세요.")
-        if steps and steps[-1]["action"]["finished"]:
+        phase = current_phase(metadata)
+        if phase_finished(steps, phase["id"]):
+            if following_phase(metadata) is not None:
+                raise ValueError(
+                    f"{phase['id']} 단계가 끝났습니다. next-phase로 다음 단계를 여세요."
+                )
             raise ValueError("이미 종료한 실행입니다. 새 실행은 start로 시작하세요.")
-        if cap := step_cap(steps):
-            raise ValueError(f"실행이 상한({cap})에 닿았습니다. finish --run으로 마치세요.")
+        current = steps_in_phase(steps, phase["id"])
+        if cap := step_cap(current):
+            raise ValueError(
+                f"{phase['id']} 단계가 상한({cap})에 닿았습니다. finish --run으로 마치세요."
+            )
         raw_image = read_file(image, "스크린샷", 10 * 1024 * 1024)
         extension, mime = screenshot_type(raw_image)
         number = len(steps) + 1
@@ -74,20 +72,21 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         captured_at = now()
         prompt = screen_prompt(
             snapshot_text(run, metadata, "persona"),
-            metadata["case"],
-            steps,
+            phase_case(metadata["case"], phase),
+            current,
         )
         raw = None
         try:
-            with UsageMeter(run, "step", metadata["model"]["id"], number) as meter:
+            with UsageMeter(run, "step", metadata["model"]["id"], number, phase["id"]) as meter:
                 raw = meter.call(invoke, prompt, image_url(raw_image, mime), json_output=True)
                 reject_credentials(raw)
                 response = screen_response(raw)
         except ValueError as exc:
-            record_failed_step(run, number, screenshot, raw, str(exc))
+            record_failed_step(run, number, phase["id"], screenshot, raw, str(exc))
             raise ValueError(f"화면 {number}단계 실패 ({screenshot.name}): {exc}") from None
         entry = {
             "step": number,
+            "phase": phase["id"],
             "captured_at": captured_at,
             "screenshot": screenshot.relative_to(run).as_posix(),
             "raw_response": raw,
@@ -99,7 +98,7 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
 
 
 def record_failed_step(
-    run: Path, number: int, screenshot: Path, raw: str | None, error: str
+    run: Path, number: int, phase: str, screenshot: Path, raw: str | None, error: str
 ) -> None:
     try:
         reject_credentials(raw)
@@ -107,6 +106,7 @@ def record_failed_step(
         raw = None
     entry = {
         "step": number,
+        "phase": phase,
         "failed_at": now(),
         "screenshot": screenshot.relative_to(run).as_posix(),
         "raw_response": raw,
@@ -142,41 +142,45 @@ def record_action(
         if steps[-1]["response"]["next_action"]["type"] == "leave":
             reason = "leave"
         elif finish:
-            reason = teammate_end_reason(steps)
+            reason = teammate_end_reason(steps, metadata)
         else:
             reason = None
         steps[-1]["action"] = {**action, **end_fields(reason)}
         write_steps(run, steps)
-        return close_run(run, metadata, steps[-1]["action"])
+        return close_phase(run, metadata, steps[-1]["action"])
 
 
-def teammate_end_reason(steps: list[dict]) -> str:
-    """팀원이 실행을 마칠 때, 상한에 닿아 마친 것이면 그 상한을 종료 이유로 남긴다."""
-    return step_cap(steps) or "teammate"
+def teammate_end_reason(steps: list[dict], metadata: dict) -> str:
+    """팀원이 단계를 마칠 때, 상한에 닿아 마친 것이면 그 상한을 종료 이유로 남긴다."""
+    return step_cap(steps_in_phase(steps, metadata["phase"])) or "teammate"
 
 
 def end_fields(reason: str | None) -> dict:
     return {"finished": reason is not None, "end_reason": reason}
 
 
-def close_run(run: Path, metadata: dict, action: dict) -> dict:
-    """실행이 끝났으면 종료 이유를 run.json의 end_reasons에 남긴다."""
+def close_phase(run: Path, metadata: dict, action: dict) -> dict:
+    """단계가 끝났으면 종료 이유를 run.json의 end_reasons에 더하고 팀원에게 보일 결과를 만든다."""
+    phase = current_phase(metadata)["id"]
+    upcoming = following_phase(metadata) if action["finished"] else None
     if action["finished"]:
-        end_reasons = {**metadata.get("end_reasons", {}), MAIN_PHASE: action["end_reason"]}
+        end_reasons = {**metadata.get("end_reasons", {}), phase: action["end_reason"]}
         write_json(run / "run.json", {**metadata, "end_reasons": end_reasons})
-    return action
+    return {**action, "phase": phase, "next_phase": upcoming["id"] if upcoming else None}
 
 
 def finish(root: Path, run_id: str) -> dict:
-    """팀원이 실행을 마친다. 수행하지 않은 제안이 남았으면 not_done으로 기록한다."""
+    """팀원이 현재 단계를 마친다. 수행하지 않은 제안이 남았으면 not_done으로 기록한다."""
     with open_run(root, run_id, "ui") as (run, metadata):
         steps = read_steps(run)
-        if not steps:
-            raise ValueError("기록된 화면이 없습니다.")
-        last = steps[-1]
-        if last["action"] is not None and last["action"]["finished"]:
-            raise ValueError("이미 끝난 실행입니다.")
-        ending = end_fields(teammate_end_reason(steps))
+        phase = current_phase(metadata)
+        current = steps_in_phase(steps, phase["id"])
+        if not current:
+            raise ValueError(f"{phase['id']} 단계에 기록된 화면이 없습니다.")
+        if phase_finished(steps, phase["id"]):
+            raise ValueError(f"이미 끝난 단계입니다 ({phase['id']}).")
+        last = current[-1]
+        ending = end_fields(teammate_end_reason(steps, metadata))
         if last["action"] is None:
             last["action"] = {
                 "status": "not_done",
@@ -188,7 +192,20 @@ def finish(root: Path, run_id: str) -> dict:
         else:
             last["action"] = {**last["action"], **ending, "finished_at": now()}
         write_steps(run, steps)
-        return close_run(run, metadata, last["action"])
+        return close_phase(run, metadata, last["action"])
+
+
+def next_phase(root: Path, run_id: str) -> dict:
+    """끝난 단계 다음 단계를 연다. 앞 단계가 어떻게 끝났는지는 따지지 않는다."""
+    with open_run(root, run_id, "ui") as (run, metadata):
+        phase = current_phase(metadata)
+        if not phase_finished(read_steps(run), phase["id"]):
+            raise ValueError(f"{phase['id']} 단계를 먼저 마치세요.")
+        upcoming = following_phase(metadata)
+        if upcoming is None:
+            raise ValueError("마지막 단계까지 끝난 실행입니다.")
+        write_json(run / "run.json", {**metadata, "phase": upcoming["id"]})
+        return upcoming
 
 
 def record_card(root: Path, run_id: str, source: Path) -> dict:

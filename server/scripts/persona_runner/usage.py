@@ -1,5 +1,7 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 모델 호출 횟수·토큰·비용 기록과 합계
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 화면 단계별 사용량 기록과 합계
 
 from collections.abc import Iterable
 from pathlib import Path
@@ -20,10 +22,11 @@ class UsageMeter:
         command: str,
         model: str,
         step: int | None = None,
+        phase: str | None = None,
     ) -> None:
         self.path = run / USAGE_FILE
         self.model = model
-        self.base = {"command": command, "step": step, "model_requested": model}
+        self.base = {"command": command, "step": step, "phase": phase, "model_requested": model}
         self.report: dict | None = None
 
     def observe(self, report: dict) -> None:
@@ -72,6 +75,14 @@ def summarize(entries: Iterable[dict]) -> dict:
         "cost_usd": round(sum(costs), 8),
         "cost_missing": len(entries) - len(costs),
     }
+
+
+def summarize_phases(entries: Iterable[dict]) -> dict[str, dict]:
+    phases: dict[str, list[dict]] = {}
+    for entry in entries:
+        if entry.get("phase"):
+            phases.setdefault(entry["phase"], []).append(entry)
+    return {phase: summarize(items) for phase, items in phases.items()}
 
 
 def usage_text(summary: dict) -> str:

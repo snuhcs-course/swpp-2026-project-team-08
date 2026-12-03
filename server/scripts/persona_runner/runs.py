@@ -2,6 +2,8 @@
 # Changed: 실행 입력 스냅샷과 상태 파일 저장
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 실행 폴더 확인 분리, JSON Lines 기록
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 화면 실행의 시작 단계 저장, 단계 기록 없는 이전 화면 실행 거부
 
 import fcntl
 import json
@@ -16,6 +18,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from .inputs import Case, object_json
+from .phases import case_phases, require_phase_records
 
 PACKAGE = Path(__file__).resolve().parent
 SERVER = PACKAGE.parents[1]
@@ -116,6 +119,8 @@ def start_run(root: Path, case: Case, app_version: str, model: str) -> tuple[Pat
             "started_at": now(),
             "model": {"provider": "openrouter", "id": model},
         }
+        if case.mode == "ui":
+            metadata["phase"] = case_phases(case.data)[0]["id"]
         write_json(staging / "run.json", metadata)
         write_steps(staging, [])
         (staging / "review.md").write_text(review_template(case, files), encoding="utf-8")
@@ -146,6 +151,8 @@ def open_run(root: Path, run_id: str, mode: str) -> Iterator[tuple[Path, dict]]:
         metadata = read_json(run / "run.json")
         if metadata["case"]["mode"] != mode:
             raise ValueError(f"이 명령은 {mode} 케이스에 사용합니다.")
+        if mode == "ui":
+            require_phase_records(metadata, read_steps(run))
         yield run, metadata
 
 

@@ -4,7 +4,7 @@
 # Changed: usage 명령
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤, --observation 안내, finish 명령,
-#   그대로 실행·leave·실행 종료 안내
+#   그대로 실행·leave·실행 종료 안내, next-phase 명령과 단계 안내, 단계별 사용량
 
 import argparse
 import subprocess
@@ -15,9 +15,10 @@ from .card import reject_credentials
 from .inputs import load_cases, nonempty
 from .launch import launch
 from .model import DEFAULT_MODEL
+from .phases import MAIN_PHASE
 from .runs import DEFAULT_RUNS, PACKAGE, json_text, run_path, start_run
-from .session import finish, interview, record_action, record_card, step
-from .usage import read_usage, summarize, usage_text
+from .session import finish, interview, next_phase, record_action, record_card, step
+from .usage import read_usage, summarize, summarize_phases, usage_text
 
 STEP_REMINDER = (
     "제안이 틀려 보여도 그대로 실행하고, --observation에는 사용자가 알아챈 결과를 120자 이내 "
@@ -25,12 +26,12 @@ STEP_REMINDER = (
 )
 LEAVE_REMINDER = (
     "페르소나가 앱을 떠납니다(leave). 앱을 닫거나 기기를 내려놓고 record-action으로 기록하면 "
-    "실행이 끝납니다."
+    "이 단계가 끝납니다."
 )
 END_REASON_TEXT = {
     "leave": "페르소나가 앱을 떠나",
     "teammate": "팀원이",
-    "step_cap": "실행 응답 수 상한에 닿아",
+    "step_cap": "단계 응답 수 상한에 닿아",
     "after_completed_cap": "completed 뒤 응답 수 상한에 닿아",
 }
 
@@ -65,12 +66,15 @@ def parser() -> argparse.ArgumentParser:
         "--observation",
         help="사용자가 알아챈 결과 한 줄, 120자 이내 (performed와 different에 필수, 검토용)",
     )
-    action.add_argument("--finish", action="store_true", help="팀원이 이번 화면 실행을 종료")
+    action.add_argument("--finish", action="store_true", help="이 기록으로 현재 단계를 마침")
 
     done = command.add_parser(
-        "finish", help="팀원이 화면 실행을 마침 (남은 제안은 not_done으로 기록)"
+        "finish", help="팀원이 현재 단계를 마침 (남은 제안은 not_done으로 기록)"
     )
     done.add_argument("--run", required=True)
+
+    phase = command.add_parser("next-phase", help="끝난 단계 다음의 상황을 공개하고 새 단계 시작")
+    phase.add_argument("--run", required=True)
 
     card = command.add_parser("record-card", help="홈에서 생성한 첫 카드 또는 실패 기록")
     card.add_argument("--run", required=True)
@@ -93,7 +97,11 @@ def announce_start(root: Path, args: argparse.Namespace) -> None:
     reject_credentials([args.app_version, args.model])
     run, metadata = start_run(root, cases[args.case], args.app_version, args.model)
     print(f"실행 ID: {metadata['run_id']}\n실행 폴더: {run}\n팀원 평가: {run / 'review.md'}")
-    if metadata["case"]["mode"] == "ui":
+    if metadata["case"]["mode"] == "ui" and "phases" in metadata["case"]:
+        phases = metadata["case"]["phases"]
+        print(f"단계: {' → '.join(phase['id'] for phase in phases)}")
+        print_phase(phases[0])
+    elif metadata["case"]["mode"] == "ui":
         print(f"과업: {metadata['case']['task']}\n시나리오: {metadata['case']['scenario']}")
     else:
         print(f"가상 계정 입력: {run / metadata['inputs']['fixture']}")
@@ -102,10 +110,21 @@ def announce_start(root: Path, args: argparse.Namespace) -> None:
         print("홈에서 ‘추천받기’를 누르고 첫 카드 또는 첫 실패를 record-card로 남기세요.")
 
 
+def print_phase(phase: dict) -> None:
+    print(f"현재 단계: {phase['id']}\n상황: {phase['situation']}\n시나리오: {phase['scenario']}")
+    print(f"팀원 시작 위치: {phase['start_hint']}")
+
+
 def action_message(result: dict) -> str:
     if not result["finished"]:
         return "실제 수행 결과를 저장했습니다."
-    return f"{END_REASON_TEXT[result['end_reason']]} 실행을 종료했습니다."
+    reason = END_REASON_TEXT[result["end_reason"]]
+    if result["phase"] == MAIN_PHASE:
+        return f"{reason} 실행을 종료했습니다."
+    ended = f"{reason} {result['phase']} 단계를 마쳤습니다."
+    if result["next_phase"]:
+        return f"{ended} 다음 단계 {result['next_phase']}는 next-phase로 시작하세요."
+    return f"{ended} 실행을 종료했습니다."
 
 
 def show_usage(root: Path, run_id: str | None) -> None:
@@ -117,6 +136,9 @@ def show_usage(root: Path, run_id: str | None) -> None:
     if run_id is None:
         print(f"실행 {len(runs)}개")
     print(usage_text(summarize(entries)), end="")
+    for phase, summary in summarize_phases(entries).items():
+        if phase != MAIN_PHASE:
+            print(f"[{phase}] " + usage_text(summary).replace("\n", " · ").rstrip(" ·"))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -144,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(action_message(result))
             case "finish":
                 print(action_message(finish(root, args.run)))
+            case "next-phase":
+                print_phase(next_phase(root, args.run))
             case "record-card":
                 result = record_card(root, args.run, args.card)
                 print(f"첫 카드 결과를 저장했습니다 ({result['status']}).")

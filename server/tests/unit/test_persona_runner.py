@@ -5,7 +5,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
 #   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증,
-#   leave·finish·상한 실행 종료, 페르소나 관점 단계 이력 검증
+#   leave·finish·상한 실행 종료, 페르소나 관점 단계 이력, 단계 전환·격리·상한·사용량,
+#   이전 형식 실행 거부 검증
 
 import base64
 import json
@@ -19,18 +20,18 @@ import pytest
 from scripts.persona_runner import launch as launcher
 from scripts.persona_runner import model
 from scripts.persona_runner.__main__ import main
-from scripts.persona_runner.inputs import load_cases
+from scripts.persona_runner.inputs import load_case, load_cases
+from scripts.persona_runner.phases import AFTER_COMPLETED_STEPS, MAX_STEPS
 from scripts.persona_runner.runs import PACKAGE, read_json, read_steps, start_run
 from scripts.persona_runner.session import (
-    AFTER_COMPLETED_STEPS,
-    MAX_STEPS,
     finish,
     interview,
+    next_phase,
     record_action,
     record_card,
     step,
 )
-from scripts.persona_runner.usage import read_usage, summarize
+from scripts.persona_runner.usage import read_usage, summarize, summarize_phases
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAF"
@@ -274,8 +275,9 @@ def test_persona_facing_case_and_interview_text_is_english():
     inputs = PACKAGE / "inputs"
     assert not HANGUL.search((inputs / "interview.txt").read_text(encoding="utf-8"))
     for case in load_cases(inputs).values():
-        assert not HANGUL.search(case.data["task"]), case.id
-        assert not HANGUL.search(case.data["scenario"]), case.id
+        for part in case.data.get("phases", [case.data]):
+            assert not HANGUL.search(part.get("situation", part.get("task", ""))), case.id
+            assert not HANGUL.search(part["scenario"]), case.id
 
 
 @pytest.mark.parametrize("fixture", sorted((PACKAGE / "inputs" / "fixtures").glob("*.json")))
@@ -788,3 +790,241 @@ def test_after_completed_cap_allows_only_a_few_more_steps(tmp_path):
     assert AFTER_COMPLETED_STEPS == 3
     assert finish(tmp_path, run.name)["end_reason"] == "after_completed_cap"
     assert read_json(run / "run.json")["end_reasons"] == {"main": "after_completed_cap"}
+
+
+PHASED = {
+    "id": "minwoo-meal-phased",
+    "mode": "ui",
+    "persona_id": "minwoo",
+    "persona": "personas/minwoo.txt",
+    "phases": [
+        {
+            "id": "before_meal",
+            "situation": "BEFORE-SITUATION",
+            "scenario": "BEFORE-SCENARIO",
+            "start_hint": "HINT-HOME",
+        },
+        {
+            "id": "after_meal",
+            "situation": "AFTER-SITUATION",
+            "scenario": "AFTER-SCENARIO",
+            "start_hint": "HINT-REOPEN",
+        },
+    ],
+}
+PHASE_ONE = {
+    **IN_PROGRESS,
+    "next_action": {**IN_PROGRESS["next_action"], "expected": "PHASE-ONE-EXPECTED"},
+}
+
+
+def phased_run(tmp_path):
+    case = load_case(PACKAGE / "inputs", PHASED)
+    run, metadata = start_run(tmp_path, case, "test-build", MODEL)
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    return run, metadata, image
+
+
+def test_phases_show_only_the_current_situation_and_history(tmp_path, capsys):
+    run, metadata, image = phased_run(tmp_path)
+    assert metadata["phase"] == "before_meal"
+    invoke = Mock(return_value=json.dumps(PHASE_ONE))
+    step(tmp_path, run.name, image, invoke)
+    first = invoke.call_args.args[1]
+    assert "BEFORE-SITUATION" in first and "BEFORE-SCENARIO" in first
+    assert "AFTER-" not in first and "HINT-" not in first
+    record_action(tmp_path, run.name, "performed", "I tapped Add food", "Form opened", False)
+    step(tmp_path, run.name, image, invoke)
+    assert "PHASE-ONE-EXPECTED" in invoke.call_args.args[1]
+    with pytest.raises(ValueError, match="먼저 마치세요"):
+        next_phase(tmp_path, run.name)
+    runs = ["--runs-dir", str(tmp_path)]
+    assert main([*runs, "finish", "--run", run.name]) == 0
+    assert "before_meal 단계를 마쳤습니다" in capsys.readouterr().out
+    assert read_json(run / "run.json")["end_reasons"] == {"before_meal": "teammate"}
+    with pytest.raises(ValueError, match="next-phase"):
+        step(tmp_path, run.name, image, invoke)
+
+    assert main([*runs, "next-phase", "--run", run.name]) == 0
+    printed = capsys.readouterr().out
+    assert "after_meal" in printed and "AFTER-SITUATION" in printed and "HINT-REOPEN" in printed
+    assert read_json(run / "run.json")["phase"] == "after_meal"
+    leave = {**IN_PROGRESS, "next_action": action("leave")}
+    later = Mock(return_value=json.dumps(leave))
+    step(tmp_path, run.name, image, later)
+    second = later.call_args.args[1]
+    assert "AFTER-SITUATION" in second and "BEFORE-" not in second
+    assert "PHASE-ONE-EXPECTED" not in second and "HINT-" not in second
+    stored = read_steps(run)
+    assert [entry["phase"] for entry in stored] == ["before_meal", "before_meal", "after_meal"]
+    assert stored[2]["step"] == 3
+    result = record_action(tmp_path, run.name, "performed", "I put the phone down", "Closed", False)
+    assert (result["phase"], result["end_reason"], result["next_phase"]) == (
+        "after_meal",
+        "leave",
+        None,
+    )
+    assert read_json(run / "run.json")["end_reasons"] == {
+        "before_meal": "teammate",
+        "after_meal": "leave",
+    }
+    with pytest.raises(ValueError, match="마지막 단계"):
+        next_phase(tmp_path, run.name)
+    with pytest.raises(ValueError, match="종료한 실행"):
+        step(tmp_path, run.name, image, invoke)
+
+
+def test_later_phase_prompt_has_no_earlier_phase_history(tmp_path):
+    run, _, image = phased_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(PHASE_ONE)))
+    record_action(tmp_path, run.name, "different", "PHASE-ONE-NOTE", "Nothing", False)
+    finish(tmp_path, run.name)
+    next_phase(tmp_path, run.name)
+    invoke = Mock(return_value=json.dumps(IN_PROGRESS))
+    step(tmp_path, run.name, image, invoke)
+    prompt = invoke.call_args.args[1]
+    assert "AFTER-SCENARIO" in prompt and "BEFORE-" not in prompt
+    assert "PHASE-ONE-EXPECTED" not in prompt and "PHASE-ONE-NOTE" not in prompt
+    assert "[What I have done so far]\n[]" in prompt and "last step" not in prompt
+
+
+@pytest.mark.parametrize("ending", ["leave", "blocked", "pending"])
+def test_next_phase_opens_whatever_the_earlier_phase_outcome(tmp_path, ending):
+    run, _, image = phased_run(tmp_path)
+    reply_body = {**IN_PROGRESS, "next_action": action("leave")} if ending == "leave" else PHASE_ONE
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(reply_body)))
+    if ending == "leave":
+        record_action(tmp_path, run.name, "blocked", "I could not leave", None, False)
+    elif ending == "blocked":
+        record_action(tmp_path, run.name, "blocked", "I could not find it", None, True)
+    else:
+        assert finish(tmp_path, run.name)["status"] == "not_done"
+    assert next_phase(tmp_path, run.name)["id"] == "after_meal"
+
+
+def test_caps_apply_per_phase(tmp_path):
+    run, _, image = phased_run(tmp_path)
+    replies = [COMPLETED] * (1 + AFTER_COMPLETED_STEPS) + [IN_PROGRESS]
+    invoke = Mock(side_effect=[json.dumps(item) for item in replies])
+    for _ in range(1 + AFTER_COMPLETED_STEPS):
+        step(tmp_path, run.name, image, invoke)
+        record_action(tmp_path, run.name, "performed", "I looked around", "Home screen", False)
+    with pytest.raises(ValueError, match=r"before_meal 단계가 상한\(after_completed_cap\)"):
+        step(tmp_path, run.name, image, invoke)
+    assert finish(tmp_path, run.name)["end_reason"] == "after_completed_cap"
+    next_phase(tmp_path, run.name)
+    assert step(tmp_path, run.name, image, invoke)["phase"] == "after_meal"
+
+
+def test_usage_and_failed_steps_record_the_phase(tmp_path, capsys):
+    run, _, image = phased_run(tmp_path)
+    usage_reply = Mock(return_value=json.dumps(IN_PROGRESS))
+
+    def metered(model_id, prompt, image_data, *, json_output=False, on_usage=None):
+        on_usage({**dict.fromkeys(model.USAGE_FIELDS), "outcome": "ok", "cost_usd": 0.001})
+        return usage_reply(model_id, prompt, image_data)
+
+    with pytest.raises(ValueError, match="화면 1단계 실패"):
+        step(tmp_path, run.name, image, Mock(return_value="not json"))
+    step(tmp_path, run.name, image, metered)
+    finish(tmp_path, run.name)
+    next_phase(tmp_path, run.name)
+    step(tmp_path, run.name, image, metered)
+    [failed] = [json.loads(line) for line in (run / "failed_steps.jsonl").read_text().splitlines()]
+    assert failed["phase"] == "before_meal"
+    entries = read_usage(run)
+    assert [entry["phase"] for entry in entries] == ["before_meal", "before_meal", "after_meal"]
+    by_phase = summarize_phases(entries)
+    assert set(by_phase) == {"before_meal", "after_meal"}
+    assert by_phase["after_meal"]["calls"] == 1
+    assert main(["--runs-dir", str(tmp_path), "usage", "--run", run.name]) == 0
+    printed = capsys.readouterr().out
+    assert "[before_meal]" in printed and "[after_meal]" in printed
+
+
+def test_unphased_ui_run_uses_a_single_main_phase(tmp_path):
+    run, image = screen_run(tmp_path)
+    assert read_json(run / "run.json")["phase"] == "main"
+    assert (
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))["phase"]
+        == "main"
+    )
+    with pytest.raises(ValueError, match="먼저 마치세요"):
+        next_phase(tmp_path, run.name)
+    record_action(tmp_path, run.name, "performed", "I tapped it", "Opened", True)
+    with pytest.raises(ValueError, match="마지막 단계"):
+        next_phase(tmp_path, run.name)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"task": "t"}, "task·scenario 없는 화면"),
+        ({"mode": "recommendation"}, "task·scenario 없는 화면"),
+        ({"phases": []}, "비어 있지 않은"),
+        ({"phases": [{**PHASED["phases"][0], "memory": "x"}]}, "start_hint만"),
+        ({"phases": [{**PHASED["phases"][0], "start_hint": ""}]}, "문자열"),
+        ({"phases": [{**PHASED["phases"][0], "id": "Before Meal"}]}, "phase ID"),
+        ({"phases": [PHASED["phases"][0], PHASED["phases"][0]]}, "중복"),
+        ({"phases": [{**PHASED["phases"][0], "id": "main"}, PHASED["phases"][1]]}, "예약"),
+    ],
+)
+def test_phase_definitions_are_validated(change, message):
+    with pytest.raises(ValueError, match=message):
+        load_case(PACKAGE / "inputs", {**PHASED, **change})
+
+
+def test_unphased_case_still_requires_task_and_scenario():
+    case = {key: value for key, value in PHASED.items() if key != "phases"}
+    with pytest.raises(ValueError, match="task와 scenario 또는 phases"):
+        load_case(PACKAGE / "inputs", case)
+
+
+def run_files(run: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(run).as_posix(): path.read_bytes()
+        for path in sorted(run.rglob("*"))
+        if path.is_file() and path.name != ".lock"
+    }
+
+
+@pytest.mark.parametrize("missing", ["run", "steps", "both"])
+def test_runs_without_phase_records_are_rejected_before_any_change(tmp_path, capsys, missing):
+    run, image = screen_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    metadata = read_json(run / "run.json")
+    if missing in {"run", "both"}:
+        del metadata["phase"]
+        (run / "run.json").write_text(json.dumps(metadata), encoding="utf-8")
+    if missing in {"steps", "both"}:
+        steps = read_steps(run)
+        del steps[0]["phase"]
+        (run / "steps.jsonl").write_text(
+            "".join(json.dumps(entry) + "\n" for entry in steps), encoding="utf-8"
+        )
+    before = run_files(run)
+    invoke = Mock(return_value=json.dumps(IN_PROGRESS))
+    attempts = [
+        lambda: step(tmp_path, run.name, image, invoke),
+        lambda: record_action(tmp_path, run.name, "performed", "I tapped it", "Opened", True),
+        lambda: finish(tmp_path, run.name),
+        lambda: next_phase(tmp_path, run.name),
+    ]
+    for attempt in attempts:
+        with pytest.raises(ValueError, match="이전 형식의 실행.*start로 새 실행"):
+            attempt()
+    invoke.assert_not_called()
+    assert run_files(run) == before
+    assert main(["--runs-dir", str(tmp_path), "finish", "--run", run.name]) == 1
+    assert "이전 형식의 실행" in capsys.readouterr().err
+    assert run_files(run) == before
+
+
+def test_old_usage_entries_without_phase_still_summarize(tmp_path, capsys):
+    run, _ = screen_run(tmp_path)
+    entry = {"command": "step", "step": 1, "outcome": "ok", "total_tokens": 10, "cost_usd": 0.1}
+    (run / "usage.jsonl").write_text(json.dumps(entry) + "\n", encoding="utf-8")
+    assert summarize_phases(read_usage(run)) == {}
+    assert main(["--runs-dir", str(tmp_path), "usage", "--run", run.name]) == 0
+    assert "호출 1회" in capsys.readouterr().out

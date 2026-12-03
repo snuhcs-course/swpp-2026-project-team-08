@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 페르소나 케이스와 참조 입력 검증
+# AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+# Changed: 화면 케이스의 단계 목록 검증, 예약된 단계 ID main 거부
 
 import json
 import re
@@ -7,8 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .phases import MAIN_PHASE
+
 CASE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TEMPLATE_FIELDS = ("task", "scenario", "current_screen")
+PHASE_ID = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
+PHASE_FIELDS = ("id", "situation", "scenario", "start_hint")
 
 
 def reject_constant(value: str) -> None:
@@ -75,14 +81,37 @@ def input_path(root: Path, reference: Any) -> Path:
     return target
 
 
+def check_phases(phases: Any) -> None:
+    if not isinstance(phases, list) or not phases:
+        raise ValueError("phases는 비어 있지 않은 목록이어야 합니다.")
+    seen = set()
+    for phase in phases:
+        if not isinstance(phase, dict) or set(phase) != set(PHASE_FIELDS):
+            raise ValueError("phase에는 id, situation, scenario, start_hint만 씁니다.")
+        if not all(nonempty(phase[key]) for key in PHASE_FIELDS):
+            raise ValueError("phase의 id, situation, scenario, start_hint는 문자열입니다.")
+        if phase["id"] == MAIN_PHASE:
+            # main은 phases 없는 케이스의 단일 단계 ID라서 명시한 단계에는 쓰지 않는다.
+            raise ValueError(f"phase ID {MAIN_PHASE}는 phases 없는 케이스용으로 예약되어 있습니다.")
+        if not PHASE_ID.fullmatch(phase["id"]) or phase["id"] in seen:
+            raise ValueError(f"phase ID가 잘못되었거나 중복되었습니다: {phase['id']}")
+        seen.add(phase["id"])
+
+
 def load_case(root: Path, data: Any) -> Case:
-    fields = ("id", "mode", "persona_id", "task", "scenario", "persona")
+    fields = ("id", "mode", "persona_id", "persona")
     if not isinstance(data, dict) or any(not nonempty(data.get(key)) for key in fields):
-        raise ValueError("케이스에 id, mode, persona_id, task, scenario, persona가 필요합니다.")
+        raise ValueError("케이스에 id, mode, persona_id, persona가 필요합니다.")
     case_id = data["id"]
     if not CASE_ID.fullmatch(case_id) or data["mode"] not in {"ui", "recommendation"}:
         raise ValueError(f"케이스 ID 또는 모드가 잘못되었습니다: {case_id}")
     try:
+        if "phases" in data:
+            if data["mode"] != "ui" or "task" in data or "scenario" in data:
+                raise ValueError("phases는 task·scenario 없는 화면 케이스에만 씁니다.")
+            check_phases(data["phases"])
+        elif not all(nonempty(data.get(key)) for key in ("task", "scenario")):
+            raise ValueError("케이스에 task와 scenario 또는 phases가 필요합니다.")
         files = {"persona": input_path(root, data["persona"])}
         persona = files["persona"].read_text(encoding="utf-8")
         if any("{{" + field + "}}" not in persona for field in TEMPLATE_FIELDS):

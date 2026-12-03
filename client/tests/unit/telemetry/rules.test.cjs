@@ -1,5 +1,7 @@
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: Telemetry 매개변수 계산 규칙 검사
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 요청 실패 원인 분류 검사
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +9,7 @@ require('../../helpers/register.cjs');
 
 const {
   elapsedSeconds, foodDetailFlags, hasIngredientResults, hoursSince, reviewTelemetrySummary,
-  telemetryScreenName,
+  requestFailureDetails, telemetryScreenName,
 } = require('../../../src/rules/telemetry.ts');
 
 const food = (patch = {}) => ({
@@ -120,3 +122,33 @@ const ingredientCases = [
 for (const { title, input, expected } of ingredientCases) {
   test(title, () => assert.equal(hasIngredientResults(input), expected));
 }
+
+const named = (name, message) => Object.assign(new Error(message), { name });
+const apiError = (status, errorCode) =>
+  Object.assign(named('ApiError', errorCode), { status, errorCode });
+const failureCases = [
+  { title: '서버 오류 응답은 상태와 고정 코드를 남긴다', input: apiError(502, 'GENERATION_FAILED'),
+    expected: { reason: 'server', status: 502, error_code: 'GENERATION_FAILED' } },
+  { title: '고정 코드 형식이 아닌 서버 코드는 OTHER로 바꾼다', input: apiError(500, 'user kim failed'),
+    expected: { reason: 'server', status: 500, error_code: 'OTHER' } },
+  { title: '대기 시간 초과는 timeout이다', input: named('TimeoutError', 'timed out'),
+    expected: { reason: 'timeout' } },
+  { title: '중단된 요청은 timeout이다', input: named('AbortError', 'Aborted'),
+    expected: { reason: 'timeout' } },
+  { title: '서버에 닿지 못한 요청은 network다', input: new TypeError('Network request failed'),
+    expected: { reason: 'network' } },
+  { title: '네트워크와 무관한 TypeError는 bad_response다', input: new TypeError('x is undefined'),
+    expected: { reason: 'bad_response' } },
+  { title: '쓸 수 없는 응답은 bad_response다', input: new Error('Incomplete generated suggestion'),
+    expected: { reason: 'bad_response' } },
+  { title: '오류 객체가 아니면 unknown이다', input: 'failed', expected: { reason: 'unknown' } },
+  { title: '값이 없으면 unknown이다', input: undefined, expected: { reason: 'unknown' } },
+];
+for (const { title, input, expected } of failureCases) {
+  test(title, () => assert.deepEqual(requestFailureDetails(input), expected));
+}
+
+test('실패 원인에는 오류 메시지 글이 들어가지 않는다', () => {
+  const details = requestFailureDetails(new Error('private text from a response'));
+  assert.equal(JSON.stringify(details).includes('private'), false);
+});

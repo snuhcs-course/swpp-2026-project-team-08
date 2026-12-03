@@ -18,12 +18,15 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
+// AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
+// Changed: 추천 생성 실패 원인 Telemetry 기록
 // AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
 // Changed: 추천 세 장을 자리별로 결정·재생성하는 흐름으로 변경
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SUGGESTION_BATCH_SIZE } from '../../../data/api/suggestionApi';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
+import { requestFailureDetails } from '../../../rules/telemetry';
 import { useSuggestionActions, useSuggestionCards } from '../../../data/queries/suggestionQueries';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
 
@@ -68,8 +71,10 @@ export function useRecommendationFlow(userId: string) {
         items.forEach(item => generationMs.current.set(item.id, Date.now() - startedAt));
         setIds(items.map(item => item.id));
       },
-      onError: () => {
-        logTelemetryEvent('suggestion_fail', { error_type: 'generation', wait_ms: Date.now() - startedAt });
+      onError: (error: unknown) => {
+        logTelemetryEvent('suggestion_fail', {
+          error_type: 'generation', wait_ms: Date.now() - startedAt, ...requestFailureDetails(error),
+        });
       },
       onSettled: () => { batchInFlight.current = false; },
     });
@@ -107,8 +112,10 @@ export function useRecommendationFlow(userId: string) {
       generationMs.current.set(item.id, Date.now() - startedAt);
       setIds(current => current.map((id, index) => index === slot ? item.id : id));
       finish(slot, null);
-    }, () => {
-      logTelemetryEvent('suggestion_fail', { error_type: 'regeneration', wait_ms: Date.now() - startedAt });
+    }, (error: unknown) => {
+      logTelemetryEvent('suggestion_fail', {
+        error_type: 'regeneration', wait_ms: Date.now() - startedAt, ...requestFailureDetails(error),
+      });
       finish(slot, 'regeneration');
     });
   };

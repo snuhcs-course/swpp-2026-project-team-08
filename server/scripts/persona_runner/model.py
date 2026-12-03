@@ -1,12 +1,14 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: OpenRouter 이미지 호출과 페르소나 프롬프트 구성
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: 화면 응답 JSON 모드와 코드 펜스 허용
 
 import base64
 import json
 import os
 import re
-from collections.abc import Callable
 from http.client import HTTPException
+from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -14,8 +16,14 @@ from .inputs import nonempty, object_json
 
 DEFAULT_MODEL = "openai/gpt-4.1-mini"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-ModelCall = Callable[[str, str, str | None], str]
 PLACEHOLDER = re.compile(r"\{\{(task|scenario|current_screen)\}\}")
+CODE_FENCE = re.compile(r"\s*```(?:json)?[ \t]*\n(.*)\n[ \t]*```\s*", re.DOTALL)
+
+
+class ModelCall(Protocol):
+    def __call__(
+        self, model: str, prompt: str, image: str | None, *, json_output: bool = False
+    ) -> str: ...
 
 
 def render_persona(template: str, case: dict, screen: str) -> str:
@@ -49,8 +57,13 @@ def interview_prompt(template: str, case: dict, card: dict, questions: str) -> s
     )
 
 
+def unfence(raw: str) -> str:
+    fenced = CODE_FENCE.fullmatch(raw)
+    return fenced[1] if fenced else raw
+
+
 def screen_response(raw: str) -> dict:
-    result = object_json(raw, "화면 응답")
+    result = object_json(unfence(raw), "화면 응답")
     text_fields = ("understood", "reason", "unknown_or_burden")
     if set(result) != {*text_fields, "next_action", "state"}:
         raise ValueError("화면 응답에 지정된 5개 필드가 필요합니다.")
@@ -84,7 +97,7 @@ def image_url(raw: bytes, mime: str) -> str:
     return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
 
 
-def openrouter(model: str, prompt: str, image: str | None) -> str:
+def openrouter(model: str, prompt: str, image: str | None, *, json_output: bool = False) -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise ValueError("OPENROUTER_API_KEY 환경변수를 설정하세요.")
@@ -92,6 +105,8 @@ def openrouter(model: str, prompt: str, image: str | None) -> str:
     if image is not None:
         content.append({"type": "image_url", "image_url": {"url": image}})
     payload = {"model": model, "messages": [{"role": "user", "content": content}]}
+    if json_output:
+        payload["response_format"] = {"type": "json_object"}
     if key in json.dumps(payload, ensure_ascii=False):
         raise ValueError("모델 입력에서 API 키가 감지되었습니다.")
     request = Request(

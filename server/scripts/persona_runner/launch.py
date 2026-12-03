@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 로컬 DB와 API 및 Expo 시작과 종료
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: Expo를 CI 모드 없이 시작해 Metro 감시 유지
 
 import fcntl
 import ipaddress
@@ -163,6 +165,16 @@ def background(
     return process
 
 
+def expo_env(api_host: str | None) -> dict[str, str]:
+    # CI가 켜지면 Metro가 파일 감시를 끈다. 로그 파일 출력과 DEVNULL 입력으로 비대화형을 유지한다.
+    env = {**os.environ, "EXPO_NO_DOTENV": "1"}
+    env.pop("CI", None)
+    env.pop("EXPO_PUBLIC_API_URL", None)
+    if api_host:
+        env["EXPO_PUBLIC_API_URL"] = f"http://{api_host}:{API_PORT}"
+    return env
+
+
 def wait_ready(check: Callable[[], bool], process: subprocess.Popen, log: Path) -> None:
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline and process.poll() is None:
@@ -231,16 +243,12 @@ def launch_services(root: Path, apply_migrations: bool, api_host: str | None) ->
         else:
             print("실행 중인 API를 사용합니다. 기존 터미널에서 로그를 확인하세요.", flush=True)
         if not metro_running:
-            env = {**os.environ, "CI": "1", "EXPO_NO_DOTENV": "1"}
-            env.pop("EXPO_PUBLIC_API_URL", None)
-            if api_host:
-                env["EXPO_PUBLIC_API_URL"] = f"http://{api_host}:{API_PORT}"
             expo = background(
                 stack,
                 (str(expo_cli), "start", "--dev-client", "--port", str(EXPO_PORT)),
                 CLIENT,
                 logs / "expo.log",
-                env,
+                expo_env(api_host),
             )
             wait_ready(expo_ready, expo, logs / "expo.log")
         else:

@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 화면 단계와 추천 카드 및 인터뷰 전이 구현
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: 화면 호출에 JSON 모드 요청
 
 from pathlib import Path
 from uuid import uuid4
@@ -47,7 +49,9 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
             [item["action"] for item in steps],
         )
         try:
-            raw = invoke(metadata["model"]["id"], prompt, image_url(raw_image, mime))
+            raw = invoke(
+                metadata["model"]["id"], prompt, image_url(raw_image, mime), json_output=True
+            )
             reject_credentials(raw)
             response = screen_response(raw)
         except ValueError as exc:

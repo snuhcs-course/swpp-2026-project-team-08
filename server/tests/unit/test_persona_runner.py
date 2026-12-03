@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 페르소나 실행 상태와 로컬 서비스 재사용 검증
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: JSON 모드, 코드 펜스 응답, Metro 환경 검증
 
 import base64
 import json
@@ -67,6 +69,7 @@ def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
     assert json.loads(first["raw_response"]) == IN_PROGRESS
     selected_model, prompt, url = invoke.call_args.args
     assert selected_model == MODEL
+    assert invoke.call_args.kwargs == {"json_output": True}
     assert "흰밥과 구운 당근" in prompt
     assert "과거 식사를 추가로 입력하지 마세요" in prompt
     assert "{{current_screen}}" not in prompt
@@ -126,6 +129,7 @@ def test_minwoo_recommendation_interview_preserves_app_payload(tmp_path):
     invoke.assert_called_once()
     selected_model, prompt, image = invoke.call_args.args
     assert selected_model == MODEL and image is None
+    assert invoke.call_args.kwargs == {}
     assert "소량의 구운 당근" in prompt
     assert "저장하고 싶은가요?" in prompt
     assert "user_id" not in prompt
@@ -184,9 +188,7 @@ def test_loads_all_packaged_cases_and_rejects_invalid_reference(tmp_path):
         load_cases(tmp_path)
 
 
-def test_openrouter_sends_an_image_attachment(monkeypatch):
-    key = "fake-api-key"
-    raw = json.dumps(IN_PROGRESS)
+def fake_openrouter(monkeypatch, key: str, raw: str) -> Mock:
     payload = {"choices": [{"message": {"content": raw}}]}
     monkeypatch.setenv("OPENROUTER_API_KEY", key)
     response = Mock()
@@ -195,6 +197,13 @@ def test_openrouter_sends_an_image_attachment(monkeypatch):
     response.read.return_value = json.dumps(payload).encode()
     http = Mock(return_value=response)
     monkeypatch.setattr(model, "urlopen", http)
+    return http
+
+
+def test_openrouter_sends_an_image_attachment(monkeypatch):
+    key = "fake-api-key"
+    raw = json.dumps(IN_PROGRESS)
+    http = fake_openrouter(monkeypatch, key, raw)
     attachment = model.image_url(PNG, "image/png")
     assert model.openrouter(MODEL, "현재 화면", attachment) == raw
     http.assert_called_once()
@@ -206,6 +215,45 @@ def test_openrouter_sends_an_image_attachment(monkeypatch):
         {"type": "text", "text": "현재 화면"},
         {"type": "image_url", "image_url": {"url": attachment}},
     ]
+
+
+def test_openrouter_requests_json_only_for_screen_responses(monkeypatch):
+    http = fake_openrouter(monkeypatch, "fake-api-key", json.dumps(IN_PROGRESS))
+    attachment = model.image_url(PNG, "image/png")
+    model.openrouter(MODEL, "현재 화면", attachment, json_output=True)
+    model.openrouter(MODEL, "후속 질문", None)
+    screen_body, interview_body = (json.loads(call.args[0].data) for call in http.call_args_list)
+    assert screen_body["response_format"] == {"type": "json_object"}
+    assert "response_format" not in interview_body
+
+
+@pytest.mark.parametrize("fence", ["```json", "```", "  ```json "])
+def test_screen_response_accepts_a_fenced_json_object(fence):
+    raw = f"{fence}\n{json.dumps(IN_PROGRESS, ensure_ascii=False)}\n```\n"
+    assert model.screen_response(raw) == IN_PROGRESS
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        f"화면 응답입니다.\n{json.dumps(IN_PROGRESS)}",
+        f"{json.dumps(IN_PROGRESS)}\n이상입니다.",
+        f"```json\n{json.dumps(IN_PROGRESS)}\n```\n이상입니다.",
+    ],
+)
+def test_screen_response_rejects_json_with_extra_text(raw):
+    with pytest.raises(ValueError, match="JSON"):
+        model.screen_response(raw)
+
+
+def test_fenced_screen_response_keeps_original_raw_text(tmp_path):
+    run, _ = new_run(tmp_path, "minwoo-meal-log")
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    raw = f"```json\n{json.dumps(IN_PROGRESS, ensure_ascii=False)}\n```"
+    entry = step(tmp_path, run.name, image, Mock(return_value=raw))
+    assert entry["raw_response"] == raw
+    assert entry["response"] == IN_PROGRESS
 
 
 @pytest.mark.parametrize("existing", ["existing-container", ""])
@@ -236,3 +284,12 @@ def test_launch_reuses_ready_services_without_running_commands(monkeypatch, tmp_
     launcher.launch(tmp_path, False, None)
     command.assert_not_called()
     assert len(list(Path(tmp_path).glob("launch-*"))) == 1
+
+
+def test_expo_env_keeps_metro_watch_mode(monkeypatch):
+    monkeypatch.setenv("CI", "1")
+    monkeypatch.setenv("EXPO_PUBLIC_API_URL", "http://10.0.0.9:8000")
+    env = launcher.expo_env(None)
+    assert "CI" not in env and "EXPO_PUBLIC_API_URL" not in env
+    assert env["EXPO_NO_DOTENV"] == "1"
+    assert launcher.expo_env("192.168.0.5")["EXPO_PUBLIC_API_URL"] == "http://192.168.0.5:8000"

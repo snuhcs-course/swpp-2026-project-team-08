@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 앱 공통 정책으로 식사 기록 날짜 선택·해제 후 Retry 단일 요청·Alert 검증
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Verify retry with a date selected and after clearing it
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, act } = require('../../helpers/meal-checkin-screen.cjs');
@@ -29,7 +31,15 @@ for (const selected of [true, false]) for (const connection of [true, false]) {
     await waitFor(() => app.client.isFetching() === 0);
     assert.ok(alerts.length > 0);
     assert.equal(alerts.length, requests, '화면 진입의 요청별 실패 Alert는 유지한다');
-    if (!selected) await click(control(app, 'button', 'clear'));
+    // The default is no date. Pick a day before exercising either calendar state.
+    assert.equal(app.container.querySelector('[aria-label="clear"]'), null);
+    await click(control(app, 'button', 'Previous month'));
+    await click(control(app, 'button', '15: 0 logs'));
+    assert.ok(control(app, 'button', 'Selected 15'));
+    if (!selected) {
+      await click(control(app, 'button', 'clear'));
+      assert.equal(app.container.querySelector('[aria-label="clear"]'), null);
+    }
     const key = mealLogKeys.list('1', null);
     const before = requests;
     const initialAlerts = alerts.length;

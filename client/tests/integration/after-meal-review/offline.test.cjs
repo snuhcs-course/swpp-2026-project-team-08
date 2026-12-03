@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 오프라인 리뷰 초안 보존·재개·재시도·캐시 복원 검증
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Use current review headings without changing offline assertions
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, waitFor, act, storage } = require('../../helpers/meal-checkin-screen.cjs');
@@ -48,7 +50,7 @@ async function start(t, cached = true, step = 'difficulties') {
 
 test('상세 재조회가 실패해도 캐시로 리뷰를 열고 오프라인 초안을 저장한 뒤 홈으로 돌아간다', async t => {
   const { app, draft } = await start(t, true, 'outcomes');
-  await waitFor(() => control(app, 'heading', 'What happened with each food item?'));
+  await waitFor(() => control(app, 'heading', 'Food Outcomes'));
   assert.equal(app.container.textContent.includes('Could not restore this review'), false);
   const soup = control(app, 'slider', 'Soup');
   await click([...soup.parentElement.querySelectorAll('[role="radio"]')]
@@ -85,7 +87,7 @@ test('오프라인 리뷰 제출 실패는 마지막 단계 초안을 유지하�
   await waitFor(card);
   assert.equal(app.container.textContent.includes('Saved on this device'), false);
   await click(card());
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.equal(server.writes, 1);
   await click(control(app, 'button', 'Continue'));
   await waitFor(() => server.writes === 2 && control(app, 'button', 'Retry'));
@@ -127,7 +129,7 @@ test('앱 재실행 뒤 상세가 없으면 연결 안내를 표시하고 연결
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
   offline = false;
   await click(control(restarted, 'button', 'Retry'));
-  await waitFor(() => control(restarted, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(restarted, 'heading', 'Difficulty Reasons'));
   assert.equal(writes, 0);
   await click(control(restarted, 'button', 'Continue'));
   await waitFor(() => restarted.container.textContent.includes('This Meal Review saved'));
@@ -146,7 +148,7 @@ for (const status of [422, 503]) test(`리뷰 HTTP ${status} 오류는 초안을
   assert.equal(notices.length, 1);
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
   await click(control(app, 'button', 'Go back'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.ok(app.container.textContent.includes('Yellow'));
 });
 
@@ -174,6 +176,6 @@ test('캐시 상세가 없으면 초안 복원 오류 대신 연결 안내를 �
   assert.equal(app.container.textContent.includes('Could not restore this review'), false);
   server.offline = false;
   await click(control(app, 'button', 'Retry'));
-  await waitFor(() => control(app, 'heading', 'What made this food difficult?'));
+  await waitFor(() => control(app, 'heading', 'Difficulty Reasons'));
   assert.equal(server.writes, 0);
 });

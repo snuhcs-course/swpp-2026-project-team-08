@@ -1,4 +1,4 @@
-// AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending
+// AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
 // Changed: 실제 API 로그인 성공·실패 브라우저 테스트
 
 const { randomUUID } = require('node:crypto');

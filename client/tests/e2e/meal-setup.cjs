@@ -1,4 +1,4 @@
-// AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending
+// AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
 // Changed: Share E2E account setup and UI login across meal tests
 
 const { randomUUID } = require('node:crypto');

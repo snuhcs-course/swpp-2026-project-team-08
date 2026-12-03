@@ -4,7 +4,7 @@
 <!-- Changed: Firebase 설정 파일과 Telemetry 명세 안내 -->
 <!-- AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo -->
 <!-- Changed: Git에서 관리하는 Firebase 설정과 네이티브 빌드 절차 안내 -->
-<!-- AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending -->
+<!-- AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim -->
 <!-- Changed: 브라우저 E2E 실행 절차 안내 -->
 
 # 클라이언트

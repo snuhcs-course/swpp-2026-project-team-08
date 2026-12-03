@@ -1,4 +1,4 @@
-# AI-generated with GPT-6 and GPT-6.2-Sol, 2026-12-03; human review pending
+# AI-generated with GPT-6 and GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
 # Changed: Isolate browser E2E DB, timestamps, and model fixtures
 
 """Run the real API against a disposable database for browser E2E tests."""

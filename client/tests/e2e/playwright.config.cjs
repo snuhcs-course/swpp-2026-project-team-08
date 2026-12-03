@@ -1,4 +1,4 @@
-// AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending
+// AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
 // Changed: Start isolated API and Expo servers for browser E2E
 
 const path = require('node:path');

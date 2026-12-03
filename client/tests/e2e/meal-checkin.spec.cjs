@@ -1,4 +1,4 @@
-// AI-generated with GPT-6.2-Sol, 2026-12-03; human review pending
+// AI-generated with GPT-6.2-Sol, 2026-12-03, reviewed by Jaemin Kim
 // Changed: browser E2E for saving a meal and reopening it from history
 
 const { expect, test } = require('@playwright/test');

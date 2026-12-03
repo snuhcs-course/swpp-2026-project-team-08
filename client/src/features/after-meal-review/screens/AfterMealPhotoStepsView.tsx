@@ -5,6 +5,8 @@
 // Changed: 사진 안내·미리보기 버튼 조정 및 식전·식후 사진 선택 디자인 통일
 // AI-generated with GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 식후 사진 확인에 비교 사진과 공통 교체·삭제 버튼 표시
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+// Changed: 식후 사진 확인 화면에서 식전 사진 제거
 
 import { useState } from 'react';
 import { MealPhotoActions } from '../../../components/MealPhotoActions';
@@ -14,14 +16,14 @@ import { MealPhotoIntroCard } from '../../../components/MealPhotoIntroCard';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MealTextButton } from '../../../components/MealTextButton';
 import { MealPhotoSourcePicker } from '../../../components/MealPhotoSourcePicker';
-import { PhotoComparisonCard } from '../components/PhotoComparisonCard';
+import { ReviewPhotos } from '../components/ReviewPhotos';
 import { colors } from '../../../util/colors';
 import { fonts } from '../../../util/fonts';
 import { abcCopyFor, copyFor } from '../../../util/strings';
 import type { ReviewViewProps } from './reviewViewTypes';
 
 type Props = Pick<ReviewViewProps,
-  'meal' | 'draft' | 'language' | 'picking' | 'photoError' |
+  'draft' | 'language' | 'picking' | 'photoError' |
   'onPick' | 'onRemovePhoto' | 'onFullPhoto' | 'onImageError' |
   'onManual' | 'onSaveExit'>;
 
@@ -58,10 +60,11 @@ export function AfterMealPhotoStepsView({ p }: { p: Props }) {
 
   return (
     <View style={styles.stack}>
-      <PhotoComparisonCard
-        before={p.meal.photo} after={p.draft.afterPhoto}
+      {/* 이 화면은 방금 고른 식후 사진만 확인한다. 식전 사진과의 비교는 결과 입력 화면에서 한다. */}
+      <ReviewPhotos
+        before={null} after={p.draft.afterPhoto}
         beforeLabel={s.mealCheckin.beforeMealBadge} afterLabel={s.mealCheckin.afterMealBadge}
-        missingBeforeLabel={m.missingBefore} enlargeLabel={m.enlarge}
+        enlargeLabel={m.enlarge}
         onEnlarge={p.onFullPhoto} onAfterImageError={p.onImageError}
       />
       <MealPhotoActions language={p.language} sheetTitle={m.replaceSourceTitle} sheetOpen={replaceOpen}

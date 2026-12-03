@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 식사 완료의 상세 입력·사진·요청 기대값·서버 발급 ID 응답
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 편집창에서 입력한 음식의 수용도 없는 요청 기대값
 const { linkingDraft, link } = require('./meal-suggestion-linking.cjs');
 const { mealResponse } = require('./server-meal.cjs');
 
@@ -10,10 +12,11 @@ function completionDraft({ linked = false, empty = false, photo = null } = {}) {
   return { ...linkingDraft(linked ? [link(0, 'rice')] : []),
     photo, foods: empty ? [] : linkingDraft().foods };
 }
-function expectedWrite({ linked = false, single = false, photo = null } = {}) {
+// entered: 편집창에서 직접 입력한 음식. 편집창은 수용도를 입력받지 않아 null 로 저장한다.
+function expectedWrite({ linked = false, single = false, photo = null, entered = false } = {}) {
   const foods = [
     { name: 'Carrot rice', ingredients: [{ name: 'Rice' }, { name: 'Carrot' }],
-      cooking_method: 'STEAMED', serving_note: 'Small bowl', acceptance: 2,
+      cooking_method: 'STEAMED', serving_note: 'Small bowl', acceptance: entered ? null : 2,
       food_recommendation_ids: linked ? ['31'] : [] },
     { name: 'Tofu soup', ingredients: [{ name: 'Tofu' }], cooking_method: 'BOILED',
       serving_note: 'Warm', acceptance: 0, food_recommendation_ids: [] },

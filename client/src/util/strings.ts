@@ -55,6 +55,7 @@
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭, 식후 리뷰 제목 축약, 식사 기록 검색 예시·결과 필터 문구
 // Changed: 추천 카드 묶음 문구
 
 import type { Language } from '../types/profile';
@@ -72,7 +73,7 @@ const en = {
     close: 'Close', back: 'Go back', home: 'Home', language: '한국어', empty: 'No records yet',
   },
   refusedFoods: { title: (name: string) => `${name}’s Refused foods`, description: (name: string) => `Add foods that ${name} has refused before, and the reason if identifiable. We can take these into account when generating suggestions.`, review: 'Refused foods', addFood: 'Add Refused Food', reasons: 'Reasons for Refusal', foodNameExample: 'e.g. apple slices', category: 'Select category', subcategory: 'Select texture characteristic', value: 'value', skip: 'Skip' },
-  sensory: { title: 'Sensory Profile', question: (name: string) => `Are there certain textures ${name} is sensitive to?`, category: 'texture category', value: 'value', before: 'foods with', especially: ', especially', after: 'trait causes refusal.', add: '+ Add', other: 'If there are any other sensory traits you would like us to notice, please write below.', note: 'Value', remove: 'Remove' },
+  sensory: { title: 'Sensory Traits', question: (name: string) => `Are there certain textures ${name} is sensitive to?`, category: 'texture category', value: 'value', before: 'foods with', especially: ', especially', after: 'trait causes refusal.', add: '+ Add', other: 'If there are any other sensory traits you would like us to notice, please write below.', note: 'Value', remove: 'Remove' },
   onboarding: {
     progress: (step: number, total: number) => `STEP ${step} OF ${total}`,
     reviewTitle: (name: string) => `Review ${name}’s profile`,
@@ -173,12 +174,12 @@ const en = {
     dateLabel: (date: string, today: boolean) => `${today ? 'Today · ' : ''}${date}`,
   },
   afterMealReview: {
-    titles: { photo: 'after-meal photo', preview: 'Check your photo', compare: 'Review meal photos', comparing: 'Comparing photos', 'comparison-error': 'Analysis failed', outcomes: 'What happened with each food item?', difficulties: 'What made this food difficult?', suggestions: 'Did you try a saved suggestion?', },
+    titles: { photo: 'after-meal photo', preview: 'Check your photo', compare: 'Review meal photos', comparing: 'Comparing photos', 'comparison-error': 'Analysis failed', outcomes: 'Food Outcomes', difficulties: 'Difficulty Reasons', suggestions: 'Saved Suggestion', },
     fileHint: 'Files accept supported images only', draftSaved: 'Your review draft is saved as you go.', optional: 'Optional', photoIntro: 'Add after-meal photo', photoRequirement: 'Optional — keep a photo for your meal record.',
     replaceSourceTitle: 'Replace after-meal photo', enlarge: 'Tap to enlarge',
     replace: 'Replace photo', removePhoto: 'Remove photo', usePhoto: 'Use this photo',
     photoLocal: 'Optional photo for your meal record. Enter food outcomes yourself.',
-    missingBefore: 'No before-meal photo', manual: 'Enter food outcomes', noPhoto: 'Continue without photo',
+    manual: 'Enter food outcomes', noPhoto: 'Continue without photo',
     reviewStep: 'AFTER MEAL · STEP 2 OF 3',
     amountQuestion: (name: string) => `How much did ${name} eat?`,
     amountHint: 'Think about the food as a whole, slide or tap',
@@ -234,7 +235,7 @@ const en = {
     legend1: '1 log',
     legend2: '2 logs',
     legend3: '3+ logs',
-    searchPlaceholder: 'Search food or ingredient',
+    searchLabel: 'Search food or ingredient', searchPlaceholder: 'Search food or ingredient, e.g. carrot',
     fromAll: 'from all meal record',
     fromDate: (label: string) => `from ${label} record`,
     unreviewedOnly: 'Unreviewed logs only',
@@ -247,6 +248,10 @@ const en = {
     emptyBody: 'Saved meals will show up here.',
     noMatchingTitle: 'No matching meals',
     noMatchingBody: (query: string) => `No meals include “${query}”.`,
+    outcomeFilter: 'Filter by food outcome',
+    outcomeFilterTitle: 'Food outcome',
+    clearOutcomeFilter: 'Clear food outcome filter',
+    noMatchingOutcomeBody: 'No reviewed meals include a food with the selected outcome.',
     mealDetails: 'Meal Details',
     continueReview: 'Continue Review',
     beforeImage: 'Before Image',
@@ -337,7 +342,7 @@ const ko = {
     loadFailed: '정보를 불러오지 못했어요. 다시 시도해 주세요.', empty: '아직 기록이 없어요',
   },
   refusedFoods: { title: (name: string) => `${name}의 거부 음식`, description: (name: string) => `${name}가 거부한 음식과 알고 있는 이유를 추가해 주세요. 추천을 생성할 때 참고해요.`, review: '거부 음식', addFood: '거부 음식 추가', reasons: '거부 이유', foodNameExample: '예: 사과 조각', category: '유형 선택', subcategory: '식감 특성 선택', value: '특징', skip: '건너뛰기' },
-  sensory: { title: '감각 프로필', question: (name: string) => `${name}에게 민감한 식감이 있나요?`, category: '식감 유형', value: '특징', before: '음식의', especially: ', 특히', after: '특징을 거부해요.', add: '+ 추가', other: '알려주고 싶은 다른 감각 특성이 있다면 적어 주세요.', note: '내용', remove: '삭제' },
+  sensory: { title: '감각 특성', question: (name: string) => `${name}에게 민감한 식감이 있나요?`, category: '식감 유형', value: '특징', before: '음식의', especially: ', 특히', after: '특징을 거부해요.', add: '+ 추가', other: '알려주고 싶은 다른 감각 특성이 있다면 적어 주세요.', note: '내용', remove: '삭제' },
   onboarding: {
     progress: (step: number, total: number) => `${total}단계 중 ${step}단계`,
     reviewTitle: (name: string) => `${name}의 프로필 확인`,
@@ -454,7 +459,7 @@ const ko = {
     replaceSourceTitle: '식후 사진 교체', enlarge: '눌러서 크게 보기',
     replace: '사진 교체', removePhoto: '사진 삭제', usePhoto: '이 사진 사용',
     photoLocal: '사진은 식사 기록에 남겨요. 음식별로 먹은 결과는 직접 입력해 주세요.',
-    missingBefore: '식전 사진 없음', manual: '결과 직접 입력', noPhoto: '사진 없이 입력하기',
+    manual: '결과 직접 입력', noPhoto: '사진 없이 입력하기',
     itemCount: (count: number) => `음식 ${count}개`,
     outcomes: { eaten: '먹음', tasted: '맛봄', untouched: '먹거나 맛보지 않음', unclear: '확인 어려움' }, definitions: '결과 설명', gotIt: '확인',
     unanswered: '미응답', unansweredHint: '모든 음식과 선택한 재료의 결과를 입력해 주세요.',
@@ -499,7 +504,7 @@ const ko = {
     legend1: '1회',
     legend2: '2회',
     legend3: '3회 이상',
-    searchPlaceholder: '음식 또는 재료 검색',
+    searchLabel: '음식 또는 재료 검색', searchPlaceholder: '음식·재료 검색 (예: 당근)',
     fromAll: '전체 식사 기록에서',
     fromDate: (label: string) => `${label} 기록에서`,
     unreviewedOnly: '식후 기록 전',
@@ -512,6 +517,10 @@ const ko = {
     emptyBody: '저장한 식사를 여기서 볼 수 있어요.',
     noMatchingTitle: '일치하는 식사가 없어요',
     noMatchingBody: (query: string) => `‘${query}’ 검색 결과가 없어요.`,
+    outcomeFilter: '음식 결과로 필터',
+    outcomeFilterTitle: '음식 결과',
+    clearOutcomeFilter: '음식 결과 필터 해제',
+    noMatchingOutcomeBody: '선택한 결과가 기록된 음식이 있는 식사가 없어요.',
     mealDetails: '식사 상세',
     continueReview: '식후 기록 이어하기',
     beforeImage: '식전 사진',

@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: Ongoing Meal 왕복 후 사진 건너뛰기와 입력 보존 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 새 음식의 추천 연결이 목록에 바로 반영되는 흐름으로 수정
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, input, click, enter, waitFor, modal, waitForModal, photoDevice }
@@ -31,22 +33,17 @@ async function backTo(app, heading) {
 async function expectDraft(original, step) {
   assert.deepEqual(await readMealDraft('1'), { ...original, step });
 }
-async function selectSuggestion(title, editorTitle, changing = false) {
-  const label = changing ? 'Change' : 'Link a saved suggestion';
-  await waitFor(() => control(modal(), 'button', label).getAttribute('aria-disabled') !== 'true');
-  await click(control(modal(), 'button', label));
-  await waitForModal('Saved suggestions');
-  await click(control(modal(), 'radio', title));
-  await click(control(modal(), 'button', 'Link suggestion'));
-  await waitForModal(editorTitle);
-}
 async function addApple(app) {
   await click(control(app, 'button', 'Add food item'));
   await waitForModal('Add food item');
   await enter(modal(), 'Food name', 'Apple');
   await enter(modal(), 'Additional detail', 'Small pieces');
-  await selectSuggestion('Potato mash', 'Add food item');
-  await click(control(modal(), 'button', 'Save food'));
+  // 새 음식은 추천을 연결하는 즉시 목록에 추가되고 편집창이 닫힌다.
+  await waitFor(() => control(modal(), 'button', 'Link a saved suggestion').getAttribute('aria-disabled') !== 'true');
+  await click(control(modal(), 'button', 'Link a saved suggestion'));
+  await waitForModal('Saved suggestions');
+  await click(control(modal(), 'radio', 'Potato mash'));
+  await click(control(modal(), 'button', 'Link suggestion'));
   await waitFor(() => !document.querySelector('[role="dialog"]'));
 }
 async function closeEditingThroughPicker(app, original) {

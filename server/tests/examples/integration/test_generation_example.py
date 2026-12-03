@@ -4,6 +4,8 @@
 # Changed: 재료 목록 구분자 변경 반영
 # AI-generated with Claude Opus 5.5, 2026-11-25, reviewed by Jaemin Kim
 # Changed: 연령대와 추천 개수를 넘기는 음식 추천 생성 예시로 변경
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 영어로 번역한 프롬프트 문구 기준으로 기대값 수정
 
 import pytest
 from langchain_core.messages import HumanMessage
@@ -84,5 +86,5 @@ async def test_사용_가능한_재료_목록을_모델에_전달한다():
     results = await generate(llm=model)
 
     prompt = next(m.content for m in model.compose_inputs[0] if isinstance(m, HumanMessage))
-    assert prompt.endswith("이름 안의 쉼표는 이름의 일부):\nRice")
+    assert prompt.endswith("a comma inside a name is part of the name):\nRice")
     assert results[0].ingredients == ("Rice",)

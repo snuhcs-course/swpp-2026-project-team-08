@@ -22,6 +22,8 @@
 <!-- 거부 음식 입력과 감각 프로필 ToDo 정리, 이유 없는 거절 허용 -->
 <!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
 <!-- Changed: 잘 먹지 못한 음식 조회 기준, 특징별 점수·조리법·로컬 시도별 기록 명시 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung -->
+<!-- Changed: 프롬프트와 판정 질문의 작성 언어 명시 -->
 <!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
 <!-- Changed: 추천 세 장 묶음 생성 반영 -->
 
@@ -45,6 +47,8 @@
 [`workflow/prompts.py`](../app/features/suggestions/workflow/prompts.py)는 요청한 개수(한 장 또는 묶음 세 장)의
 음식 추천 생성을 지시한다. 추천 하나는 음식 이름(`what_to_try`), 도움이 될 것이라 본 이유(`why_this_may_help`),
 재료 목록(`ingredients`), 편식을 덜기 위한 제공 시 고려 사항(`preparation_method`)으로 이루어진다.
+프롬프트, 프롬프트에 싣는 코드 설명, 가드레일 판정 질문은 영어로 쓴다. 보호자가 입력한 음식 이름·메모와
+재료 카탈로그의 이름은 번역하지 않고 기록된 그대로 전달한다.
 사용자 프롬프트는 다음을 전달한다.
 
 - 아이의 연령대(프로필의 `age_group`).

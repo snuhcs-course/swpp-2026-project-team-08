@@ -4,6 +4,8 @@
 // Changed: 홈 공통 카드와 MealDetail 기반 식후 리뷰·추천 대기 목록 표시
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식사 기록 옆 홈 추천 버튼 및 안내 표시
+// AI-generated with GPT-6, 2026-12-03, reviewed by Haechan Jung
+// Changed: 홈 우측 상단의 이니셜 표시 제거
 
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AppButton } from '../../../components/AppButton';
@@ -63,7 +65,6 @@ export function HomeView(p: HomeViewProps) {
           <Text style={styles.date}>{`${day} · ${date}`.toLocaleUpperCase(locale)}</Text>
           <Text style={styles.greetingTitle}>{greeting}</Text>
         </View>
-        <View style={styles.avatar}><Text style={styles.avatarText}>{name.charAt(0).toLocaleUpperCase(locale)}</Text></View>
       </View>
       <View style={styles.content}>
         <View style={styles.quickActions}>

@@ -14,6 +14,8 @@
 <!-- Changed: 홈 추천 한도, 오프라인 결정과 체크인 후 되돌리기 조건 -->
 <!-- AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung -->
 <!-- Changed: 추천 진입·재생성 횟수·서버와 앱 대기 시간을 구현과 일치시킴 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: Use now 체크인의 추천 음식 자동 추가 -->
 <!-- AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung -->
 <!-- Changed: 추천 세 장 묶음과 가로로 넘기는 카드 스택, Use now 후 시도 없이 돌아오면 카드 복귀 -->
 
@@ -56,6 +58,9 @@
 
 | 보호자의 선택 | 결과 |
 | --- | --- |
+| `Save` 또는 오른쪽 스와이프 | 저장 성공 후 카드가 `Saved Suggestions`에 추가되고 저장 완료 화면이 열린다. 이 동작으로 시도 기록은 생기지 않는다. [저장 완료](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1222-68) |
+| `Dismiss` 또는 왼쪽 스와이프 | 카드 안에서 제외 이유를 고른다. 알레르기 등 제한과의 충돌, 아이가 음식이나 제공 형태를 싫어함, 가족의 선호, 준비 부담, 구하기 어려운 재료, 이미 시도함을 복수 선택할 수 있다. 한 개 이상 고르면 `Done`이 활성화된다. `Skip`은 이유 없이 제외한다. 제외가 성공하면 제외 완료 화면이 열린다. ‘이미 시도함’도 실제 시도 기록을 만들지 않는다. [이유 선택](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1210-390) · [제외 완료](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1211-2) |
+| `Use now` | 앱은 추천을 저장한 뒤 바로 새 식사 체크인을 연다. 체크인에서는 해당 추천의 `Trying this suggestion`이 선택되어 있고 음식 목록에 추천 음식이 자동으로 추가된다. 저장에 실패하면 보호자는 추천 카드에서 다시 시도할 수 있다. |
 | `Save` | 저장 성공 후 카드가 `Saved Suggestions`에 추가되고 그 카드가 저장 완료 면으로 바뀐다. 이 동작으로 시도 기록은 생기지 않는다. [저장 완료](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1222-68) |
 | `Dismiss` | 카드 안에서 제외 이유를 고른다. 알레르기 등 제한과의 충돌, 아이가 음식이나 제공 형태를 싫어함, 가족의 선호, 준비 부담, 구하기 어려운 재료, 이미 시도함을 복수 선택할 수 있다. 한 개 이상 고르면 `Done`이 활성화된다. `Skip`은 이유 없이 제외한다. 제외가 성공하면 그 카드가 제외 완료 면으로 바뀐다. ‘이미 시도함’도 실제 시도 기록을 만들지 않는다. [이유 선택](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1210-390) · [제외 완료](https://www.figma.com/design/mxsRk3PMmZGuNpJVeAiRi5/?node-id=1211-2) |
 | `Use now` | 앱은 추천을 저장한 뒤 바로 새 식사 체크인을 연다. 체크인에서는 해당 추천의 `Trying this suggestion`이 선택되어 있다. 저장에 실패하면 보호자는 추천 카드에서 다시 시도할 수 있다. 이 추천을 시도한 식사를 저장하지 않고 추천 화면으로 돌아오면 앱은 저장을 되돌리고, 그 카드는 완료 면이 아닌 결정 전 면으로 스택의 같은 자리에 남는다. |

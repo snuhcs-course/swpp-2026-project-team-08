@@ -15,6 +15,8 @@
 // Changed: 일반 추천 연결·취소·저장 검증을 행동별 테스트로 이동
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 재료 사유의 편집·저장 실패·복원 흐름 분리
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 선택지에서 뺀 Firm 대신 Hard 로 어려움 선택 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -72,7 +74,7 @@ test('음식을 수정하면 남은 재료의 사유만 유지되며, 리뷰 저
     h.current.addDifficultyTag(carrot.id);
     h.current.setDifficultyInput(carrot.id, { category: 'smell', value: 'herb', note: '' });
     h.current.addDifficultyTag(carrot.id);
-    h.current.setDifficultyInput(egg.id, { category: 'texture', subcategory: 'hardness', value: 'firm', note: '' });
+    h.current.setDifficultyInput(egg.id, { category: 'texture', subcategory: 'hardness', value: 'hard', note: '' });
     h.current.addDifficultyTag(egg.id);
     h.current.go('difficulties');
   });

@@ -2,6 +2,8 @@
 // Changed: 음식 수용도 문구 반영
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 음식 추가·상세 수정·취소·선택 입력 비우기·동명 음식 구분의 사용자 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 음식 편집창·카드의 수용도 제거와 기존 값 유지 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, input, click, enter, waitFor, act, modal, waitForModal }
@@ -9,7 +11,6 @@ const { mountMeal, control, input, click, enter, waitFor, act, modal, waitForMod
 const { photoDraft } = require('../../fixtures/meal-photo.cjs');
 const { readMealDraft, saveMealDraft } = require('../../../src/data/storage/mealStorage.ts');
 
-const acceptanceLabels = ['Unfamiliar', 'Often Rejected', 'Often Accepted', 'Always Accepted'];
 const cookingLabels = { steamed: 'Steamed', boiled: 'Boiled' };
 
 async function mountFoods(t, foodCount = 0) {
@@ -84,10 +85,6 @@ async function chooseCooking(current, next) {
   await waitFor(() => control(modal(), 'heading', title));
 }
 
-async function chooseAcceptance(level) {
-  await click(control(modal(), 'radio', acceptanceLabels[level]));
-}
-
 async function expectDetails(app, food) {
   await expectIngredients(app, food.name, food.ingredients);
   const container = control(app, 'button', food.name).parentElement;
@@ -99,16 +96,7 @@ async function expectDetails(app, food) {
   }
   assert.ok(field('Cooking method').textContent.includes(cookingLabels[food.preparation] ?? 'Not entered'));
   assert.ok(field('Additional detail').textContent.includes(food.servingNote || 'Not entered'));
-  const acceptance = field('Acceptance');
-  if (food.acceptance == null) {
-    assert.ok(acceptance.textContent.includes('Not entered'));
-  } else {
-    assert.ok(!acceptance.textContent.includes('Not entered'));
-    // 카드의 수용도는 숫자 대신 채움 막대로 표시된다. 0도 미입력 문구와 구분한다.
-    const fill = [...acceptance.querySelectorAll('[style]')].find(node => node.style.width.endsWith('%'));
-    assert.ok(fill);
-    assert.ok(Math.abs(parseFloat(fill.style.width) - food.acceptance / 3 * 100) < 0.000001);
-  }
+  assert.ok(![...container.querySelectorAll('*')].some(node => node.textContent === 'Acceptance'));
 }
 
 test('빈 음식 목록에서 공백 이름으로는 저장할 수 없고, 이름만 입력해 저장하면 편집창이 닫히고 음식 카드 하나가 표시된다', async t => {
@@ -150,14 +138,14 @@ test('새 음식 입력을 취소한 뒤 이름과 상세 정보를 입력해 �
   await addIngredient('Tofu');
   await chooseCooking('Select method', 'Boiled');
   await enter(modal(), 'Additional detail', 'Warm');
-  await chooseAcceptance(1);
+  assert.equal(modal().container.querySelectorAll('[role="radio"]').length, 0);
   await saveFood(app, 'Tofu soup');
   await expectList(app, ['Carrot rice', 'Tofu soup']);
   await expectIngredients(app, 'Tofu soup', ['Tofu'], ['Discarded ingredient']);
   const saved = await readMealDraft('1');
   assert.deepEqual(saved.foods[0], original.foods[0]);
   assert.deepEqual({ ...saved.foods[1], id: 'new-food' }, { id: 'new-food', name: 'Tofu soup',
-    ingredients: ['Tofu'], preparation: 'boiled', servingNote: 'Warm', acceptance: 1,
+    ingredients: ['Tofu'], preparation: 'boiled', servingNote: 'Warm',
     confirmed: true, source: 'parent' });
   await expectDetails(app, saved.foods[1]);
   assert.deepEqual(saved.suggestionLinks, original.suggestionLinks);
@@ -193,19 +181,18 @@ test('같은 이름의 음식을 연속해서 추가하면 음식 카드 두 개
 });
 
 
-test('음식 이름·재료·조리법·설명·수용도를 수정해 저장하면 해당 카드만 바뀌고 다른 음식과 추천 연결은 유지된다', async t => {
+test('음식 이름·재료·조리법·설명을 수정해 저장하면 해당 카드만 바뀌고 기존 수용도와 다른 음식·추천 연결은 유지된다', async t => {
   const { app, original } = await mountFoods(t, 2);
   await openEdit(app, 'Carrot rice');
   await addIngredient('Tofu');
   await addIngredient('Peas');
   await chooseCooking('Steamed', 'Boiled');
   await enter(modal(), 'Additional detail', 'Soft pieces');
-  await chooseAcceptance(3);
   await saveFood(app, '당근 볶음밥');
   await expectList(app, ['당근 볶음밥', 'Tofu soup']);
   const changed = { ...original.foods[0], name: '당근 볶음밥',
     ingredients: ['Rice', 'Carrot', 'Tofu', 'Peas'], preparation: 'boiled',
-    servingNote: 'Soft pieces', acceptance: 3 };
+    servingNote: 'Soft pieces' };
   assert.deepEqual(await readMealDraft('1'), { ...original, foods: [changed, original.foods[1]] });
   assert.ok(!app.container.textContent.includes('Carrot rice'));
   await expectDetails(app, changed);
@@ -226,7 +213,7 @@ test('음식 이름·재료·조리법·설명·수용도를 수정해 저장하
   assert.ok(app.container.textContent.includes(original.suggestionLinks[0].title));
 });
 
-test('편집을 취소하면 기존 입력이 유지되고, 재료·설명을 비우고 수용도를 0으로 저장한 뒤 해제하면 미입력으로 표시된다', async t => {
+test('편집을 취소하면 기존 입력이 유지되고, 재료·설명을 비워 저장하면 미입력으로 표시되며 기존 수용도는 유지된다', async t => {
   const { app, original } = await mountFoods(t, 2);
   await openEdit(app, 'Carrot rice');
   await enter(modal(), 'Food name', 'Discarded name');
@@ -234,7 +221,6 @@ test('편집을 취소하면 기존 입력이 유지되고, 재료·설명을 �
   await addIngredient('Egg');
   await chooseCooking('Steamed', 'Boiled');
   await enter(modal(), 'Additional detail', 'Discarded detail');
-  await chooseAcceptance(0);
   await click(control(modal(), 'button', 'Cancel'));
   await expectList(app, ['Carrot rice', 'Tofu soup']);
   await expectIngredients(app, 'Carrot rice', ['Rice', 'Carrot'], ['Egg']);
@@ -248,22 +234,12 @@ test('편집을 취소하면 기존 입력이 유지되고, 재료·설명을 �
   await click(control(modal(), 'button', 'Remove: Rice'));
   await click(control(modal(), 'button', 'Remove: Carrot'));
   await enter(modal(), 'Additional detail', '');
-  await chooseAcceptance(0);
   await saveFood(app);
   await expectList(app, ['Carrot rice', 'Tofu soup']);
-  const cleared = { ...original.foods[0], ingredients: [], servingNote: '', acceptance: 0 };
+  const cleared = { ...original.foods[0], ingredients: [], servingNote: '' };
   await expectIngredients(app, cleared.name, [], ['Rice', 'Carrot', 'Egg']);
   await expectDetails(app, cleared);
-  assert.deepEqual(await readMealDraft('1'), { ...original, foods: [cleared, original.foods[1]] });
-
-  await openEdit(app, 'Carrot rice');
-  // 저장된 0의 라벨을 다시 눌러 선택을 해제한다.
-  await chooseAcceptance(0);
-  await saveFood(app);
-  await expectList(app, ['Carrot rice', 'Tofu soup']);
-  const unanswered = { ...cleared, acceptance: null };
-  await expectDetails(app, unanswered);
   await expectDetails(app, original.foods[1]);
-  assert.deepEqual(await readMealDraft('1'), { ...original, foods: [unanswered, original.foods[1]] });
+  assert.deepEqual(await readMealDraft('1'), { ...original, foods: [cleared, original.foods[1]] });
   assert.ok(app.container.textContent.includes(original.suggestionLinks[0].title));
 });

@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-21, reviewed by Haechan Jung
 // Changed: 실제 편집창·추천 목록·음식 카드의 연결 변경·해제·이동 사용자 흐름 검증
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 새 음식의 추천 연결 시 목록 자동 추가 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountMeal, control, click, enter, waitFor, modal, waitForModal }
@@ -58,17 +60,36 @@ async function expectLinks(app, expected, names = ['Carrot rice', 'Tofu soup']) 
   });
 }
 
-test('새 음식에 추천을 연결하면 저장 후 카드에 표시되고, 변경을 취소하면 기존 연결이 유지되며 저장하면 새 추천으로 바뀐다', async t => {
+async function linkNewFood(app, index) {
+  await click(control(modal(), 'button', 'Link a saved suggestion'));
+  await waitForModal('Saved suggestions');
+  await click(control(modal(), 'radio', options[index].title));
+  await click(control(modal(), 'button', 'Link suggestion'));
+  // 새 음식은 추천을 연결하는 즉시 목록에 추가되고 편집창이 닫힌다.
+  await waitFor(() => !document.querySelector('[role="dialog"]'));
+  assert.ok(control(app, 'heading', 'Review food items'));
+}
+
+test('이름 없는 새 음식에 추천을 연결하면 추천 음식이 이름·재료와 함께 목록에 바로 추가되고 그 추천에 연결된다', async t => {
+  const { app, original } = await start(t);
+  await click(control(app, 'button', 'Add food item'));
+  await waitForModal('Add food item');
+  await linkNewFood(app, 0);
+  const saved = await readMealDraft('1');
+  assert.deepEqual(saved.foods.slice(0, 2), original.foods);
+  const added = saved.foods.at(-1);
+  assert.deepEqual([added.name, added.ingredients, added.confirmed], ['Potato mash', ['Potato'], true]);
+  assert.equal(saved.editingFood, null);
+  await expectLinks(app, [link(0, added.id)], ['Carrot rice', 'Tofu soup', 'Potato mash']);
+  assert.ok(app.container.textContent.includes('3 food items'));
+});
+
+test('이름을 적은 새 음식에 추천을 연결하면 그 이름으로 바로 추가되고, 변경을 취소하면 기존 연결이 유지되며 저장하면 새 추천으로 바뀐다', async t => {
   const { app, original } = await start(t);
   await click(control(app, 'button', 'Add food item'));
   await waitForModal('Add food item');
   await enter(modal(), 'Food name', 'New rice');
-  await choose(0, 'Add food item');
-  const pending = await readMealDraft('1');
-  assert.deepEqual(pending.foods, original.foods);
-  assert.deepEqual(pending.suggestionLinks, []);
-  assert.ok(!app.container.textContent.includes('New rice'));
-  await leaveEditor(app, 'Save food');
+  await linkNewFood(app, 0);
   const newId = (await readMealDraft('1')).foods.at(-1).id;
   const names = ['Carrot rice', 'Tofu soup', 'New rice'];
   await expectLinks(app, [link(0, newId)], names);

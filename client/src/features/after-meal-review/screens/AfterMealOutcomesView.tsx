@@ -3,10 +3,13 @@
 // Changed: 화면 디자인 및 식사 흐름 개선
 // AI-generated with GPT-6, 2026-11-02, reviewed by Seoyeon Heo
 // Changed: Expandable food and ingredient reviews matching the reference design
+// AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+// Changed: 결과 입력 화면에 식전·식후 사진 비교 표시
 
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FoodOutcomeCard } from '../components/FoodOutcomeCard';
+import { ReviewPhotos } from '../components/ReviewPhotos';
 import { colors } from '../../../util/colors';
 import { fonts } from '../../../util/fonts';
 import { copyFor } from '../../../util/strings';
@@ -14,12 +17,17 @@ import type { ReviewViewProps } from './reviewViewTypes';
 
 type Props = Pick<ReviewViewProps,
   'meal' | 'draft' | 'language' | 'childName' | 'onSelectOutcome' | 'onEditFood' |
-  'canContinueOutcomes' | 'onToggleIngredient'
+  'canContinueOutcomes' | 'onToggleIngredient' | 'onFullPhoto'
 > & { showUnanswered: boolean };
 
 export function AfterMealOutcomesView({ p }: { p: Props }) {
-  const m = copyFor(p.language).afterMealReview;
+  const s = copyFor(p.language);
+  const m = s.afterMealReview;
   return <View style={styles.root}>
+    {/* 얼마나 먹었는지 판단할 때 참고하도록 식전·식후 사진을 나란히 둔다. 없는 사진은 자리도 두지 않는다. */}
+    <ReviewPhotos before={p.meal.photo} after={p.draft.afterPhoto} height={150}
+      beforeLabel={s.mealCheckin.beforeMealBadge} afterLabel={s.mealCheckin.afterMealBadge}
+      enlargeLabel={m.enlarge} onEnlarge={p.onFullPhoto} />
     <Text style={styles.count}>{m.itemCount(p.meal.foods.length)}</Text>
     {p.meal.foods.map(food => {
       const outcome = p.draft.outcomes.find(entry => entry.foodId === food.id);

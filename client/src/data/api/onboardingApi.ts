@@ -12,6 +12,8 @@
 // Changed: 식생활 유형과 선택 입력인 조리 방법을 새 서버 계약으로 변환
 // AI-generated with GPT-6, 2026-11-15, reviewed by Haechan Jung
 // Changed: 익숙한 음식 null 응답과 미응답 목록 구분
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: Sensory Traits 명칭 반영
 
 import { apiRequest } from '../network/apiClient';
 import { isUserId, type AuthUser } from '../storage/authStorage';
@@ -72,7 +74,7 @@ function parseResponse(value: unknown): OnboardingResponse {
     throw new Error('Invalid onboarding profile details');
   }
   if ((profile.sensory_textures !== undefined && (!Array.isArray(profile.sensory_textures) || !profile.sensory_textures.every((item: unknown) => typeof item === 'string')))
-    || (profile.sensory_note !== undefined && typeof profile.sensory_note !== 'string')) throw new Error('Invalid sensory profile');
+    || (profile.sensory_note !== undefined && typeof profile.sensory_note !== 'string')) throw new Error('Invalid sensory traits');
   if (profile.refused_foods !== undefined) {
     if (!Array.isArray(profile.refused_foods) || !profile.refused_foods.every((food: unknown) =>
       record(food) && typeof food.id === 'string' && typeof food.name === 'string'
@@ -177,7 +179,7 @@ export async function writeOnboarding(profile: ChildProfile): Promise<Onboarding
     && nullable(response.profile.dietary_pattern, (value) => fromApiEnum(value, dietaryPatternIds));
   if (JSON.stringify(response.profile.sensory_textures ?? []) !== JSON.stringify(profile.sensoryTextures ?? [])
     || (response.profile.sensory_note ?? '') !== (profile.sensoryNote ?? '')) {
-    throw new Error('Sensory profile was not saved');
+    throw new Error('Sensory traits were not saved');
   }
   if (JSON.stringify(response.profile.refused_foods ?? []) !== JSON.stringify(toOnboardingWrite(profile).profile.refused_foods)) {
     throw new Error('Refused foods were not saved');

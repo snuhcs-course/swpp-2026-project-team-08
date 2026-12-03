@@ -15,6 +15,8 @@
 // Changed: 일반 추천 연결·취소·저장 검증을 행동별 테스트로 이동
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 새 음식·추천 연결의 초안 저장 실패·재개 검증 분리
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 새 음식의 추천 연결이 목록에 바로 반영되는 복원 흐름 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -41,26 +43,28 @@ async function linkingHarness(t) {
   return { harness };
 }
 
-test('새 음식의 자동 저장 실패 후 재시도하고 다시 열면 작성한 이름·추천 연결이 복원되며 Save food로 목록에 반영된다', async t => {
+test('새 음식의 자동 저장 실패 후 재시도하고 다시 열면 작성한 이름이 복원되며 추천을 연결하면 그 이름으로 목록에 반영된다', async t => {
   const { harness } = await linkingHarness(t);
   await act(async () => harness.current.edit());
   const foodId = harness.current.draft.editingFood.id;
-  await act(async () => harness.current.suggestionLinking.onOpenPicker());
-  await act(async () => harness.current.suggestionLinking.onSelectSuggestion('31'));
-  await act(async () => harness.current.suggestionLinking.onLink(foodId));
   failNextWrite('nurturebites.meal-draft.1.v1');
-  await act(async () => harness.current.changeFood({ name: 'Typed after linking' }));
+  await act(async () => harness.current.changeFood({ name: 'Typed before linking' }));
   await waitFor(() => harness.current.saveStatus === 'error');
-  assert.equal(harness.current.draft.editingFood.name, 'Typed after linking');
+  assert.equal(harness.current.draft.editingFood.name, 'Typed before linking');
   await act(async () => assert.equal(await harness.current.flush(), true));
-  const restored = await renderHook(t, () => useMealCheckin('1'));
+  const suggestion = { id: '31', title: 'Try less', description: 'Keep it separate', servingTip: 'No pressure' };
+  const restored = await renderHook(t, () => useMealCheckin('1', undefined, false, [suggestion]));
   await waitFor(() => restored.current.draft !== null);
-  assert.equal(restored.current.draft.editingFood.name, 'Typed after linking');
-  assert.equal(restored.current.draft.editingSuggestionLink.foodId, foodId);
+  assert.equal(restored.current.draft.editingFood.name, 'Typed before linking');
+  assert.equal(restored.current.draft.editingFood.id, foodId);
   assert.deepEqual(restored.current.draft.suggestionLinks ?? [], []);
-  await act(async () => restored.current.saveFood());
+  await act(async () => restored.current.suggestionLinking.onOpenPicker());
+  await act(async () => restored.current.suggestionLinking.onSelectSuggestion('31'));
+  await act(async () => restored.current.suggestionLinking.onLink(foodId));
+  await act(async () => { await restored.current.flush(); });
   const saved = await readMealDraft('1');
-  assert.equal(saved.foods.find(food => food.id === foodId).name, 'Typed after linking');
+  assert.equal(saved.editingFood, null);
+  assert.equal(saved.foods.find(food => food.id === foodId).name, 'Typed before linking');
   assert.equal(saved.suggestionLinks[0].suggestionId, '31');
   assert.equal(saved.suggestionLinks[0].foodId, foodId);
   assert.equal(saved.editingSuggestionLink, null);

@@ -1,5 +1,7 @@
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: 감각 프로필 입력 화면과 간격
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 구분하기 어려운 식감 선택지 제거
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NativeDropdown } from '../../../components/NativeDropdown';
@@ -10,11 +12,11 @@ import { fonts } from '../../../util/fonts';
 import { abcCopyFor, copyFor } from '../../../util/strings';
 
 const options: Record<string, readonly string[]> = {
-  hardness: ['soft', 'firm', 'hard'], breaking: ['crumbly', 'crunchy', 'brittle'],
-  chewing: ['tender', 'chewy', 'tough'], stickiness: ['nonSticky', 'sticky', 'gummy'],
-  springiness: ['springy', 'rubbery'], thickness: ['fluid', 'thin', 'thick', 'viscous'],
-  moisture: ['dry', 'moist', 'juicy', 'wet'], oiliness: ['nonFatty', 'oily', 'greasy'],
-  graininess: ['grainy', 'gritty', 'sandy', 'mealy', 'powdery'], density: ['dense', 'airy'],
+  hardness: ['soft', 'hard'], breaking: ['crumbly', 'crunchy'],
+  chewing: ['tender', 'chewy', 'tough'], stickiness: ['nonSticky', 'sticky'],
+  springiness: ['springy', 'rubbery'], thickness: ['thin', 'thick'],
+  moisture: ['dry', 'moist', 'juicy', 'wet'], oiliness: ['nonFatty', 'oily'],
+  graininess: ['grainy', 'powdery'], density: ['dense', 'airy'],
   surface: ['smooth', 'rough', 'bumpy', 'crusty', 'fuzzy'], structure: ['fibrous', 'fleshy', 'layered', 'spongy'],
 };
 

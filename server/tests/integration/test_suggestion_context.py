@@ -15,6 +15,8 @@
 # Changed: 홈 화면 추천의 연령대·편식 가설·잘 먹은 음식·거부 음식·추천 이력 입력 검증으로 재작성
 # AI-generated with GPT-6, 2026-11-29, reviewed by Haechan Jung
 # Changed: 연령대·결과 필터와 특징 점수·로컬 전용 시도 기록의 API 연동 검증
+# AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
+# Changed: 영어로 번역한 프롬프트 문구 기준으로 기대값 수정
 
 """추천 생성이 LLM에 넘기는 맥락 검증. 실제 API·서비스·SQLite를 거치고 LLM만 가짜로 바꾼다."""
 
@@ -39,9 +41,13 @@ from tests.helpers.suggestions import (
     seed_ingredient,
 )
 
-DIFFICULT_HEADING = "잘 먹지 못한 음식 (어려워한 이유는 보호자가 추정한 가설):\n"
-EATEN_HEADING = "과거 식사에서 아이가 잘 먹은 음식 (식후 리뷰에 '잘 먹었다'로 기록):\n"
-HISTORY_HEADING = "지금까지 추천한 음식 (같은 음식은 다시 추천하지 않음):\n"
+DIFFICULT_HEADING = (
+    "Foods the child did not eat well (difficulty reasons are the caregiver's hypotheses):\n"
+)
+EATEN_HEADING = (
+    "Foods the child ate well at past meals (recorded as 'ate it well' in after-meal reviews):\n"
+)
+HISTORY_HEADING = "Foods recommended so far (do not recommend the same food again):\n"
 
 
 def food(name: str, *ingredients: str, cooking_method: str = "STEAMED") -> dict:
@@ -145,25 +151,25 @@ async def test_prompt_carries_age_reasons_and_what_the_child_eats_well(
     await request_suggestion(api_client, headers)
 
     prompt = user_prompt(model)
-    assert "- 연령대: 만 4~5세" in prompt
+    assert "- Age group: 4 to 5 years old" in prompt
     # 편식 성향 가설: 잘 먹지 못한 음식과 보호자가 추정한 이유. 음식 전체와 따로 리뷰한 재료.
     difficult = section(prompt, DIFFICULT_HEADING)
     assert (
-        "- name: 시금치나물, ingredients: 시금치, cooking_method: 찌기, "
-        "outcome: 맛만 보고 더 먹지 않았다, difficulty_reasons: 색이 초록색이어서"
+        "- name: 시금치나물, ingredients: 시금치, cooking_method: steamed, "
+        "outcome: only tasted it and did not eat more, difficulty_reasons: is green"
     ) in difficult
-    assert "difficulty_reasons: 식감이 딱딱하고 단단해서" in difficult
+    assert "difficulty_reasons: has a hard, solid texture" in difficult
     assert (
-        "당근 (outcome: 입에 대지 않았다, difficulty_reasons: 달걀·양배추류 같은 유황 냄새가 나서)"
-        in difficult
+        "당근 (outcome: did not touch it, difficulty_reasons: "
+        "has a sulfur smell, like eggs or cabbage-family vegetables)" in difficult
     )
     # 리뷰하지 않은 재료는 결과로 싣지 않고, 잘 먹은 음식은 가설에 넣지 않는다.
     assert "감자 (outcome" not in difficult
     assert "name: 밥" not in difficult and "계란찜" not in difficult
     # 과거와 최근 식사에서 잘 먹은 음식도 실린다.
     eaten = section(prompt, EATEN_HEADING)
-    assert "- 밥, cooking_method: 찌기, ingredients: 쌀" in eaten
-    assert "- 계란찜, cooking_method: 찌기, ingredients: 달걀" in eaten
+    assert "- 밥, cooking_method: steamed, ingredients: 쌀" in eaten
+    assert "- 계란찜, cooking_method: steamed, ingredients: 달걀" in eaten
     for code in ("AGE_4_5", "TEXTURE.HARDNESS", "SMELL.SULFUR", "UNTOUCHED", "STEAMED"):
         assert code not in prompt
 
@@ -198,10 +204,10 @@ async def test_same_named_foods_are_listed_once_with_the_latest_record(
     prompt = user_prompt(model)
     eaten = section(prompt, EATEN_HEADING)
     assert eaten.count("계란찜") == 1
-    assert "cooking_method: 찌기" in eaten and "삶거나 끓이기" not in eaten
+    assert "cooking_method: steamed" in eaten and "boiled or simmered" not in eaten
     difficult = section(prompt, DIFFICULT_HEADING)
     assert difficult.count("브로콜리") == 1
-    assert "맛만 보고 더 먹지 않았다" in difficult
+    assert "only tasted it and did not eat more" in difficult
 
 
 @pytest.mark.asyncio
@@ -260,11 +266,11 @@ async def test_history_carries_every_past_recommendation_and_dismiss_reasons(
     assert HISTORY_HEADING not in user_prompt(model, 0)
     history = section(user_prompt(model, 3), HISTORY_HEADING)
     assert (
-        "- Rice porridge, decision: 보호자가 거절했다, "
-        "dismiss_reasons: 준비가 너무 번거로워서 / 아이가 싫어할 것 같아서"
+        "- Rice porridge, decision: the caregiver dismissed it, dismiss_reasons: "
+        "it takes too much preparation / the caregiver expects the child to dislike it"
     ) in history
-    assert "- Rice ball, decision: 보호자가 저장했다" in history
-    assert "- Rice cake, decision: 보호자가 아직 결정하지 않았다" in history
+    assert "- Rice ball, decision: the caregiver saved it" in history
+    assert "- Rice cake, decision: the caregiver has not decided yet" in history
 
 
 @pytest.mark.asyncio
@@ -293,7 +299,8 @@ async def test_other_users_records_never_reach_the_prompt(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("age_group", "expected_age"), [("AGE_4_5", "만 4~5세"), ("AGE_9_12", "만 9~10세")]
+    ("age_group", "expected_age"),
+    [("AGE_4_5", "4 to 5 years old"), ("AGE_9_12", "9 to 10 years old")],
 )
 async def test_age_and_restrictions_alone_are_enough_to_recommend(
     api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, age_group: str, expected_age: str
@@ -310,8 +317,13 @@ async def test_age_and_restrictions_alone_are_enough_to_recommend(
 
     assert created["what_to_try"] == "Rice porridge"
     prompt = user_prompt(model)
-    assert f"- 연령대: {expected_age}" in prompt.splitlines()
-    for heading in ("잘 먹지 못한 음식", "과거 식사에서", "아이가 거부한 음식", "지금까지"):
+    assert f"- Age group: {expected_age}" in prompt.splitlines()
+    for heading in (
+        "did not eat well",
+        "at past meals",
+        "Foods the child refused",
+        "recommended so far",
+    ):
         assert heading not in prompt
 
 
@@ -338,8 +350,9 @@ async def test_refused_foods_are_included_in_suggestion_context(
 
     prompt = user_prompt(model)
     assert (
-        "아이가 거부한 음식 (보호자 기록, 이유는 보호자가 추정한 가설):\n"
-        "- Apple, cooking_method: 찌기, difficulty_reasons: 식감이 딱딱하고 단단해서"
+        "Foods the child refused (recorded by the caregiver; reasons are the caregiver's "
+        "hypotheses):\n"
+        "- Apple, cooking_method: steamed, difficulty_reasons: has a hard, solid texture"
     ) in prompt
     assert "TEXTURE.HARDNESS.HARD" not in prompt
 
@@ -423,7 +436,7 @@ async def test_scored_attempts_are_logged_individually_across_requests(
             {"difficulty": "SMELL.FRUIT", "score": 50},
             {"difficulty": "TASTE.SOUR", "score": 9},
         ]
-    assert "9점 (거부 근거량 1, 수용 근거량 2)" in user_prompt(model)
+    assert "score 9 (refusal evidence 1, acceptance evidence 2)" in user_prompt(model)
     cold_inputs = model.classification_inputs["FoodTraitsBatch"]
     assert len(cold_inputs) == 2  # 카드 재작성 동안에는 다시 분류하지 않는다.
     for inputs in cold_inputs:

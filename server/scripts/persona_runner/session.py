@@ -1,7 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 화면 단계와 추천 카드 및 인터뷰 전이 구현
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
-# Changed: 화면 호출에 JSON 모드 요청
+# Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
 
 from pathlib import Path
 from uuid import uuid4
@@ -27,6 +27,7 @@ from .runs import (
     write_json,
     write_steps,
 )
+from .usage import UsageMeter
 
 
 def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -> dict:
@@ -49,11 +50,10 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
             [item["action"] for item in steps],
         )
         try:
-            raw = invoke(
-                metadata["model"]["id"], prompt, image_url(raw_image, mime), json_output=True
-            )
-            reject_credentials(raw)
-            response = screen_response(raw)
+            with UsageMeter(run, "step", metadata["model"]["id"], number) as meter:
+                raw = meter.call(invoke, prompt, image_url(raw_image, mime), json_output=True)
+                reject_credentials(raw)
+                response = screen_response(raw)
         except ValueError as exc:
             raise ValueError(f"화면 {number}단계 실패 ({screenshot.name}): {exc}") from None
         entry = {
@@ -128,10 +128,11 @@ def interview(root: Path, run_id: str, invoke: ModelCall = openrouter) -> dict:
                 {key: card[key] for key in CARD_CONTENT},
                 snapshot_text(run, metadata, "interview"),
             )
-            raw = invoke(metadata["model"]["id"], prompt, None)
-            if not nonempty(raw):
-                raise ValueError("인터뷰 응답이 비어 있습니다.")
-            reject_credentials(raw)
+            with UsageMeter(run, "interview", metadata["model"]["id"]) as meter:
+                raw = meter.call(invoke, prompt, None)
+                if not nonempty(raw):
+                    raise ValueError("인터뷰 응답이 비어 있습니다.")
+                reject_credentials(raw)
             result = {"status": "completed", "raw_response": raw}
         result.update(recorded_at=now(), card="card.json", model=metadata["model"])
         write_json(destination, result)

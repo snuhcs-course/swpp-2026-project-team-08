@@ -17,6 +17,8 @@
 <!-- Changed: 실제 모델로 합성 음식 추천을 확인하는 명령 안내 -->
 <!-- AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo -->
 <!-- Changed: 페르소나 테스트 러너 실행과 평가 절차 안내 -->
+<!-- AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung -->
+<!-- Changed: 페르소나 러너 사용량 기록 안내 -->
 
 # 서버
 
@@ -88,6 +90,8 @@ uv run python -m scripts.persona_runner list
 러너의 화면 해석과 인터뷰 모델은 셸의 `OPENROUTER_API_KEY`를 사용한다. 앱 추천의 서버 설정은 위 설치
 절차를 따른다. `start --model <provider/model>`로 이미지 입력을 지원하는 모델을 지정할 수 있다.
 기본 모델은 `openai/gpt-4.1-mini`다. 이후 명령은 해당 실행에 저장된 모델을 사용한다.
+모든 모델 호출은 실패한 호출을 포함해 실행 폴더의 `usage.jsonl`에 토큰과 OpenRouter 비용을 남긴다.
+`usage --run "$RUN_ID"`는 실행별 호출 횟수·토큰·비용을, `usage`는 전체 실행의 합계를 출력한다.
 
 ### 화면 사용성
 
@@ -147,7 +151,8 @@ uv run python -m scripts.persona_runner interview --run "$RUN_ID"
 `card-original.json`이 원문을 보존하고, `card.json`이 상태와 카드 필드를 제공한다.
 
 실행은 Git에서 제외되는 `server/.persona-runs/<실행 ID>/`에 저장된다. `run.json`에는 입력 사본 경로와
-버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가 기록된다. 같은 디렉터리와 실행 ID로
+버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가, `usage.jsonl`에는 모델 호출 사용량이
+기록된다. 같은 디렉터리와 실행 ID로
 다른 터미널에서 이어갈 수 있다. 저장 위치를 바꾸려면 각 명령의 하위 명령 이름 앞에
 `--runs-dir <경로>`를 넘긴다.
 

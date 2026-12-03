@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 실행 입력 스냅샷과 상태 파일 저장
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: 실행 폴더 확인 분리, JSON Lines 기록
 
 import fcntl
 import json
@@ -55,6 +57,11 @@ def read_steps(run: Path) -> list[dict]:
 def write_steps(run: Path, steps: list[dict]) -> None:
     lines = "".join(json.dumps(step, ensure_ascii=False, allow_nan=False) + "\n" for step in steps)
     write_bytes(run / "steps.jsonl", lines.encode())
+
+
+def append_line(path: Path, value: dict) -> None:
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(value, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def review_template(case: Case, files: dict[str, str]) -> str:
@@ -116,8 +123,7 @@ def start_run(root: Path, case: Case, app_version: str, model: str) -> tuple[Pat
     return run, metadata
 
 
-@contextmanager
-def open_run(root: Path, run_id: str, mode: str) -> Iterator[tuple[Path, dict]]:
+def run_path(root: Path, run_id: str) -> Path:
     try:
         if str(UUID(run_id)) != run_id:
             raise ValueError
@@ -126,6 +132,12 @@ def open_run(root: Path, run_id: str, mode: str) -> Iterator[tuple[Path, dict]]:
     run = root / run_id
     if not (run / "run.json").is_file():
         raise ValueError(f"실행을 찾을 수 없습니다: {run_id}")
+    return run
+
+
+@contextmanager
+def open_run(root: Path, run_id: str, mode: str) -> Iterator[tuple[Path, dict]]:
+    run = run_path(root, run_id)
     with (run / ".lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

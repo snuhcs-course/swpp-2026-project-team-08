@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 페르소나 러너 CLI 명령 제공
+# AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
+# Changed: usage 명령
 
 import argparse
 import subprocess
@@ -10,8 +12,9 @@ from .card import reject_credentials
 from .inputs import load_cases, nonempty
 from .launch import launch
 from .model import DEFAULT_MODEL
-from .runs import DEFAULT_RUNS, PACKAGE, json_text, start_run
+from .runs import DEFAULT_RUNS, PACKAGE, json_text, run_path, start_run
 from .session import interview, record_action, record_card, step
+from .usage import read_usage, summarize, usage_text
 
 
 def parser() -> argparse.ArgumentParser:
@@ -45,6 +48,9 @@ def parser() -> argparse.ArgumentParser:
 
     questions = command.add_parser("interview", help="저장된 카드를 바탕으로 보호자에게 질문")
     questions.add_argument("--run", required=True)
+
+    spent = command.add_parser("usage", help="모델 호출 횟수, 토큰, 비용 합계 출력")
+    spent.add_argument("--run", help="생략하면 --runs-dir의 모든 실행을 합산")
     return cli
 
 
@@ -64,6 +70,17 @@ def announce_start(root: Path, args: argparse.Namespace) -> None:
         print("가상 계정으로 프로필, 모든 식사와 식후 결과를 앱에 저장하세요.")
         print("입력 선택지와 절차는 server/README.md의 페르소나 테스트 절을 확인하세요.")
         print("홈에서 ‘추천받기’를 누르고 첫 카드 또는 첫 실패를 record-card로 남기세요.")
+
+
+def show_usage(root: Path, run_id: str | None) -> None:
+    if run_id is not None:
+        runs = [run_path(root, run_id)]
+    else:
+        runs = sorted(path.parent for path in root.glob("*/run.json"))
+    entries = [entry for run in runs for entry in read_usage(run)]
+    if run_id is None:
+        print(f"실행 {len(runs)}개")
+    print(usage_text(summarize(entries)), end="")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -95,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
             case "interview":
                 result = interview(root, args.run)
                 print(result.get("raw_response") or "카드 생성 실패로 인터뷰를 생략했습니다.")
+            case "usage":
+                show_usage(root, args.run)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

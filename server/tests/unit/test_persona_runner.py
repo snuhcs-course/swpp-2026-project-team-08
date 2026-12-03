@@ -1,7 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 페르소나 실행 상태와 로컬 서비스 재사용 검증
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
-# Changed: JSON 모드, 코드 펜스 응답, Metro 환경 검증
+# Changed: JSON 모드, 코드 펜스 응답, Metro 환경, 사용량 기록 검증
 
 import base64
 import json
@@ -13,9 +13,11 @@ import pytest
 
 from scripts.persona_runner import launch as launcher
 from scripts.persona_runner import model
+from scripts.persona_runner.__main__ import main
 from scripts.persona_runner.inputs import load_cases
 from scripts.persona_runner.runs import PACKAGE, read_json, read_steps, start_run
 from scripts.persona_runner.session import interview, record_action, record_card, step
+from scripts.persona_runner.usage import read_usage, summarize
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAF"
@@ -69,7 +71,7 @@ def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
     assert json.loads(first["raw_response"]) == IN_PROGRESS
     selected_model, prompt, url = invoke.call_args.args
     assert selected_model == MODEL
-    assert invoke.call_args.kwargs == {"json_output": True}
+    assert invoke.call_args.kwargs["json_output"] is True
     assert "흰밥과 구운 당근" in prompt
     assert "과거 식사를 추가로 입력하지 마세요" in prompt
     assert "{{current_screen}}" not in prompt
@@ -129,7 +131,7 @@ def test_minwoo_recommendation_interview_preserves_app_payload(tmp_path):
     invoke.assert_called_once()
     selected_model, prompt, image = invoke.call_args.args
     assert selected_model == MODEL and image is None
-    assert invoke.call_args.kwargs == {}
+    assert "json_output" not in invoke.call_args.kwargs
     assert "소량의 구운 당근" in prompt
     assert "저장하고 싶은가요?" in prompt
     assert "user_id" not in prompt
@@ -188,8 +190,8 @@ def test_loads_all_packaged_cases_and_rejects_invalid_reference(tmp_path):
         load_cases(tmp_path)
 
 
-def fake_openrouter(monkeypatch, key: str, raw: str) -> Mock:
-    payload = {"choices": [{"message": {"content": raw}}]}
+def fake_openrouter(monkeypatch, key: str, raw: str, **extra) -> Mock:
+    payload = {"choices": [{"message": {"content": raw}}], **extra}
     monkeypatch.setenv("OPENROUTER_API_KEY", key)
     response = Mock()
     response.__enter__ = Mock(return_value=response)
@@ -254,6 +256,105 @@ def test_fenced_screen_response_keeps_original_raw_text(tmp_path):
     entry = step(tmp_path, run.name, image, Mock(return_value=raw))
     assert entry["raw_response"] == raw
     assert entry["response"] == IN_PROGRESS
+
+
+GENERATION = {
+    "id": "gen-123",
+    "model": "openai/gpt-4.1-mini-2025-04-14",
+    "usage": {"prompt_tokens": 900, "completion_tokens": 100, "total_tokens": 1000, "cost": 0.0005},
+}
+
+
+def screen_run(tmp_path):
+    run, _ = new_run(tmp_path, "minwoo-meal-log")
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    return run, image
+
+
+def test_openrouter_requests_usage_and_reports_cost(monkeypatch):
+    key = "fake-api-key"
+    http = fake_openrouter(monkeypatch, key, "답변", **GENERATION)
+    reports = []
+    assert model.openrouter(MODEL, "질문", None, on_usage=reports.append) == "답변"
+    assert json.loads(http.call_args.args[0].data)["usage"] == {"include": True}
+    assert reports == [
+        {
+            "model_used": GENERATION["model"],
+            "generation_id": "gen-123",
+            "prompt_tokens": 900,
+            "completion_tokens": 100,
+            "total_tokens": 1000,
+            "cost_usd": 0.0005,
+            "outcome": "ok",
+        }
+    ]
+
+
+def test_step_records_usage_for_valid_and_invalid_responses(monkeypatch, tmp_path):
+    key = "fake-api-key"
+    run, image = screen_run(tmp_path)
+    fake_openrouter(monkeypatch, key, "설명만 있는 응답", **GENERATION)
+    with pytest.raises(ValueError, match="화면 1단계 실패"):
+        step(tmp_path, run.name, image)
+    fake_openrouter(monkeypatch, key, json.dumps(IN_PROGRESS), **GENERATION)
+    step(tmp_path, run.name, image)
+    first, second = read_usage(run)
+    assert first["outcome"] == "invalid_response" and second["outcome"] == "ok"
+    assert first["command"] == "step" and first["step"] == 1 == second["step"]
+    assert first["model_requested"] == MODEL
+    assert first["model_used"] == GENERATION["model"]
+    assert first["cost_usd"] == 0.0005 and first["total_tokens"] == 1000
+    text = (run / "usage.jsonl").read_text(encoding="utf-8")
+    assert key not in text and "현재 스크린샷" not in text and "base64" not in text
+
+
+def test_step_records_usage_for_http_errors(monkeypatch, tmp_path):
+    key = "fake-api-key"
+    run, image = screen_run(tmp_path)
+    monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    error = model.HTTPError(model.OPENROUTER_URL, 429, "rate limited", {}, None)
+    monkeypatch.setattr(model, "urlopen", Mock(side_effect=error))
+    with pytest.raises(ValueError, match="HTTP 429"):
+        step(tmp_path, run.name, image)
+    [entry] = read_usage(run)
+    assert entry["outcome"] == "http_error"
+    assert entry["cost_usd"] is None and entry["generation_id"] is None
+    assert key not in (run / "usage.jsonl").read_text(encoding="utf-8")
+
+
+def test_step_skips_usage_when_no_request_was_sent(monkeypatch, tmp_path):
+    run, image = screen_run(tmp_path)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        step(tmp_path, run.name, image)
+    assert read_usage(run) == []
+
+
+def test_usage_summary_and_command_total_runs(tmp_path, capsys):
+    run, image = screen_run(tmp_path)
+    replies = Mock(side_effect=["잘못된 응답", json.dumps(IN_PROGRESS)])
+    with pytest.raises(ValueError):
+        step(tmp_path, run.name, image, replies)
+    step(tmp_path, run.name, image, replies)
+    entries = [
+        {"outcome": "ok", "total_tokens": 1000, "cost_usd": 0.0005},
+        {"outcome": "http_error", "total_tokens": None, "cost_usd": None},
+        {"outcome": "invalid_response", "total_tokens": 500, "cost_usd": 0.00025},
+    ]
+    assert summarize(entries) == {
+        "calls": 3,
+        "ok": 1,
+        "failed": 2,
+        "total_tokens": 1500,
+        "cost_usd": 0.00075,
+        "cost_missing": 1,
+    }
+    assert main(["--runs-dir", str(tmp_path), "usage", "--run", run.name]) == 0
+    assert "호출 2회 (성공 1, 실패 1)" in capsys.readouterr().out
+    new_run(tmp_path, "minwoo-suggestion")
+    assert main(["--runs-dir", str(tmp_path), "usage"]) == 0
+    assert capsys.readouterr().out.startswith("실행 2개\n호출 2회")
 
 
 @pytest.mark.parametrize("existing", ["existing-container", ""])

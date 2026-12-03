@@ -1,12 +1,13 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: OpenRouter 이미지 호출과 페르소나 프롬프트 구성
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
-# Changed: 화면 응답 JSON 모드와 코드 펜스 허용
+# Changed: 화면 응답 JSON 모드와 코드 펜스 허용, 사용량 보고
 
 import base64
 import json
 import os
 import re
+from collections.abc import Callable
 from http.client import HTTPException
 from typing import Protocol
 from urllib.error import HTTPError, URLError
@@ -20,9 +21,30 @@ PLACEHOLDER = re.compile(r"\{\{(task|scenario|current_screen)\}\}")
 CODE_FENCE = re.compile(r"\s*```(?:json)?[ \t]*\n(.*)\n[ \t]*```\s*", re.DOTALL)
 
 
+USAGE_FIELDS = (
+    "model_used",
+    "generation_id",
+    "prompt_tokens",
+    "completion_tokens",
+    "total_tokens",
+    "cost_usd",
+)
+UsageSink = Callable[[dict], None]
+
+
+def ignore_usage(_report: dict) -> None:
+    return None
+
+
 class ModelCall(Protocol):
     def __call__(
-        self, model: str, prompt: str, image: str | None, *, json_output: bool = False
+        self,
+        model: str,
+        prompt: str,
+        image: str | None,
+        *,
+        json_output: bool = False,
+        on_usage: UsageSink = ignore_usage,
     ) -> str: ...
 
 
@@ -97,14 +119,46 @@ def image_url(raw: bytes, mime: str) -> str:
     return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
 
 
-def openrouter(model: str, prompt: str, image: str | None, *, json_output: bool = False) -> str:
+def generation_usage(result: object) -> dict:
+    """OpenRouter 응답의 모델·생성 ID·토큰·비용을 꺼낸다. 없거나 형식이 다르면 None."""
+    result = result if isinstance(result, dict) else {}
+    usage = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+
+    def text(value: object) -> str | None:
+        return value if isinstance(value, str) else None
+
+    def number(value: object, kind: type | tuple[type, ...]) -> int | float | None:
+        return value if isinstance(value, kind) and not isinstance(value, bool) else None
+
+    return {
+        "model_used": text(result.get("model")),
+        "generation_id": text(result.get("id")),
+        "prompt_tokens": number(usage.get("prompt_tokens"), int),
+        "completion_tokens": number(usage.get("completion_tokens"), int),
+        "total_tokens": number(usage.get("total_tokens"), int),
+        "cost_usd": number(usage.get("cost"), (int, float)),
+    }
+
+
+def openrouter(
+    model: str,
+    prompt: str,
+    image: str | None,
+    *,
+    json_output: bool = False,
+    on_usage: UsageSink = ignore_usage,
+) -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise ValueError("OPENROUTER_API_KEY 환경변수를 설정하세요.")
     content = [{"type": "text", "text": prompt}]
     if image is not None:
         content.append({"type": "image_url", "image_url": {"url": image}})
-    payload = {"model": model, "messages": [{"role": "user", "content": content}]}
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": content}],
+        "usage": {"include": True},
+    }
     if json_output:
         payload["response_format"] = {"type": "json_object"}
     if key in json.dumps(payload, ensure_ascii=False):
@@ -117,13 +171,22 @@ def openrouter(model: str, prompt: str, image: str | None, *, json_output: bool 
     try:
         with urlopen(request, timeout=90) as response:
             result = json.load(response)
-        raw = result["choices"][0]["message"]["content"]
     except HTTPError as exc:
+        on_usage({"outcome": "http_error"})
         raise ValueError(f"OpenRouter 호출 실패 (HTTP {exc.code}).") from None
     except (URLError, OSError, HTTPException):
+        on_usage({"outcome": "connection_error"})
         raise ValueError("OpenRouter에 연결하지 못했거나 응답 시간이 초과되었습니다.") from None
-    except (ValueError, KeyError, IndexError, TypeError):
+    except ValueError:
+        on_usage({"outcome": "unreadable"})
         raise ValueError("OpenRouter 응답에서 모델 메시지를 읽을 수 없습니다.") from None
+    report = generation_usage(result)
+    try:
+        raw = result["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        on_usage({**report, "outcome": "unreadable"})
+        raise ValueError("OpenRouter 응답에서 모델 메시지를 읽을 수 없습니다.") from None
+    on_usage({**report, "outcome": "ok"})
     if not nonempty(raw) or key in raw:
         raise ValueError("모델이 저장할 수 있는 텍스트 응답을 반환하지 않았습니다.")
     return raw

@@ -1,5 +1,7 @@
 <!-- AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim -->
 <!-- Changed: Telemetry 수집 조건과 이벤트 정의 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: 추천 세 장 묶음에서의 요청·표시 이벤트 기준 -->
 
 # Telemetry 명세
 
@@ -34,8 +36,8 @@
 | `reason_skip` | 사유를 입력할 대상이 있는데 사유 없이 리뷰를 저장했을 때 | 없음 |
 | `review_save` | 식후 리뷰 저장에 성공했을 때 | `duration_sec`, `eaten_count`, `tasted_count`, `untouched_count`, `unclear_count`, `not_eaten_count`, `not_eaten_with_reason`, `reason_count`, `has_photo`, `has_ingredient_results`, `resumed`, `is_edit` |
 | `review_save_fail` | 식후 리뷰 저장에 실패했을 때 | 없음 |
-| `suggestion_request` | 추천 화면이 추천 생성을 요청하거나 다시 생성할 때 | `source`(`recommendation`·`regenerate`) |
-| `suggestion_show` | 추천 카드가 처음 표시될 때 | `suggestion_id`, `wait_ms` |
+| `suggestion_request` | 추천 화면이 추천 세 장 묶음을 요청하거나 카드 한 장을 다시 생성할 때 | `source`(`recommendation`·`regenerate`) |
+| `suggestion_show` | 추천 카드가 스택 맨 위에 처음 올라올 때, 카드마다 한 번 | `suggestion_id`, `wait_ms`(그 카드를 만든 생성 요청에 걸린 시간) |
 | `suggestion_fail` | 추천 생성 또는 재생성에 실패했을 때 | `error_type`(`generation`·`regeneration`), `wait_ms` |
 | `suggestion_save` | 추천을 저장했을 때 | `suggestion_id`, `action`(`use_now`·`save`) |
 | `suggestion_dismiss` | 거절 사유를 고르고 추천을 거절했을 때 | `suggestion_id`, `reasons`, `reason_count` |

@@ -9,6 +9,8 @@
 // Changed: 홈 추천 생성·재생성, 남은 재생성 횟수 확인 및 추천 결정 요청
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 ID·한도 없이 추천 한 장을 생성하고 LLM 생성 시간에 맞춘 대기 시간 적용
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 세 장 묶음 생성 요청 추가
 
 import type { DismissReason, Suggestion } from '../../types/suggestionRecord';
 import { toSuggestion, toSuggestionDecision } from '../dto/suggestionDto';
@@ -17,10 +19,11 @@ import { apiRequest } from '../network/apiClient';
 // 서버는 추천 생성(LLM 호출과 가드레일 판정)을 최대 60초 기다린다. 응답 전달 여유를 더한다.
 const GENERATION_TIMEOUT_MS = 70_000;
 
-export async function generateSuggestion(userId: string): Promise<Suggestion> {
-  const item = toSuggestion(await apiRequest<unknown>('/api/v1/suggestions', {
-    method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
-  }));
+/** 추천 화면에 처음 들어올 때 한 번에 받는 추천 묶음의 장수. */
+export const SUGGESTION_BATCH_SIZE = 3;
+
+function generatedCard(value: unknown, userId: string): Suggestion {
+  const item = toSuggestion(value);
   if (item.userId !== userId || item.status !== 'pending') {
     throw new Error('Mismatched generated suggestion');
   }
@@ -29,6 +32,27 @@ export async function generateSuggestion(userId: string): Promise<Suggestion> {
     throw new Error('Incomplete generated suggestion');
   }
   return item;
+}
+
+export async function generateSuggestion(userId: string): Promise<Suggestion> {
+  return generatedCard(await apiRequest<unknown>('/api/v1/suggestions', {
+    method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
+  }), userId);
+}
+
+/** 서로 다른 추천 세 장을 한 번에 받는다. 한 장이라도 온전하지 않으면 묶음 전체를 쓰지 않는다. */
+export async function generateSuggestionBatch(userId: string): Promise<Suggestion[]> {
+  const value = await apiRequest<unknown>('/api/v1/suggestions/batch', {
+    method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
+  });
+  if (!Array.isArray(value) || value.length !== SUGGESTION_BATCH_SIZE) {
+    throw new Error('Unexpected suggestion batch');
+  }
+  const items = value.map(item => generatedCard(item, userId));
+  if (new Set(items.map(item => item.id)).size !== items.length) {
+    throw new Error('Duplicate suggestion in batch');
+  }
+  return items;
 }
 
 export async function decideSuggestion(

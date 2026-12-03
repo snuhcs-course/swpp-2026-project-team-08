@@ -2,6 +2,8 @@
 # Changed: 추천 카드·저장된 추천 기능 추가
 # AI-generated with Claude Sonnet 5.5, 2026-11-02, reviewed by Jaemin Kim
 # Changed: 음식 단위 추천, 대문자 조회 필터, 프로필·시도 상태 오류 코드 추가
+# AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+# Changed: 추천 세 장 묶음 생성 엔드포인트 추가
 
 # AI-generated with GPT-6, 2026-11-09, reviewed by Haechan Jung
 # Changed: 기존 생성 API에서 선택적 추가 추천 처리
@@ -91,6 +93,21 @@ async def list_saved(
 )
 async def generate(current_user: CurrentUser, service: Service) -> SuggestionResponse:
     return response(await service.generate(user_id=current_user.id))
+
+
+@router.post(
+    "/suggestions/batch",
+    status_code=status.HTTP_201_CREATED,
+    response_model=list[SuggestionResponse],
+)
+@error_specs(
+    {
+        ProfileRequiredError: ErrorSpec(status_code=409, error_code="PROFILE_REQUIRED"),
+        GenerationFailedError: ErrorSpec(status_code=502, error_code="GENERATION_FAILED"),
+    }
+)
+async def generate_batch(current_user: CurrentUser, service: Service) -> list[SuggestionResponse]:
+    return [response(item) for item in await service.generate_batch(user_id=current_user.id)]
 
 
 @router.put("/suggestions/{suggestion_id}/decision", response_model=SuggestionResponse)

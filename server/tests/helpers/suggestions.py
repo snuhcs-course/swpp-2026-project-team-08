@@ -7,6 +7,8 @@
 # Changed: 가짜 판정기를 설치하는 install_judge 헬퍼 추가
 # AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 # Changed: 음식 이름·재료·제공 방법 초안과 추천 한 장 요청 헬퍼로 변경
+# AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+# Changed: 한 장 요청과 묶음 요청의 기본 음식 이름 설명 정리
 """Explicit LLM responses and DB seeds for API integration; the real graph/validation still run."""
 
 from httpx import AsyncClient
@@ -25,7 +27,7 @@ from tests.helpers.fake_judge import ScriptedJudge
 # tests/fixtures/onboarding.py 프로필의 제한.
 # 카탈로그 재료는 이 둘에 NEVER 판정이 있어야 쓸 수 있다.
 PROFILE_RESTRICTIONS = (RestrictionType.ALLERGY_EGGS, RestrictionType.VEGETARIAN_DAIRY)
-# 한 번의 요청으로 만드는 추천 개수(서비스의 SUGGESTION_COUNT = 1)에 맞춘 기본 음식 이름.
+# 추천 한 장 요청(`POST /suggestions`)에 맞춘 기본 음식 이름. 묶음 요청은 이름 세 개를 준다.
 DEFAULT_FOOD_NAMES = ("Rice porridge",)
 
 

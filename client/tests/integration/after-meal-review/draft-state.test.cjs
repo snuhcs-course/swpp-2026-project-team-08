@@ -2,6 +2,9 @@
 // Changed: 초안 저장·재개·Retry 및 재개 직후 진입 화면 복귀 검증 · 통합 사진 확인 흐름 검증
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 진입 시 식사별 추천 조회 제거
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식후 리뷰 단계 제목 축약 검증
+// 식사 기록이 날짜 미선택으로 열려 Clear 단계 제거
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -50,7 +53,7 @@ async function attachPhoto(app) {
 }
 async function enterOutcomes(app) {
   await click(control(app, 'button', 'Use this photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
 }
 async function expand(app, name) {
   if (!app.container.querySelector(`[role="slider"][aria-label="${name}"]`)) {
@@ -78,7 +81,7 @@ async function partialAnswers(app) {
   await click(control(app, 'checkbox', 'Egg'));
 }
 async function expectPartial(app) {
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await expand(app, 'Rice');
   await expand(app, 'Soup');
   expectSelected(app, 'Rice', 'Tasted');
@@ -139,7 +142,7 @@ test('초안을 저장하고 다시 열면 같은 식후 사진과 음식·재�
   const answered = await readAfterMealDraft('1', '10');
   await click(control(app, 'button', 'Save & exit'));
   await expectHome(app);
-  await openReview(app, 'What happened with each food item?');
+  await openReview(app, 'Food Outcomes');
   await expectPartial(app);
   assert.deepEqual(await readAfterMealDraft('1', '10'), answered);
   assert.equal(answered.afterPhoto.uri, photo);
@@ -155,7 +158,7 @@ test('앱을 다시 열고 식사 상세에서 리뷰를 이어가면 저장한 
   await click(control(app, 'checkbox', 'Carrot'));
   await select(app, 'Carrot', 'Tasted');
   await click(control(app, 'button', 'Continue'));
-  await expectStep(app, 'What made this food difficult?');
+  await expectStep(app, 'Difficulty Reasons');
   await choose(app, 'Rice', 'Select category', 'Colors');
   await choose(app, 'Rice', 'value', 'Yellow');
   await click(control(editor(app, 'Rice'), 'button', '+ Add'));
@@ -174,14 +177,13 @@ test('앱을 다시 열고 식사 상세에서 리뷰를 이어가면 저장한 
   const reopened = await mount(t);
   await click(control(reopened, 'button', 'View meal history'));
   await waitFor(() => reopened.pathname === '/section/mealLog' && control(reopened, 'heading', 'Meal History'));
-  await click(control(reopened, 'button', 'clear'));
   const mealCard = () => [...reopened.container.querySelectorAll('[role="button"]')]
     .find(node => node.textContent.includes('Rice') && node.textContent.includes('Soup'));
   await waitFor(() => mealCard());
   await click(mealCard());
   await waitFor(() => reopened.pathname === '/meal/10' && control(reopened, 'button', 'Continue Review'));
   await click(control(reopened, 'button', 'Continue Review'));
-  await expectStep(reopened, 'What made this food difficult?');
+  await expectStep(reopened, 'Difficulty Reasons');
   assert.ok(control(editor(reopened, 'Rice'), 'button', 'Remove: Colors: Yellow'));
   assert.equal(control(editor(reopened, 'Rice'), 'button', 'value').textContent, 'Cool mint-like smell');
   assert.equal(control(editor(reopened, 'Carrot in Rice'), 'button', 'Select texture characteristic').textContent, 'How hard it feels');
@@ -192,7 +194,7 @@ test('앱을 다시 열고 식사 상세에서 리뷰를 이어가면 저장한 
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
   assert.equal(before.afterPhoto.uri, photo);
   await click(control(reopened, 'button', 'Continue Review'));
-  await expectStep(reopened, 'What made this food difficult?');
+  await expectStep(reopened, 'Difficulty Reasons');
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
 });
 
@@ -200,7 +202,7 @@ test('Save as Draft & Exit의 저장이 실패하면 현재 화면과 입력을 
   const app = await mount(t);
   await openReview(app, 'after-meal photo');
   await click(button(app, 'Continue without photo'));
-  await expectStep(app, 'What happened with each food item?');
+  await expectStep(app, 'Food Outcomes');
   await partialAnswers(app);
   const before = await readAfterMealDraft('1', '10');
   const held = holdWrite(t);
@@ -220,7 +222,7 @@ test('Save as Draft & Exit의 저장이 실패하면 현재 화면과 입력을 
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
   await click(control(app, 'button', 'Save & exit'));
   await expectHome(app);
-  await openReview(app, 'What happened with each food item?');
+  await openReview(app, 'Food Outcomes');
   await expectPartial(app);
   assert.deepEqual(await readAfterMealDraft('1', '10'), before);
 });

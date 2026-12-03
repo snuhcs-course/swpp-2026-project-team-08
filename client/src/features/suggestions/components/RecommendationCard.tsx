@@ -11,26 +11,28 @@
 // Changed: 홈 추천 카드 앞면(Suggestion: 시도할 것·이유)과 뒷면(준비 팁: 재료·준비 방법) 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 카드 뒷면 준비 방법을 서버의 preparation_method 필드로 표시
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 좌우 스와이프 저장·제외 제거, 스택 안의 카드 면으로 자리 표시
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import type { Suggestion } from '../../../types/suggestionRecord';
 import type { Language } from '../../../types/profile';
-import { colors } from '../../../util/colors';
 import { suggestionCopyFor } from '../../../util/strings';
 import { suggestionStyles as s } from '../screens/suggestionStyles';
 
 type Props = {
   item: Suggestion;
   language: Language;
+  /** 스택에서의 자리 표시. 예: "2 of 3". */
+  position: string;
   disabled: boolean;
-  onSave: () => void;
-  onDismiss: () => void;
 };
+/** 누른 뒤 이만큼(pt) 넘게 움직이면 탭으로 보지 않는다. */
+const TAP_SLOP = 10;
+
 export function RecommendationCard(p: Props) {
   const [details, setDetails] = useState(false);
-  const [direction, setDirection] = useState<'saved' | 'dismissed' | null>(null);
-  const [x] = useState(() => new Animated.Value(0));
   const [rotation] = useState(() => new Animated.Value(0));
   const [flipping, setFlipping] = useState(false);
   const flipInProgress = useRef(false);
@@ -68,42 +70,22 @@ export function RecommendationCard(p: Props) {
       animation.stop();
     };
   }, [flipping, rotation]);
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) =>
-          !p.disabled && !flipping && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
-        onPanResponderMove: (_, g) => {
-          x.setValue(g.dx);
-          setDirection(g.dx < 0 ? 'dismissed' : 'saved');
-        },
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderTerminate: () => {
-          Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
-          setDirection(null);
-        },
-        onPanResponderRelease: (_, g) => {
-          x.setValue(0);
-          setDirection(null);
-          if (Math.abs(g.dx) >= 100 || (Math.abs(g.dx) > 40 && Math.abs(g.vx) > 0.65)) {
-            if (g.dx > 0) p.onSave();
-            else p.onDismiss();
-          }
-        },
-      }),
-    [p, x, flipping],
-  );
-  const flip = () => {
+  // 카드를 끌어 넘기거나 스크롤하다 손을 뗀 것은 탭이 아니다. 누른 자리에서 거의 움직이지 않았을 때만 뒤집는다.
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const rememberPress = (event?: GestureResponderEvent) => {
+    pressStart.current = event ? { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY } : null;
+  };
+  const flip = (event?: GestureResponderEvent) => {
+    const start = pressStart.current;
+    pressStart.current = null;
+    if (start && event && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > TAP_SLOP) return;
     if (p.disabled || flipInProgress.current) return;
     flipInProgress.current = true;
     setFlipping(true);
   };
   return (
-    <View style={[s.cardStack, { flexGrow: 1 }]}>
-      <Animated.View
-        {...pan.panHandlers}
-        style={{ flex: 1, transform: [{ translateX: x }] }}
-      >
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         {/* Only the empty surface rotates; text never enters a 3D-transformed layer. */}
         <Animated.View
           pointerEvents="none"
@@ -112,11 +94,6 @@ export function RecommendationCard(p: Props) {
             s.stackFace,
             {
               position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
-              backgroundColor: x.interpolate({
-                inputRange: [-120, 0, 120],
-                outputRange: [colors.safetySurface, colors.surface, colors.successSurface],
-                extrapolate: 'clamp',
-              }),
               transform: flipping ? [
                 { perspective: 1000 },
                 {
@@ -140,12 +117,13 @@ export function RecommendationCard(p: Props) {
             extrapolate: 'clamp',
           }),
         }}>
-          <Text style={s.cardPosition}>{c.count}</Text>
+          <Text style={s.cardPosition}>{p.position}</Text>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={details ? c.tapFront : c.tapDetails}
               disabled={p.disabled || flipping}
+              onPressIn={rememberPress}
               onPress={flip}
               style={{ flexGrow: 1 }}
             >
@@ -156,19 +134,13 @@ export function RecommendationCard(p: Props) {
               </View>)}
             </Pressable>
           </ScrollView>
-          <Pressable accessibilityRole="button" disabled={p.disabled || flipping} onPress={flip}>
+          <Pressable accessibilityRole="button" disabled={p.disabled || flipping} onPressIn={rememberPress} onPress={flip}>
             <Text style={[s.link, { textAlign: 'right' }]}>
-              {direction === 'saved'
-                ? c.swipeSave
-                : direction === 'dismissed'
-                  ? c.swipeDismiss
-                  : details
-                    ? c.tapFront
-                    : c.tapDetails}
+              {details ? c.tapFront : c.tapDetails}
             </Text>
           </Pressable>
         </Animated.View>
-      </Animated.View>
+      </View>
     </View>
   );
 }

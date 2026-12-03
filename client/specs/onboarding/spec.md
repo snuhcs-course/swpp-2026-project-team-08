@@ -12,6 +12,8 @@
 <!-- Changed: 식생활 유형 저장을 새 서버 계약(dietary_pattern, 채식 제한 보존)으로 수정 -->
 <!-- AI-generated with GPT-6, 2026-11-16, reviewed by Haechan Jung -->
 <!-- Changed: 익숙한 음식 입력·완료 대기·재시도 및 자동 저장 기준 -->
+<!-- AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung -->
+<!-- Changed: Sensory Traits 명칭 반영 -->
 
 # Onboarding
 
@@ -33,7 +35,7 @@
 3. 아동의 닉네임과 연령대를 입력한다.
 4. 식품 알레르기를 입력한다.
 5. 가족 식생활 유형을 선택한다.
-6. Sensory Profile을 입력한다.
+6. Sensory Traits을 입력한다.
 7. Refused Foods를 입력하거나 건너뛴다.
 8. 프로필을 검토하고 저장한다.
 9. 메인 화면으로 진입한다.
@@ -132,7 +134,7 @@
 
 ### R9 — Review profile
 
-1. 보호자는 온보딩을 완료하기 전에 Child basics, Safety restrictions, Dietary Pattern, Sensory Profile, Refused foods의 카드를 검토한다.
+1. 보호자는 온보딩을 완료하기 전에 Child basics, Safety restrictions, Dietary Pattern, Sensory Traits, Refused foods의 카드를 검토한다.
 2. Safety restrictions 카드에는 알레르기를 표시한다.
 3. 각 카드의 수정 버튼을 누르면 해당 입력 화면으로 이동해야 한다. 수정 후 검토 화면으로 돌아왔을 때 다른 항목의 답변은 유지되어야 한다.
 4. 검토 화면에는 입력하지 않은 항목도 미입력 상태로 구분되어야 하며, 보호자가 이를 수정할 수 있어야 한다.

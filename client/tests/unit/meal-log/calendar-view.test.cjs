@@ -2,6 +2,8 @@
 // Changed: 달력 날짜 선택과 최소·최대 월 이동 제한 검증
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: Unit 테스트를 담당 기능·공통 컴포넌트 폴더로 이동
+// AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 캘린더 기본값이 날짜 미선택임을 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -17,13 +19,13 @@ mockModules(name => {
 });
 const { useMealLog } = require('../../../src/features/meal-log/hooks/useMealLog.ts');
 
-test('calendar defaults to today and rejects future dates and month navigation', async t => {
+test('calendar starts on the current month with no date selected and rejects future dates and month navigation', async t => {
   const { localDate } = require('../../../src/util/date.ts');
   const now = new Date(2026, 10, 3, 12);
   t.mock.timers.enable({ apis: ['Date'], now: now.getTime() });
   const future = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate());
   const hook = await renderHook(t, () => useMealLog('1'));
-  assert.equal(hook.current.selectedDate, localDate(now));
+  assert.equal(hook.current.selectedDate, null);
   assert.equal(hook.current.year, now.getFullYear());
   assert.equal(hook.current.month, now.getMonth());
   await act(async () => {
@@ -31,7 +33,7 @@ test('calendar defaults to today and rejects future dates and month navigation',
     hook.current.setMonthYear(future.getFullYear(), future.getMonth());
     hook.current.toggleDate(localDate(future));
   });
-  assert.equal(hook.current.selectedDate, localDate(now));
+  assert.equal(hook.current.selectedDate, null);
   assert.equal(hook.current.year, now.getFullYear());
   assert.equal(hook.current.month, now.getMonth());
   await act(async () => hook.current.goMonth(-1));

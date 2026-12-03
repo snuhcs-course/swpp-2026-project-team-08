@@ -22,7 +22,8 @@
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
 <!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시, -->
 <!--   구조화된 행동·실패 응답·관찰 규칙, 그대로 실행 규칙과 실행 종료 조건, 단계 이력, -->
-<!--   화면 실행 단계(phase)와 next-phase, 결과별 기억과 단계별 식사 케이스 안내 -->
+<!--   화면 실행 단계(phase)와 next-phase, 결과별 기억과 단계별 식사 케이스 안내, -->
+<!--   기본 모델과 temperature·제공자 요청 설정 -->
 
 # 서버
 
@@ -93,7 +94,10 @@ uv run python -m scripts.persona_runner list
 
 러너의 화면 해석과 인터뷰 모델은 셸의 `OPENROUTER_API_KEY`를 사용한다. 앱 추천의 서버 설정은 위 설치
 절차를 따른다. `start --model <provider/model>`로 이미지 입력을 지원하는 모델을 지정할 수 있다.
-기본 모델은 `openai/gpt-4.1-mini`다. 이후 명령은 해당 실행에 저장된 모델을 사용한다.
+기본 모델은 `google/gemini-3.8-flash`다. `start`는 모델 ID와 temperature `0.7`을 `run.json`에 저장하고,
+이후 명령은 저장된 설정을 사용한다. 화면 해석과 인터뷰 요청에는 temperature와 함께
+`provider.require_parameters: true`를 보내 OpenRouter가 요청 설정을 모두 지원하는 제공자에만
+라우팅하게 한다.
 모든 모델 호출은 실패한 호출을 포함해 실행 폴더의 `usage.jsonl`에 토큰과 OpenRouter 비용을 남긴다.
 `usage --run "$RUN_ID"`는 실행별 호출 횟수·토큰·비용을, `usage`는 전체 실행의 합계를 출력한다.
 화면 단계(phase)가 있는 실행은 단계별 합계도 출력한다.
@@ -202,9 +206,10 @@ uv run python -m scripts.persona_runner interview --run "$RUN_ID"
 버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가, `failed_steps.jsonl`에는 검증에 실패한
 응답이, `usage.jsonl`에는 모델 호출 사용량이 기록된다. 같은 디렉터리와 실행 ID로 다른 터미널에서
 이어갈 수 있다. 화면 실행은 `run.json`과 `steps.jsonl`에 단계(`phase`) 기록이 있어야 이어갈 수 있다.
-단계 기록이 없는 이전 화면 실행은 파일을 바꾸지 않고 거부되므로 `start`로 새로 시작한다. 추천 실행과
-`usage` 집계는 그대로 쓸 수 있다. 저장 위치를 바꾸려면 각 명령의 하위 명령 이름 앞에
-`--runs-dir <경로>`를 넘긴다.
+단계 기록이 없는 이전 화면 실행은 파일을 바꾸지 않고 거부되므로 `start`로 새로 시작한다. `run.json`에
+temperature 기록이 없는 이전 실행은 새 모델 호출(`step`, 아직 받지 않은 `interview`)만 파일을 바꾸지 않고
+거부되고, 행동·카드 기록, `finish`, `next-phase`, 저장된 인터뷰 조회와 `usage` 집계는 그대로 쓸 수 있다.
+저장 위치를 바꾸려면 각 명령의 하위 명령 이름 앞에 `--runs-dir <경로>`를 넘긴다.
 
 ## 검증
 

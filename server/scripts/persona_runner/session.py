@@ -6,7 +6,7 @@
 # Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
 #   짧은 관찰 필수, leave·finish·상한에 따른 단계 종료와 종료 이유,
 #   화면 프롬프트에 기록된 단계 전달, 단계 전환과 현재 단계만의 상황·이력,
-#   앞 단계 판단에 따른 기억 선택과 기록
+#   앞 단계 판단에 따른 기억 선택과 기록, 화면·인터뷰 호출에 실행의 temperature 전달
 
 from pathlib import Path
 from uuid import uuid4
@@ -38,6 +38,7 @@ from .runs import (
     open_run,
     read_json,
     read_steps,
+    run_temperature,
     snapshot_text,
     write_bytes,
     write_json,
@@ -66,6 +67,7 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
             raise ValueError(
                 f"{phase['id']} 단계가 상한({cap})에 닿았습니다. finish --run으로 마치세요."
             )
+        temperature = run_temperature(metadata)
         raw_image = read_file(image, "스크린샷", 10 * 1024 * 1024)
         extension, mime = screenshot_type(raw_image)
         number = len(steps) + 1
@@ -82,7 +84,13 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         raw = None
         try:
             with UsageMeter(run, "step", metadata["model"]["id"], number, phase["id"]) as meter:
-                raw = meter.call(invoke, prompt, image_url(raw_image, mime), json_output=True)
+                raw = meter.call(
+                    invoke,
+                    prompt,
+                    image_url(raw_image, mime),
+                    json_output=True,
+                    temperature=temperature,
+                )
                 reject_credentials(raw)
                 response = screen_response(raw)
         except ValueError as exc:
@@ -247,6 +255,7 @@ def interview(root: Path, run_id: str, invoke: ModelCall = openrouter) -> dict:
         if card["status"] == "failure":
             result = {"status": "skipped", "reason": "card_generation_failed"}
         else:
+            temperature = run_temperature(metadata)
             prompt = interview_prompt(
                 snapshot_text(run, metadata, "persona"),
                 metadata["case"],
@@ -254,7 +263,7 @@ def interview(root: Path, run_id: str, invoke: ModelCall = openrouter) -> dict:
                 snapshot_text(run, metadata, "interview"),
             )
             with UsageMeter(run, "interview", metadata["model"]["id"]) as meter:
-                raw = meter.call(invoke, prompt, None)
+                raw = meter.call(invoke, prompt, None, temperature=temperature)
                 if not nonempty(raw):
                     raise ValueError("인터뷰 응답이 비어 있습니다.")
                 reject_credentials(raw)

@@ -6,7 +6,8 @@
 # Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거,
 #   페르소나 프롬프트 영어 번역, 모든 상태에서 필수인 구조화된 next_action(스크롤 방향,
 #   아이콘 target), 관찰 비노출, 실행 전체 단계를 페르소나 관점으로 정리한 이력,
-#   앞 단계에서 한 일의 기억 블록
+#   앞 단계에서 한 일의 기억 블록, 기본 모델 변경, temperature 고정과 이를 지원하는
+#   제공자만 쓰도록 요청
 
 import base64
 import json
@@ -20,7 +21,8 @@ from urllib.request import Request, urlopen
 
 from .inputs import nonempty, object_json
 
-DEFAULT_MODEL = "openai/gpt-4.1-mini"
+DEFAULT_MODEL = "google/gemini-3.8-flash"
+DEFAULT_TEMPERATURE = 0.7
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 PLACEHOLDER = re.compile(r"\{\{(task|scenario|current_screen)\}\}")
 CODE_FENCE = re.compile(r"\s*```(?:json)?[ \t]*\n(.*)\n[ \t]*```\s*", re.DOTALL)
@@ -49,6 +51,7 @@ class ModelCall(Protocol):
         image: str | None,
         *,
         json_output: bool = False,
+        temperature: float | None = None,
         on_usage: UsageSink = ignore_usage,
     ) -> str: ...
 
@@ -235,6 +238,7 @@ def openrouter(
     image: str | None,
     *,
     json_output: bool = False,
+    temperature: float | None = None,
     on_usage: UsageSink = ignore_usage,
 ) -> str:
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
@@ -250,6 +254,9 @@ def openrouter(
     }
     if json_output:
         payload["response_format"] = {"type": "json_object"}
+    if temperature is not None:
+        payload["temperature"] = temperature
+        payload["provider"] = {"require_parameters": True}
     if key in json.dumps(payload, ensure_ascii=False):
         raise ValueError("모델 입력에서 API 키가 감지되었습니다.")
     request = Request(

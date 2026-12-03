@@ -6,7 +6,8 @@
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
 #   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증,
 #   leave·finish·상한 실행 종료, 페르소나 관점 단계 이력, 단계 전환·격리·상한·사용량,
-#   이전 형식 실행 거부, 결과별 기억과 단계별 케이스 검증
+#   이전 형식 실행 거부, 결과별 기억과 단계별 케이스 검증, 기본 모델과
+#   화면·인터뷰 요청의 모델·temperature·제공자 설정 검증
 
 import base64
 import json
@@ -328,6 +329,119 @@ def test_openrouter_requests_json_only_for_screen_responses(monkeypatch):
     screen_body, interview_body = (json.loads(call.args[0].data) for call in http.call_args_list)
     assert screen_body["response_format"] == {"type": "json_object"}
     assert "response_format" not in interview_body
+
+
+CARD = {
+    "status": "PENDING",
+    "id": "42",
+    "user_id": "100",
+    "saved_at": None,
+    "dismiss_reasons": [],
+    "created_at": "2026-12-01T19:30:00+09:00",
+    "what_to_try": "A small piece of roasted carrot",
+    "why_this_may_help": "It can be served separately.",
+    "ingredients": ["carrot"],
+    "preparation_method": "Roast one piece separately",
+}
+
+
+def carded_run(tmp_path):
+    run, _ = new_run(tmp_path, "minwoo-suggestion")
+    source = tmp_path / "raw.json"
+    source.write_text(json.dumps(CARD), encoding="utf-8")
+    record_card(tmp_path, run.name, source)
+    return run
+
+
+def test_screen_and_interview_requests_carry_model_temperature_and_provider(monkeypatch, tmp_path):
+    screen, image = screen_run(tmp_path / "screen")
+    screen_http = fake_openrouter(monkeypatch, "fake-api-key", json.dumps(IN_PROGRESS))
+    step(tmp_path / "screen", screen.name, image)
+    suggestion = carded_run(tmp_path / "suggestion")
+    interview_http = fake_openrouter(monkeypatch, "fake-api-key", "1. Yes.")
+    interview(tmp_path / "suggestion", suggestion.name)
+    screen_body = json.loads(screen_http.call_args.args[0].data)
+    interview_body = json.loads(interview_http.call_args.args[0].data)
+    for body in (screen_body, interview_body):
+        assert body["model"] == MODEL
+        assert body["temperature"] == model.DEFAULT_TEMPERATURE == 0.7
+        assert body["provider"] == {"require_parameters": True}
+    assert screen_body["response_format"] == {"type": "json_object"}
+    assert "response_format" not in interview_body
+    for run in (screen, suggestion):
+        assert read_json(run / "run.json")["model"] == {
+            "provider": "openrouter",
+            "id": MODEL,
+            "temperature": 0.7,
+        }
+
+
+def test_openrouter_without_temperature_adds_no_provider_requirement(monkeypatch):
+    http = fake_openrouter(monkeypatch, "fake-api-key", "answer")
+    model.openrouter(MODEL, "question", None)
+    body = json.loads(http.call_args.args[0].data)
+    assert "temperature" not in body and "provider" not in body
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [([], "google/gemini-3.8-flash"), (["--model", "other/vision-model"], "other/vision-model")],
+)
+def test_start_uses_the_default_model_unless_overridden(tmp_path, capsys, extra, expected):
+    command = ["start", "--case", "minwoo-suggestion", "--app-version", "test-build"]
+    assert main(["--runs-dir", str(tmp_path), *command, *extra]) == 0
+    [metadata] = [read_json(path) for path in tmp_path.glob("*/run.json")]
+    assert model.DEFAULT_MODEL == "google/gemini-3.8-flash"
+    assert metadata["model"] == {"provider": "openrouter", "id": expected, "temperature": 0.7}
+
+
+def drop_temperature(run: Path) -> None:
+    metadata = read_json(run / "run.json")
+    del metadata["model"]["temperature"]
+    (run / "run.json").write_text(json.dumps(metadata), encoding="utf-8")
+
+
+def test_new_model_calls_without_a_temperature_are_rejected_before_any_change(tmp_path):
+    screen, image = screen_run(tmp_path / "screen")
+    suggestion = carded_run(tmp_path / "suggestion")
+    for run in (screen, suggestion):
+        drop_temperature(run)
+    before = {run.name: run_files(run) for run in (screen, suggestion)}
+    invoke = Mock(return_value=json.dumps(IN_PROGRESS))
+    attempts = [
+        lambda: step(tmp_path / "screen", screen.name, image, invoke),
+        lambda: interview(tmp_path / "suggestion", suggestion.name, invoke),
+    ]
+    for attempt in attempts:
+        with pytest.raises(ValueError, match="temperature 기록이 없는 이전 형식의 실행"):
+            attempt()
+    invoke.assert_not_called()
+    assert {run.name: run_files(run) for run in (screen, suggestion)} == before
+
+
+def test_runs_without_a_temperature_keep_paths_without_a_new_model_call(tmp_path, capsys):
+    run, _, image = phased_run(tmp_path / "screen")
+    step(tmp_path / "screen", run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    drop_temperature(run)
+    record_action(tmp_path / "screen", run.name, "performed", "I tapped it", "Opened", False)
+    assert finish(tmp_path / "screen", run.name)["end_reason"] == "teammate"
+    assert next_phase(tmp_path / "screen", run.name)["id"] == "after_meal"
+    assert main(["--runs-dir", str(tmp_path / "screen"), "usage", "--run", run.name]) == 0
+    assert "호출 1회" in capsys.readouterr().out
+
+    invoke = Mock(return_value="1. Yes.")
+    cached = carded_run(tmp_path / "cached")
+    first = interview(tmp_path / "cached", cached.name, invoke)
+    drop_temperature(cached)
+    assert interview(tmp_path / "cached", cached.name, invoke) == first
+    invoke.assert_called_once()
+
+    failed, _ = new_run(tmp_path / "failed", "minwoo-suggestion")
+    drop_temperature(failed)
+    card = PACKAGE / "examples" / "card-failure.example.json"
+    assert record_card(tmp_path / "failed", failed.name, card)["status"] == "failure"
+    assert interview(tmp_path / "failed", failed.name, invoke)["status"] == "skipped"
+    invoke.assert_called_once()
 
 
 @pytest.mark.parametrize("fence", ["```json", "```", "  ```json "])
@@ -940,7 +1054,9 @@ def test_usage_and_failed_steps_record_the_phase(tmp_path, capsys):
     run, _, image = phased_run(tmp_path)
     usage_reply = Mock(return_value=json.dumps(IN_PROGRESS))
 
-    def metered(model_id, prompt, image_data, *, json_output=False, on_usage=None):
+    def metered(
+        model_id, prompt, image_data, *, json_output=False, temperature=None, on_usage=None
+    ):
         on_usage({**dict.fromkeys(model.USAGE_FIELDS), "outcome": "ok", "cost_usd": 0.001})
         return usage_reply(model_id, prompt, image_data)
 

@@ -3,7 +3,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 실행 폴더 확인 분리, JSON Lines 기록
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: 화면 실행의 시작 단계 저장, 단계 기록 없는 이전 화면 실행 거부
+# Changed: 화면 실행의 시작 단계 저장, 단계 기록 없는 이전 화면 실행 거부,
+#   실행별 temperature 저장, temperature 기록 없는 이전 실행의 새 모델 호출 거부
 
 import fcntl
 import json
@@ -18,6 +19,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from .inputs import Case, object_json
+from .model import DEFAULT_TEMPERATURE
 from .phases import case_phases, require_phase_records
 
 PACKAGE = Path(__file__).resolve().parent
@@ -117,7 +119,7 @@ def start_run(root: Path, case: Case, app_version: str, model: str) -> tuple[Pat
             "app_version": app_version,
             "git_sha": git.stdout.strip(),
             "started_at": now(),
-            "model": {"provider": "openrouter", "id": model},
+            "model": {"provider": "openrouter", "id": model, "temperature": DEFAULT_TEMPERATURE},
         }
         if case.mode == "ui":
             metadata["phase"] = case_phases(case.data)[0]["id"]
@@ -154,6 +156,16 @@ def open_run(root: Path, run_id: str, mode: str) -> Iterator[tuple[Path, dict]]:
         if mode == "ui":
             require_phase_records(metadata, read_steps(run))
         yield run, metadata
+
+
+def run_temperature(metadata: dict) -> float:
+    """새 모델 호출 전에 실행에 저장된 temperature를 꺼내고, 없는 이전 실행은 거부한다."""
+    if "temperature" not in metadata["model"]:
+        raise ValueError(
+            "temperature 기록이 없는 이전 형식의 실행이라 모델을 호출할 수 없습니다. "
+            "start로 새 실행을 시작하세요."
+        )
+    return metadata["model"]["temperature"]
 
 
 def snapshot_text(run: Path, metadata: dict, name: str) -> str:

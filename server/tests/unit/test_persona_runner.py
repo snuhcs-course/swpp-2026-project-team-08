@@ -4,7 +4,7 @@
 # Changed: JSON 모드, 코드 펜스 응답, Metro 환경, 사용량 기록 검증
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
-#   영어 페르소나 프롬프트와 fixture 앱 입력 검증
+#   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증
 
 import base64
 import json
@@ -30,12 +30,19 @@ PNG = base64.b64decode(
 MODEL = "test/vision-model"
 IN_PROGRESS = {
     "understood": "식사 기록을 작성하고 있어요.",
-    "next_action": "‘음식 추가’를 눌러요.",
+    "next_action": {
+        "type": "tap",
+        "target": "Add food",
+        "where": "bottom of the screen",
+        "direction": None,
+        "input": None,
+        "expected": "A field for the food name opens.",
+    },
     "reason": "음식 이름을 입력하려고요.",
     "unknown_or_burden": "없음",
     "state": "in_progress",
 }
-COMPLETED = {**IN_PROGRESS, "next_action": None, "state": "completed"}
+COMPLETED = {**IN_PROGRESS, "state": "completed"}
 
 
 def new_run(tmp_path, case_id):
@@ -91,15 +98,24 @@ def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
         tmp_path, run_id, "different", "‘사진 건너뛰기’를 눌렀어요.", "입력 화면이 열렸어요.", False
     )
     with pytest.raises(ValueError, match="기다리는 단계"):
-        record_action(tmp_path, run_id, "performed", "다른 결과", None, False)
+        record_action(tmp_path, run_id, "performed", "다른 결과", "같은 화면", False)
     second = step(tmp_path, run_id, image, invoke)
     assert second["response"]["state"] == "completed"
     prompt = invoke.call_args.args[1]
     assert "‘사진 건너뛰기’를 눌렀어요." in prompt
-    assert "입력 화면이 열렸어요." in prompt
-    assert IN_PROGRESS["next_action"] not in prompt
+    assert "입력 화면이 열렸어요." not in prompt and "observation" not in prompt
+    assert IN_PROGRESS["next_action"]["expected"] not in prompt
+    assert read_steps(run)[0]["action"]["observation"] == "입력 화면이 열렸어요."
+    failed = [json.loads(line) for line in (run / "failed_steps.jsonl").read_text().splitlines()]
+    assert [entry["step"] for entry in failed] == [1, 1]
+    assert [entry["raw_response"] for entry in failed] == [None, "잘못된 응답"]
+    assert "429" in failed[0]["error"] and "JSON" in failed[1]["error"]
+    assert all(entry["failed_at"] for entry in failed)
+    assert all((run / entry["screenshot"]).is_file() for entry in failed)
 
-    record_action(tmp_path, run_id, "different", "저장 상태를 다시 확인했어요.", None, False)
+    record_action(
+        tmp_path, run_id, "different", "저장 상태를 다시 확인했어요.", "저장 목록이 보여요.", False
+    )
     assert step(tmp_path, run_id, image, invoke)["step"] == 3
     record_action(tmp_path, run_id, "performed", "저장 결과를 확인했어요.", "저장 완료", True)
     with pytest.raises(ValueError, match="종료한 실행"):
@@ -449,3 +465,139 @@ def test_expo_env_keeps_metro_watch_mode(monkeypatch):
     assert "CI" not in env and "EXPO_PUBLIC_API_URL" not in env
     assert env["EXPO_NO_DOTENV"] == "1"
     assert launcher.expo_env("192.168.0.5")["EXPO_PUBLIC_API_URL"] == "http://192.168.0.5:8000"
+
+
+def action(kind: str, **fields) -> dict:
+    defaults = {
+        "target": None,
+        "where": None,
+        "direction": None,
+        "input": None,
+        "expected": "The screen changes.",
+    }
+    return {"type": kind, **defaults, **fields}
+
+
+def reply(next_action, state: str = "in_progress") -> str:
+    return json.dumps({**IN_PROGRESS, "next_action": next_action, "state": state})
+
+
+@pytest.mark.parametrize(
+    "next_action",
+    [
+        action("tap", target="Dinner", where="middle left"),
+        action("tap", target="gray circle with a small cross", where="top right"),
+        action("type", target="Food name", input="white rice"),
+        action("scroll", direction="down", where="middle of the screen"),
+        action("scroll", direction="left"),
+        action("back"),
+        action("wait", expected="Saving finishes."),
+        action("leave", expected="I close the app and look after my kids."),
+    ],
+)
+def test_screen_response_accepts_each_action_type(next_action):
+    assert model.screen_response(reply(next_action))["next_action"] == next_action
+
+
+@pytest.mark.parametrize(
+    ("next_action", "message"),
+    [
+        ("Tap Home.", "객체"),
+        ({"button": "Home", "value": None}, "객체"),
+        ({**action("tap", target="Home"), "extra": 1}, "객체"),
+        ({key: value for key, value in action("back").items() if key != "expected"}, "객체"),
+        ({key: value for key, value in action("back").items() if key != "direction"}, "객체"),
+        (action("tap", target="Home", expected=""), "expected"),
+        (action("swipe", target="Home"), "type은"),
+        (action("tap"), "tap에는 target"),
+        (action("tap", target=""), "target과 where는 문자열"),
+        (action("type", target="Food name"), "input이 필요"),
+        (action("tap", target="Home", input="white rice"), "type에서만"),
+        (action("tap", target="Home", where=3), "문자열 또는 null"),
+        (action("leave", target="Home"), "leave의 target"),
+        (action("leave", where="top"), "leave의 target"),
+        (action("leave", input="white rice"), "leave의 target"),
+        (action("leave", expected=None), "expected"),
+        (action("scroll"), "scroll의 direction"),
+        (action("scroll", direction="forward"), "scroll의 direction"),
+        (action("scroll", direction="Down"), "scroll의 direction"),
+        (action("tap", target="Home", direction="down"), "scroll에서만"),
+        (action("leave", direction="down"), "scroll에서만"),
+        (None, "객체"),
+    ],
+)
+def test_screen_response_rejects_malformed_actions(next_action, message):
+    with pytest.raises(ValueError, match=message):
+        model.screen_response(reply(next_action))
+
+
+@pytest.mark.parametrize("state", ["in_progress", "blocked", "completed"])
+def test_every_state_requires_and_keeps_an_action(state):
+    for given in (action("back"), action("leave")):
+        response = model.screen_response(reply(given, state))
+        assert (response["state"], response["next_action"]) == (state, given)
+        assert set(response) == {*IN_PROGRESS}
+    with pytest.raises(ValueError, match="객체"):
+        model.screen_response(reply(None, state))
+    with pytest.raises(ValueError, match="state는"):
+        model.screen_response(reply(action("back"), "done"))
+
+
+def test_screen_prompt_describes_action_fields_and_states():
+    prompt = model.screen_prompt(
+        "{{task}} {{scenario}} {{current_screen}}", {"task": "t", "scenario": "s"}, []
+    )
+    assert "next_action is required in every state" in prompt
+    assert "type, target, where, direction, input and expected" in prompt
+    assert "for an icon without text, describe how the icon looks" in prompt
+    assert "direction is required for scroll" in prompt
+    assert "the way the view moves" in prompt
+    assert "leave means closing the app" in prompt and "your own judgement" in prompt
+    assert "next_action is null" not in prompt and "use null if there is no action" not in prompt
+
+
+def test_screen_prompt_never_shows_the_observation():
+    history = [
+        {"status": "performed", "note": "I tapped Dinner", "observation": "HIDDEN-NOTE"},
+        {"status": "blocked", "note": "I could not find Save", "observation": None},
+    ]
+    prompt = model.screen_prompt(
+        "{{task}} {{scenario}} {{current_screen}}", {"task": "t", "scenario": "s"}, history
+    )
+    assert "HIDDEN-NOTE" not in prompt and "observation" not in prompt
+    assert "I tapped Dinner" in prompt and "I could not find Save" in prompt
+    assert history[0]["observation"] == "HIDDEN-NOTE"
+
+
+def test_failed_step_drops_a_raw_reply_with_the_api_key(monkeypatch, tmp_path):
+    key = "fake-api-key"
+    monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    run, image = screen_run(tmp_path)
+    with pytest.raises(ValueError, match="화면 1단계 실패.*API 키"):
+        step(tmp_path, run.name, image, Mock(return_value=f"reply {key}"))
+    [entry] = [json.loads(line) for line in (run / "failed_steps.jsonl").read_text().splitlines()]
+    assert entry["raw_response"] is None and "API 키" in entry["error"]
+    assert key not in (run / "failed_steps.jsonl").read_text()
+
+
+def test_record_action_requires_observation_unless_blocked(tmp_path):
+    run, image = screen_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    for status in ("performed", "different"):
+        for missing in (None, " "):
+            with pytest.raises(ValueError, match="--observation"):
+                record_action(tmp_path, run.name, status, "I tapped Add food", missing, False)
+    assert record_action(tmp_path, run.name, "blocked", "I could not find it", None, True)[
+        "finished"
+    ]
+
+
+def test_record_action_limits_observation_to_one_short_line(tmp_path):
+    run, image = screen_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    for invalid in ("x" * 121, "first\nsecond", "first\rsecond", "first\u2028second", "line\n"):
+        with pytest.raises(ValueError, match="120자"):
+            record_action(tmp_path, run.name, "performed", "I tapped it", invalid, False)
+    assert read_steps(run)[-1]["action"] is None
+    saved = record_action(tmp_path, run.name, "performed", "I tapped it", "x" * 120, False)
+    assert saved["observation"] == "x" * 120

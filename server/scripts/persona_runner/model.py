@@ -4,7 +4,8 @@
 # Changed: 화면 응답 JSON 모드와 코드 펜스 허용, 사용량 보고
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거,
-#   페르소나 프롬프트 영어 번역
+#   페르소나 프롬프트 영어 번역, 모든 상태에서 필수인 구조화된 next_action(스크롤 방향,
+#   아이콘 target), 관찰 비노출
 
 import base64
 import json
@@ -56,24 +57,49 @@ def render_persona(template: str, case: dict, screen: str) -> str:
     return PLACEHOLDER.sub(lambda match: values[match[1]], template)
 
 
+ACTION_TYPES = ("tap", "type", "scroll", "back", "wait", "leave")
+ACTION_FIELDS = {"type", "target", "where", "direction", "input", "expected"}
+DIRECTIONS = ("up", "down", "left", "right")
+STATES = ("in_progress", "blocked", "completed")
+# 팀원의 관찰은 사람이 검토할 때만 쓰고 페르소나에게 보내지 않는다.
+HIDDEN_ACTION_FIELDS = {"observation"}
+
+
+def persona_actions(history: list[dict]) -> list[dict]:
+    return [
+        {key: value for key, value in action.items() if key not in HIDDEN_ACTION_FIELDS}
+        for action in history
+    ]
+
+
 def screen_prompt(template: str, case: dict, history: list[dict]) -> str:
     persona = render_persona(template, case, "See the attached screenshot of the current screen.")
-    actions = json.dumps(history, ensure_ascii=False)
+    actions = json.dumps(persona_actions(history), ensure_ascii=False)
     return (
-        f"{persona}\n\n[What I have done so far and what the screen showed]\n{actions}\n\n"
+        f"{persona}\n\n[What I have done so far]\n{actions}\n\n"
         "Based on the text and elements visible on the screen, suggest only one action for "
         "this step. Do not assume features you cannot see. "
         "If you have finished the task or are stuck, say so and why.\n"
         "Output only one JSON object in English with the fields understood, next_action, "
-        "reason, unknown_or_burden and state, in this order.\n"
-        "understood is what you understood from the screen. next_action is one step containing "
-        "the text of a button or option on the screen and any input value needed; use null if "
-        "there is no action to suggest. reason is why you chose that action. unknown_or_burden "
-        "is information you do not know or anything that feels burdensome to enter; write "
-        '"none" if there is nothing. The content fields other than next_action are strings.\n'
-        "For state, use in_progress if you can proceed, blocked if you are stuck, and completed "
-        "if you have confirmed that the task is done. For blocked or completed, next_action "
-        "is null."
+        "reason, unknown_or_burden and state, in this order. All fields except next_action "
+        "are strings.\n"
+        "understood is what you understood from the screen. reason is why you chose that "
+        "action. unknown_or_burden is information you do not know or anything that feels "
+        'burdensome to enter; write "none" if there is nothing.\n'
+        "next_action is required in every state: it is the one thing you do now. It is an "
+        "object with exactly the keys type, target, where, direction, input and expected. "
+        "type is one of tap, type, scroll, back, wait or leave; leave means closing the app or "
+        "putting the phone down. target is the text of the element exactly as it appears on "
+        "the screen; for an icon without text, describe how the icon looks, not what you think "
+        "it does. target is required for tap and type, null for leave, and otherwise a string "
+        "or null. where is a rough position on the screen in words, or null; it is null for "
+        "leave. direction is required for scroll and is one of up, down, left or right, meaning "
+        "the way the view moves (down shows what is further down); it is null for every other "
+        "type. input is the text to enter for type and null otherwise. expected is required: "
+        "what you expect to happen after the action.\n"
+        "state is your own judgement right now: in_progress if you are still working on it, "
+        "blocked if you are stuck or do not know what to do, and completed if you think the "
+        "task is done."
     )
 
 
@@ -91,6 +117,36 @@ def unfence(raw: str) -> str:
     return fenced[1] if fenced else raw
 
 
+def optional_text(value: object) -> bool:
+    return value is None or nonempty(value)
+
+
+def check_next_action(action: object) -> None:
+    if not isinstance(action, dict) or set(action) != ACTION_FIELDS:
+        raise ValueError(
+            "next_action은 type, target, where, direction, input, expected 키를 가진 객체입니다."
+        )
+    kind = action["type"]
+    if kind not in ACTION_TYPES:
+        raise ValueError(f"next_action type은 {', '.join(ACTION_TYPES)} 중 하나입니다.")
+    if not nonempty(action["expected"]):
+        raise ValueError("next_action expected에 기대하는 결과가 필요합니다.")
+    if not optional_text(action["where"]) or not optional_text(action["target"]):
+        raise ValueError("next_action target과 where는 문자열 또는 null입니다.")
+    if kind == "leave" and any(action[key] is not None for key in ("target", "where", "input")):
+        raise ValueError("next_action leave의 target, where, input은 null입니다.")
+    if kind in {"tap", "type"} and not nonempty(action["target"]):
+        raise ValueError(f"next_action {kind}에는 target이 필요합니다.")
+    if kind == "type" and not nonempty(action["input"]):
+        raise ValueError("next_action type에는 input이 필요합니다.")
+    if kind != "type" and action["input"] is not None:
+        raise ValueError("next_action input은 type에서만 사용합니다.")
+    if kind == "scroll" and action["direction"] not in DIRECTIONS:
+        raise ValueError(f"next_action scroll의 direction은 {', '.join(DIRECTIONS)} 중 하나입니다.")
+    if kind != "scroll" and action["direction"] is not None:
+        raise ValueError("next_action direction은 scroll에서만 사용합니다.")
+
+
 def screen_response(raw: str) -> dict:
     result = object_json(unfence(raw), "화면 응답")
     text_fields = ("understood", "reason", "unknown_or_burden")
@@ -99,13 +155,10 @@ def screen_response(raw: str) -> dict:
     for key in text_fields:
         if not nonempty(result[key]):
             raise ValueError(f"화면 응답 {key}에 문자열이 필요합니다.")
-    match result["state"]:
-        case "in_progress" if nonempty(result["next_action"]):
-            return result
-        case "blocked" | "completed" if result["next_action"] is None:
-            return result
-        case _:
-            raise ValueError("화면 응답의 state 또는 next_action이 진행 상태와 맞지 않습니다.")
+    if result["state"] not in STATES:
+        raise ValueError(f"화면 응답 state는 {', '.join(STATES)} 중 하나입니다.")
+    check_next_action(result["next_action"])
+    return result
 
 
 def screenshot_type(raw: bytes) -> tuple[str, str]:

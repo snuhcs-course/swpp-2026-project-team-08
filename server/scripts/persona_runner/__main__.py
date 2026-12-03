@@ -3,7 +3,7 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: usage 명령
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤
+# Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤, --observation 안내
 
 import argparse
 import subprocess
@@ -45,7 +45,10 @@ def parser() -> argparse.ArgumentParser:
         required=True,
         help="실제로 한 행동 또는 멈춘 지점 (1인칭으로 짧게, 이유·해석 없이)",
     )
-    action.add_argument("--observation", help="앱에 표시된 결과")
+    action.add_argument(
+        "--observation",
+        help="사용자가 알아챈 결과 한 줄, 120자 이내 (performed와 different에 필수, 검토용)",
+    )
     action.add_argument("--finish", action="store_true", help="팀원이 이번 화면 실행을 종료")
 
     card = command.add_parser("record-card", help="홈에서 생성한 첫 카드 또는 실패 기록")

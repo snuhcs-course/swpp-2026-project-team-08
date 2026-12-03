@@ -20,7 +20,8 @@
 <!-- AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung -->
 <!-- Changed: 페르소나 러너 사용량 기록 안내 -->
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
-<!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시 -->
+<!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시, -->
+<!--   구조화된 행동·실패 응답·관찰 규칙 안내 -->
 
 # 서버
 
@@ -112,7 +113,19 @@ uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status p
 `--note`는 영어 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면 멈춘 지점)을 영어
 1인칭으로 짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
 모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다. 모델의 완료·막힘 제안을 확인하고
-팀원이 종료할 때 마지막 `record-action`에 `--finish`를 붙인다. 스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
+팀원이 종료할 때 마지막 `record-action`에 `--finish`를 붙인다.
+
+- `step`의 다음 행동은 모든 응답에 있는 `type`·`target`·`where`·`direction`·`input`·`expected`
+  객체다. `type`은 `tap`·`type`·`scroll`·`back`·`wait`·`leave`이고, `leave`는 앱을 닫거나 기기를
+  내려놓는 행동이다. `direction`은 `scroll`에서만 `up`·`down`·`left`·`right`로 화면 보기가 움직이는
+  방향(`down`이면 아래 내용이 보임)이다. 글자 없는 아이콘의 `target`은 추정한 기능이 아니라 생김새를
+  설명한다. `state`(`in_progress`·`blocked`·`completed`)는 페르소나의 판단이다.
+- 검증에 실패한 응답은 단계 번호·시각·스크린샷·원문·오류와 함께 `failed_steps.jsonl`에 남는다. 원문에
+  API 키가 있으면 원문은 비운다.
+- `--observation`은 `performed`·`different`에서 필수다. 행동 뒤의 결과를 확인하고, 사용자가 알아챘을
+  변화(눈에 띄는 변화가 없으면 그 사실)만 120자 이내 한 줄로 쓴다. 관찰은 사람이 검토할 때만 쓰고 페르소나에게 보내지 않는다.
+
+스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
 
 ### 추천 품질
 
@@ -154,8 +167,8 @@ uv run python -m scripts.persona_runner interview --run "$RUN_ID"
 `card-original.json`이 원문을 보존하고, `card.json`이 상태와 카드 필드를 제공한다.
 
 실행은 Git에서 제외되는 `server/.persona-runs/<실행 ID>/`에 저장된다. `run.json`에는 입력 사본 경로와
-버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가, `usage.jsonl`에는 모델 호출 사용량이
-기록된다. 같은 디렉터리와 실행 ID로
+버전 정보가 있고 `steps.jsonl`과 `screenshots/`에는 화면 단계가, `failed_steps.jsonl`에는 검증에 실패한
+응답이, `usage.jsonl`에는 모델 호출 사용량이 기록된다. 같은 디렉터리와 실행 ID로
 다른 터미널에서 이어갈 수 있다. 저장 위치를 바꾸려면 각 명령의 하위 명령 이름 앞에
 `--runs-dir <경로>`를 넘긴다.
 

@@ -3,7 +3,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤
+# Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
+#   짧은 관찰 필수
 
 from pathlib import Path
 from uuid import uuid4
@@ -20,6 +21,7 @@ from .model import (
     screenshot_type,
 )
 from .runs import (
+    append_line,
     now,
     open_run,
     read_json,
@@ -30,6 +32,9 @@ from .runs import (
     write_steps,
 )
 from .usage import UsageMeter
+
+FAILED_STEPS = "failed_steps.jsonl"
+OBSERVATION_LIMIT = 120
 
 
 def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -> dict:
@@ -51,12 +56,14 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
             metadata["case"],
             [item["action"] for item in steps],
         )
+        raw = None
         try:
             with UsageMeter(run, "step", metadata["model"]["id"], number) as meter:
                 raw = meter.call(invoke, prompt, image_url(raw_image, mime), json_output=True)
                 reject_credentials(raw)
                 response = screen_response(raw)
         except ValueError as exc:
+            record_failed_step(run, number, screenshot, raw, str(exc))
             raise ValueError(f"화면 {number}단계 실패 ({screenshot.name}): {exc}") from None
         entry = {
             "step": number,
@@ -70,6 +77,23 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         return entry
 
 
+def record_failed_step(
+    run: Path, number: int, screenshot: Path, raw: str | None, error: str
+) -> None:
+    try:
+        reject_credentials(raw)
+    except ValueError:
+        raw = None
+    entry = {
+        "step": number,
+        "failed_at": now(),
+        "screenshot": screenshot.relative_to(run).as_posix(),
+        "raw_response": raw,
+        "error": error,
+    }
+    append_line(run / FAILED_STEPS, entry)
+
+
 def record_action(
     root: Path,
     run_id: str,
@@ -80,6 +104,14 @@ def record_action(
 ) -> dict:
     if status not in {"performed", "different", "blocked"} or not nonempty(note):
         raise ValueError("수행 상태와 실제로 한 행동 또는 멈춘 지점을 입력하세요.")
+    if status != "blocked" and not nonempty(observation):
+        raise ValueError("--observation에 앱이 실제로 보여 준 결과를 쓰세요.")
+    if observation is not None and (
+        len(observation) > OBSERVATION_LIMIT or observation.splitlines() != [observation]
+    ):
+        raise ValueError(
+            f"--observation은 사용자가 알아챈 결과 한 줄로 {OBSERVATION_LIMIT}자 이내로 쓰세요."
+        )
     reject_credentials([note, observation])
     with open_run(root, run_id, "ui") as (run, _):
         steps = read_steps(run)

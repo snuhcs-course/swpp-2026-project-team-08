@@ -21,7 +21,7 @@
 <!-- Changed: 페르소나 러너 사용량 기록 안내 -->
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
 <!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시, -->
-<!--   구조화된 행동·실패 응답·관찰 규칙 안내 -->
+<!--   구조화된 행동·실패 응답·관찰 규칙, 그대로 실행 규칙과 실행 종료 조건 안내 -->
 
 # 서버
 
@@ -106,14 +106,14 @@ uv run python -m scripts.persona_runner start --case minwoo-meal-log --app-versi
 uv run python -m scripts.persona_runner step --run "$RUN_ID" --image /path/to/screen.png
 uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status performed \
   --note 'I tapped Add food' --observation 'A food name input screen opened'
+uv run python -m scripts.persona_runner finish --run "$RUN_ID"
 ```
 
 화면 모드에서는 `start`가 보여 주는 이번 한 끼를 사용한다. 제안을 읽고 앱을 직접 조작한 뒤 실제 행동과
 화면 결과를 남긴다. 다른 행동을 했다면 `different`, 진행하지 못했다면 `blocked`를 선택한다.
 `--note`는 영어 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면 멈춘 지점)을 영어
 1인칭으로 짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
-모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다. 모델의 완료·막힘 제안을 확인하고
-팀원이 종료할 때 마지막 `record-action`에 `--finish`를 붙인다.
+모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다.
 
 - `step`의 다음 행동은 모든 응답에 있는 `type`·`target`·`where`·`direction`·`input`·`expected`
   객체다. `type`은 `tap`·`type`·`scroll`·`back`·`wait`·`leave`이고, `leave`는 앱을 닫거나 기기를
@@ -123,7 +123,19 @@ uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status p
 - 검증에 실패한 응답은 단계 번호·시각·스크린샷·원문·오류와 함께 `failed_steps.jsonl`에 남는다. 원문에
   API 키가 있으면 원문은 비운다.
 - `--observation`은 `performed`·`different`에서 필수다. 행동 뒤의 결과를 확인하고, 사용자가 알아챘을
-  변화(눈에 띄는 변화가 없으면 그 사실)만 120자 이내 한 줄로 쓴다. 관찰은 사람이 검토할 때만 쓰고 페르소나에게 보내지 않는다.
+  변화(눈에 띄는 변화가 없으면 그 사실)만 120자 이내 한 줄로 쓴다. 관찰은 사람이 검토할 때만 쓰고
+  페르소나에게 보내지 않는다.
+- 제안이 틀려 보여도 그대로 실행하고 `performed`로 기록한다. `step`은 매번 이 규칙을 출력한다.
+- 실행은 다음 중 하나로 끝나고, 종료 이유(`end_reason`)는 마지막 행동 기록과 `run.json`의
+  `end_reasons`(단계별 맵, 현재는 `main` 하나)에 남는다.
+  - `leave`: `leave` 단계의 `record-action`을 기록하면 수행 상태와 관계없이 끝난다.
+  - `teammate`: 팀원이 한 단계 이상 진행한 뒤 `finish`(또는 `record-action --finish`)로 마친다.
+    수행하지 않은 제안이 남아 있으면 `not_done`으로 기록한다.
+  - `step_cap`: 화면 응답이 30개(`MAX_STEPS`)에 닿았다.
+  - `after_completed_cap`: 처음 `completed`라고 판단한 뒤 응답이 3개(`AFTER_COMPLETED_STEPS`) 더
+    쌓였다.
+
+  상한에 닿으면 `step`이 더 진행하지 않으므로 `finish`로 마친다.
 
 스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
 

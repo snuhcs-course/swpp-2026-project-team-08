@@ -4,7 +4,7 @@
 # Changed: 화면 호출에 JSON 모드 요청, 모델 호출 사용량 기록
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
-#   짧은 관찰 필수
+#   짧은 관찰 필수, leave·finish·상한에 따른 실행 종료와 종료 이유
 
 from pathlib import Path
 from uuid import uuid4
@@ -35,6 +35,25 @@ from .usage import UsageMeter
 
 FAILED_STEPS = "failed_steps.jsonl"
 OBSERVATION_LIMIT = 120
+# 한 실행에서 받을 수 있는 화면 응답 수
+MAX_STEPS = 30
+# 처음 completed라고 판단한 뒤 더 받을 수 있는 화면 응답 수
+AFTER_COMPLETED_STEPS = 3
+# 종료 이유는 run.json의 end_reasons에 단계(phase)별로 남긴다. 지금은 단일 단계뿐이다.
+MAIN_PHASE = "main"
+
+
+def step_cap(steps: list[dict]) -> str | None:
+    """화면 응답 수가 상한에 닿았으면 해당 종료 이유를 돌려준다."""
+    if len(steps) >= MAX_STEPS:
+        return "step_cap"
+    states = [entry["response"]["state"] for entry in steps]
+    if (
+        "completed" in states
+        and len(states) - states.index("completed") - 1 >= AFTER_COMPLETED_STEPS
+    ):
+        return "after_completed_cap"
+    return None
 
 
 def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -> dict:
@@ -43,7 +62,9 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
         if steps and steps[-1]["action"] is None:
             raise ValueError("다음 화면 전에 record-action으로 이전 단계의 수행 결과를 기록하세요.")
         if steps and steps[-1]["action"]["finished"]:
-            raise ValueError("팀원이 종료한 실행입니다. 새 실행은 start로 시작하세요.")
+            raise ValueError("이미 종료한 실행입니다. 새 실행은 start로 시작하세요.")
+        if cap := step_cap(steps):
+            raise ValueError(f"실행이 상한({cap})에 닿았습니다. finish --run으로 마치세요.")
         raw_image = read_file(image, "스크린샷", 10 * 1024 * 1024)
         extension, mime = screenshot_type(raw_image)
         number = len(steps) + 1
@@ -113,20 +134,61 @@ def record_action(
             f"--observation은 사용자가 알아챈 결과 한 줄로 {OBSERVATION_LIMIT}자 이내로 쓰세요."
         )
     reject_credentials([note, observation])
-    with open_run(root, run_id, "ui") as (run, _):
+    with open_run(root, run_id, "ui") as (run, metadata):
         steps = read_steps(run)
         if not steps or steps[-1]["action"] is not None:
             raise ValueError("수행 결과를 기다리는 단계가 없습니다.")
-        action = {
-            "status": status,
-            "note": note,
-            "observation": observation,
-            "finished": finish,
-            "recorded_at": now(),
-        }
-        steps[-1]["action"] = action
+        action = {"status": status, "note": note, "observation": observation, "recorded_at": now()}
+        if steps[-1]["response"]["next_action"]["type"] == "leave":
+            reason = "leave"
+        elif finish:
+            reason = teammate_end_reason(steps)
+        else:
+            reason = None
+        steps[-1]["action"] = {**action, **end_fields(reason)}
         write_steps(run, steps)
-        return action
+        return close_run(run, metadata, steps[-1]["action"])
+
+
+def teammate_end_reason(steps: list[dict]) -> str:
+    """팀원이 실행을 마칠 때, 상한에 닿아 마친 것이면 그 상한을 종료 이유로 남긴다."""
+    return step_cap(steps) or "teammate"
+
+
+def end_fields(reason: str | None) -> dict:
+    return {"finished": reason is not None, "end_reason": reason}
+
+
+def close_run(run: Path, metadata: dict, action: dict) -> dict:
+    """실행이 끝났으면 종료 이유를 run.json의 end_reasons에 남긴다."""
+    if action["finished"]:
+        end_reasons = {**metadata.get("end_reasons", {}), MAIN_PHASE: action["end_reason"]}
+        write_json(run / "run.json", {**metadata, "end_reasons": end_reasons})
+    return action
+
+
+def finish(root: Path, run_id: str) -> dict:
+    """팀원이 실행을 마친다. 수행하지 않은 제안이 남았으면 not_done으로 기록한다."""
+    with open_run(root, run_id, "ui") as (run, metadata):
+        steps = read_steps(run)
+        if not steps:
+            raise ValueError("기록된 화면이 없습니다.")
+        last = steps[-1]
+        if last["action"] is not None and last["action"]["finished"]:
+            raise ValueError("이미 끝난 실행입니다.")
+        ending = end_fields(teammate_end_reason(steps))
+        if last["action"] is None:
+            last["action"] = {
+                "status": "not_done",
+                "note": None,
+                "observation": None,
+                "recorded_at": now(),
+                **ending,
+            }
+        else:
+            last["action"] = {**last["action"], **ending, "finished_at": now()}
+        write_steps(run, steps)
+        return close_run(run, metadata, last["action"])
 
 
 def record_card(root: Path, run_id: str, source: Path) -> dict:

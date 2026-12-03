@@ -4,7 +4,8 @@
 # Changed: JSON 모드, 코드 펜스 응답, Metro 환경, 사용량 기록 검증
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
-#   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증
+#   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증,
+#   leave·finish·상한 실행 종료 검증
 
 import base64
 import json
@@ -20,7 +21,15 @@ from scripts.persona_runner import model
 from scripts.persona_runner.__main__ import main
 from scripts.persona_runner.inputs import load_cases
 from scripts.persona_runner.runs import PACKAGE, read_json, read_steps, start_run
-from scripts.persona_runner.session import interview, record_action, record_card, step
+from scripts.persona_runner.session import (
+    AFTER_COMPLETED_STEPS,
+    MAX_STEPS,
+    finish,
+    interview,
+    record_action,
+    record_card,
+    step,
+)
 from scripts.persona_runner.usage import read_usage, summarize
 
 PNG = base64.b64decode(
@@ -601,3 +610,110 @@ def test_record_action_limits_observation_to_one_short_line(tmp_path):
     assert read_steps(run)[-1]["action"] is None
     saved = record_action(tmp_path, run.name, "performed", "I tapped it", "x" * 120, False)
     assert saved["observation"] == "x" * 120
+
+
+def test_completed_reply_keeps_its_action_and_finish_marks_it_not_done(tmp_path, capsys):
+    run, image = screen_run(tmp_path)
+    with pytest.raises(ValueError, match="기록된 화면"):
+        finish(tmp_path, run.name)
+    entry = step(tmp_path, run.name, image, Mock(return_value=json.dumps(COMPLETED)))
+    assert entry["response"] == COMPLETED
+    assert main(["--runs-dir", str(tmp_path), "finish", "--run", run.name]) == 0
+    assert "팀원이 실행을 종료했습니다" in capsys.readouterr().out
+    action_entry = read_steps(run)[-1]["action"]
+    assert (action_entry["status"], action_entry["finished"], action_entry["end_reason"]) == (
+        "not_done",
+        True,
+        "teammate",
+    )
+    metadata = read_json(run / "run.json")
+    assert metadata["end_reasons"] == {"main": "teammate"} and "end_reason" not in metadata
+    with pytest.raises(ValueError, match="이미 끝난"):
+        finish(tmp_path, run.name)
+    with pytest.raises(ValueError, match="종료한 실행"):
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+
+
+def test_finish_keeps_the_last_recorded_action(tmp_path):
+    run, image = screen_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    record_action(tmp_path, run.name, "performed", "I saved it", "It was saved", False)
+    assert "end_reasons" not in read_json(run / "run.json")
+    result = finish(tmp_path, run.name)
+    assert (result["status"], result["end_reason"]) == ("performed", "teammate")
+    assert result["finished_at"] and read_steps(run)[-1]["action"]["note"] == "I saved it"
+
+
+def test_record_action_finish_flag_ends_the_run(tmp_path):
+    run, image = screen_run(tmp_path)
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+    result = record_action(tmp_path, run.name, "blocked", "I could not find it", None, True)
+    assert (result["finished"], result["end_reason"]) == (True, "teammate")
+    assert read_json(run / "run.json")["end_reasons"] == {"main": "teammate"}
+
+
+def test_recording_a_leave_step_ends_the_run(monkeypatch, tmp_path, capsys):
+    run, image = screen_run(tmp_path)
+    leave = {**IN_PROGRESS, "next_action": action("leave"), "state": "blocked"}
+    runs = ["--runs-dir", str(tmp_path)]
+    fake_openrouter(monkeypatch, "fake-api-key", json.dumps(leave))
+    assert main([*runs, "step", "--run", run.name, "--image", str(image)]) == 0
+    printed = capsys.readouterr().out
+    assert "그대로 실행" in printed and "앱을 닫거나" in printed
+    record = [*runs, "record-action", "--run", run.name, "--status", "performed"]
+    assert main([*record, "--note", "I closed the app", "--observation", "App closed"]) == 0
+    assert "페르소나가 앱을 떠나 실행을 종료했습니다" in capsys.readouterr().out
+    action_entry = read_steps(run)[-1]["action"]
+    assert (action_entry["finished"], action_entry["end_reason"]) == (True, "leave")
+    assert read_json(run / "run.json")["end_reasons"] == {"main": "leave"}
+    with pytest.raises(ValueError, match="종료한 실행"):
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+
+
+@pytest.mark.parametrize(
+    ("status", "observation"), [("different", "Still open"), ("blocked", None)]
+)
+def test_leave_ends_the_run_whatever_the_status(tmp_path, status, observation):
+    run, image = screen_run(tmp_path)
+    leave = {**IN_PROGRESS, "next_action": action("leave")}
+    step(tmp_path, run.name, image, Mock(return_value=json.dumps(leave)))
+    result = record_action(tmp_path, run.name, status, "I kept the app open", observation, False)
+    assert (result["status"], result["finished"], result["end_reason"]) == (status, True, "leave")
+
+
+def test_step_command_always_prints_the_execution_reminder(monkeypatch, tmp_path, capsys):
+    run, image = screen_run(tmp_path)
+    fake_openrouter(monkeypatch, "fake-api-key", json.dumps(COMPLETED))
+    assert (
+        main(["--runs-dir", str(tmp_path), "step", "--run", run.name, "--image", str(image)]) == 0
+    )
+    printed = capsys.readouterr().out
+    assert "그대로 실행" in printed and "120자" in printed and "앱을 닫거나" not in printed
+
+
+def test_step_cap_stops_the_run_and_finish_records_it(tmp_path):
+    run, image = screen_run(tmp_path)
+    invoke = Mock(return_value=json.dumps(IN_PROGRESS))
+    for _ in range(MAX_STEPS):
+        step(tmp_path, run.name, image, invoke)
+        record_action(tmp_path, run.name, "performed", "I tapped it", "No visible change", False)
+    with pytest.raises(ValueError, match=r"상한\(step_cap\).*finish --run"):
+        step(tmp_path, run.name, image, invoke)
+    assert invoke.call_count == MAX_STEPS == 30
+    assert finish(tmp_path, run.name)["end_reason"] == "step_cap"
+    assert read_steps(run)[-1]["action"]["status"] == "performed"
+    assert read_json(run / "run.json")["end_reasons"] == {"main": "step_cap"}
+
+
+def test_after_completed_cap_allows_only_a_few_more_steps(tmp_path):
+    run, image = screen_run(tmp_path)
+    replies = [IN_PROGRESS, COMPLETED, IN_PROGRESS, COMPLETED, IN_PROGRESS]
+    invoke = Mock(side_effect=[json.dumps(item) for item in replies])
+    for _ in range(1 + 1 + AFTER_COMPLETED_STEPS):
+        step(tmp_path, run.name, image, invoke)
+        record_action(tmp_path, run.name, "performed", "I looked around", "Home screen", False)
+    with pytest.raises(ValueError, match="after_completed_cap"):
+        step(tmp_path, run.name, image, invoke)
+    assert AFTER_COMPLETED_STEPS == 3
+    assert finish(tmp_path, run.name)["end_reason"] == "after_completed_cap"
+    assert read_json(run / "run.json")["end_reasons"] == {"main": "after_completed_cap"}

@@ -3,7 +3,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: usage 명령
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤, --observation 안내
+# Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤, --observation 안내, finish 명령,
+#   그대로 실행·leave·실행 종료 안내
 
 import argparse
 import subprocess
@@ -15,8 +16,23 @@ from .inputs import load_cases, nonempty
 from .launch import launch
 from .model import DEFAULT_MODEL
 from .runs import DEFAULT_RUNS, PACKAGE, json_text, run_path, start_run
-from .session import interview, record_action, record_card, step
+from .session import finish, interview, record_action, record_card, step
 from .usage import read_usage, summarize, usage_text
+
+STEP_REMINDER = (
+    "제안이 틀려 보여도 그대로 실행하고, --observation에는 사용자가 알아챈 결과를 120자 이내 "
+    "한 줄로 쓰세요."
+)
+LEAVE_REMINDER = (
+    "페르소나가 앱을 떠납니다(leave). 앱을 닫거나 기기를 내려놓고 record-action으로 기록하면 "
+    "실행이 끝납니다."
+)
+END_REASON_TEXT = {
+    "leave": "페르소나가 앱을 떠나",
+    "teammate": "팀원이",
+    "step_cap": "실행 응답 수 상한에 닿아",
+    "after_completed_cap": "completed 뒤 응답 수 상한에 닿아",
+}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -51,6 +67,11 @@ def parser() -> argparse.ArgumentParser:
     )
     action.add_argument("--finish", action="store_true", help="팀원이 이번 화면 실행을 종료")
 
+    done = command.add_parser(
+        "finish", help="팀원이 화면 실행을 마침 (남은 제안은 not_done으로 기록)"
+    )
+    done.add_argument("--run", required=True)
+
     card = command.add_parser("record-card", help="홈에서 생성한 첫 카드 또는 실패 기록")
     card.add_argument("--run", required=True)
     card.add_argument("--card", required=True, type=Path)
@@ -81,6 +102,12 @@ def announce_start(root: Path, args: argparse.Namespace) -> None:
         print("홈에서 ‘추천받기’를 누르고 첫 카드 또는 첫 실패를 record-card로 남기세요.")
 
 
+def action_message(result: dict) -> str:
+    if not result["finished"]:
+        return "실제 수행 결과를 저장했습니다."
+    return f"{END_REASON_TEXT[result['end_reason']]} 실행을 종료했습니다."
+
+
 def show_usage(root: Path, run_id: str | None) -> None:
     if run_id is not None:
         runs = [run_path(root, run_id)]
@@ -105,16 +132,18 @@ def main(argv: list[str] | None = None) -> int:
             case "start":
                 announce_start(root, args)
             case "step":
-                print(json_text(step(root, args.run, args.image)["response"]), end="")
+                response = step(root, args.run, args.image)["response"]
+                print(json_text(response), end="")
+                print(STEP_REMINDER)
+                if response["next_action"]["type"] == "leave":
+                    print(LEAVE_REMINDER)
             case "record-action":
                 result = record_action(
                     root, args.run, args.status, args.note, args.observation, args.finish
                 )
-                print(
-                    "실행을 종료했습니다."
-                    if result["finished"]
-                    else "실제 수행 결과를 저장했습니다."
-                )
+                print(action_message(result))
+            case "finish":
+                print(action_message(finish(root, args.run)))
             case "record-card":
                 result = record_card(root, args.run, args.card)
                 print(f"첫 카드 결과를 저장했습니다 ({result['status']}).")

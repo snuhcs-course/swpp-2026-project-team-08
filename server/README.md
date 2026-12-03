@@ -22,7 +22,7 @@
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
 <!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시, -->
 <!--   구조화된 행동·실패 응답·관찰 규칙, 그대로 실행 규칙과 실행 종료 조건, 단계 이력, -->
-<!--   화면 실행 단계(phase)와 next-phase 안내 -->
+<!--   화면 실행 단계(phase)와 next-phase, 결과별 기억과 단계별 식사 케이스 안내 -->
 
 # 서버
 
@@ -104,7 +104,7 @@ uv run python -m scripts.persona_runner list
 `RUN_ID`는 `start`가 출력한 ID로 바꾼다.
 
 ```bash
-uv run python -m scripts.persona_runner start --case minwoo-meal-log --app-version 0.1.0
+uv run python -m scripts.persona_runner start --case minwoo-meal-phased --app-version 0.1.0
 uv run python -m scripts.persona_runner step --run "$RUN_ID" --image /path/to/screen.png
 uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status performed \
   --note 'I tapped Add food' --observation 'A food name input screen opened'
@@ -134,8 +134,15 @@ uv run python -m scripts.persona_runner next-phase --run "$RUN_ID"
   `situation`, 상황 `scenario`, 팀원이 앱을 준비할 시작 위치 `start_hint`를 둔다. `start`와
   `next-phase`가 현재 단계의 상황과 시작 위치를 출력하고, 시작 위치는 페르소나에게 보내지 않는다.
   `phases`가 없는 화면 케이스는 `task`·`scenario`를 하나의 단계(`main`)로 실행하므로 `main`은
-  `phases`의 단계 ID로 쓰지 않는다.
-- 다음 화면 프롬프트에는 현재 단계의 `situation`·`scenario`와 그 단계의 모든 행동이 페르소나의 제안(`expected` 포함)·판단·결과로 들어간다.
+  `phases`의 단계 ID로 쓰지 않는다. 기본 화면 케이스(`*-meal-phased`)는 식사 전(`before_meal`)과
+  식사 후(`after_meal`) 두 단계다.
+- 두 번째 이후 단계는 `memory`의 `completed`·`not_completed` 두 문장을 가질 수 있다. `next-phase`는
+  직전 단계에서 페르소나가 한 번이라도 `completed`라고 판단했으면 `completed`, 아니면 `not_completed`를
+  골라 `run.json`의 `memories`에 키를 남기고 문장을 출력한다. 고른 문장은 그 단계의 화면 프롬프트에
+  이력 앞 `[Earlier]` 블록으로 들어간다. 단계의 `scenario`에는 실제 상황만 두고 앱 사용은 `memory`에만
+  쓴다.
+- 다음 화면 프롬프트에는 현재 단계의 `situation`·`scenario`와 그 단계의 모든 행동이 페르소나의
+  제안(`expected` 포함)·판단·결과로 들어간다.
   결과는 `performed`→`as_suggested`, `different`→`differently`, `blocked`와 `finish`가 만든
   `not_done`→`not_done`이며, `as_suggested`가 아니면 `--note`를 함께 보낸다.
 - 제안이 틀려 보여도 그대로 실행하고 `performed`로 기록한다. `step`은 매번 이 규칙을 출력한다.

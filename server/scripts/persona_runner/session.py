@@ -5,7 +5,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 행동 기록 오류 문구를 1인칭 행동 기술 기준에 맞춤, 실패 응답 보존,
 #   짧은 관찰 필수, leave·finish·상한에 따른 단계 종료와 종료 이유,
-#   화면 프롬프트에 기록된 단계 전달, 단계 전환과 현재 단계만의 상황·이력
+#   화면 프롬프트에 기록된 단계 전달, 단계 전환과 현재 단계만의 상황·이력,
+#   앞 단계 판단에 따른 기억 선택과 기록
 
 from pathlib import Path
 from uuid import uuid4
@@ -22,8 +23,10 @@ from .model import (
     screenshot_type,
 )
 from .phases import (
+    chosen_memory,
     current_phase,
     following_phase,
+    memory_key,
     phase_case,
     phase_finished,
     step_cap,
@@ -74,6 +77,7 @@ def step(root: Path, run_id: str, image: Path, invoke: ModelCall = openrouter) -
             snapshot_text(run, metadata, "persona"),
             phase_case(metadata["case"], phase),
             current,
+            chosen_memory(metadata, phase),
         )
         raw = None
         try:
@@ -196,16 +200,24 @@ def finish(root: Path, run_id: str) -> dict:
 
 
 def next_phase(root: Path, run_id: str) -> dict:
-    """끝난 단계 다음 단계를 연다. 앞 단계가 어떻게 끝났는지는 따지지 않는다."""
+    """끝난 단계 다음 단계를 연다. 앞 단계가 어떻게 끝났는지는 따지지 않는다.
+
+    다음 단계에 memory가 있으면 앞 단계의 판단으로 고른 키를 run.json의 memories에 남긴다.
+    """
     with open_run(root, run_id, "ui") as (run, metadata):
         phase = current_phase(metadata)
-        if not phase_finished(read_steps(run), phase["id"]):
+        steps = read_steps(run)
+        if not phase_finished(steps, phase["id"]):
             raise ValueError(f"{phase['id']} 단계를 먼저 마치세요.")
         upcoming = following_phase(metadata)
         if upcoming is None:
             raise ValueError("마지막 단계까지 끝난 실행입니다.")
-        write_json(run / "run.json", {**metadata, "phase": upcoming["id"]})
-        return upcoming
+        opened = {**metadata, "phase": upcoming["id"]}
+        if "memory" in upcoming:
+            key = memory_key(steps_in_phase(steps, phase["id"]))
+            opened["memories"] = {**metadata.get("memories", {}), upcoming["id"]: key}
+        write_json(run / "run.json", opened)
+        return {**upcoming, "chosen_memory": chosen_memory(opened, upcoming)}
 
 
 def record_card(root: Path, run_id: str, source: Path) -> dict:

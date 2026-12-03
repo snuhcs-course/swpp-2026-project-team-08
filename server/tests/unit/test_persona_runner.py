@@ -6,7 +6,7 @@
 # Changed: 모드별 프롬프트 규칙, 팀원 문구 비노출, 제거한 페르소나 규칙 검증,
 #   영어 페르소나 프롬프트와 fixture 앱 입력, 구조화된 행동, 실패 응답 보존, 관찰 검증,
 #   leave·finish·상한 실행 종료, 페르소나 관점 단계 이력, 단계 전환·격리·상한·사용량,
-#   이전 형식 실행 거부 검증
+#   이전 형식 실행 거부, 결과별 기억과 단계별 케이스 검증
 
 import base64
 import json
@@ -55,9 +55,22 @@ IN_PROGRESS = {
 COMPLETED = {**IN_PROGRESS, "state": "completed"}
 
 
+UNPHASED = {
+    "id": "minwoo-meal-log",
+    "mode": "ui",
+    "persona_id": "minwoo",
+    "task": "Save the meal record and the after-meal record for this meal.",
+    "scenario": "Today I served white rice and roasted carrot for dinner at home.",
+    "persona": "personas/minwoo.txt",
+}
+
+
 def new_run(tmp_path, case_id):
-    cases = load_cases(PACKAGE / "inputs")
-    return start_run(tmp_path, cases[case_id], "test-build", MODEL)
+    if case_id == UNPHASED["id"]:
+        case = load_case(PACKAGE / "inputs", UNPHASED)
+    else:
+        case = load_cases(PACKAGE / "inputs")[case_id]
+    return start_run(tmp_path, case, "test-build", MODEL)
 
 
 def test_minwoo_ui_retries_and_records_actual_actions(tmp_path):
@@ -248,6 +261,11 @@ REMOVED_PERSONA_RULES = (
     "directly observed",
     "intention to save",
     "not visible yet",
+    "forget to record",
+    "want to record",
+    "no time for long entries",
+    "hardly take out your phone",
+    "do not guess",
 )
 
 
@@ -812,6 +830,7 @@ PHASED = {
         },
     ],
 }
+MEMORY = {"completed": "MEMORY-COMPLETED", "not_completed": "MEMORY-NOT-COMPLETED"}
 PHASE_ONE = {
     **IN_PROGRESS,
     "next_action": {**IN_PROGRESS["next_action"], "expected": "PHASE-ONE-EXPECTED"},
@@ -963,7 +982,36 @@ def test_unphased_ui_run_uses_a_single_main_phase(tmp_path):
         ({"task": "t"}, "task·scenario 없는 화면"),
         ({"mode": "recommendation"}, "task·scenario 없는 화면"),
         ({"phases": []}, "비어 있지 않은"),
-        ({"phases": [{**PHASED["phases"][0], "memory": "x"}]}, "start_hint만"),
+        ({"phases": [{**PHASED["phases"][0], "extra": "x"}]}, "start_hint와 선택 항목 memory만"),
+        ({"phases": [{**PHASED["phases"][0], "memory": MEMORY}]}, "첫 phase에는 memory"),
+        ({"phases": [PHASED["phases"][0], {**PHASED["phases"][1], "memory": "x"}]}, "memory에는"),
+        (
+            {
+                "phases": [
+                    PHASED["phases"][0],
+                    {**PHASED["phases"][1], "memory": {"completed": "a"}},
+                ]
+            },
+            "memory에는",
+        ),
+        (
+            {
+                "phases": [
+                    PHASED["phases"][0],
+                    {**PHASED["phases"][1], "memory": {**MEMORY, "extra": "b"}},
+                ]
+            },
+            "memory에는",
+        ),
+        (
+            {
+                "phases": [
+                    PHASED["phases"][0],
+                    {**PHASED["phases"][1], "memory": {**MEMORY, "not_completed": " "}},
+                ]
+            },
+            "memory에는",
+        ),
         ({"phases": [{**PHASED["phases"][0], "start_hint": ""}]}, "문자열"),
         ({"phases": [{**PHASED["phases"][0], "id": "Before Meal"}]}, "phase ID"),
         ({"phases": [PHASED["phases"][0], PHASED["phases"][0]]}, "중복"),
@@ -1028,3 +1076,99 @@ def test_old_usage_entries_without_phase_still_summarize(tmp_path, capsys):
     assert summarize_phases(read_usage(run)) == {}
     assert main(["--runs-dir", str(tmp_path), "usage", "--run", run.name]) == 0
     assert "호출 1회" in capsys.readouterr().out
+
+
+def remembering_run(tmp_path):
+    with_memory = {
+        **PHASED,
+        "phases": [PHASED["phases"][0], {**PHASED["phases"][1], "memory": MEMORY}],
+    }
+    run, _ = start_run(tmp_path, load_case(PACKAGE / "inputs", with_memory), "test-build", MODEL)
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    return run, image
+
+
+@pytest.mark.parametrize(
+    ("replies", "key"),
+    [
+        ([IN_PROGRESS, COMPLETED, IN_PROGRESS], "completed"),
+        ([IN_PROGRESS, IN_PROGRESS], "not_completed"),
+        ([{**IN_PROGRESS, "state": "blocked"}], "not_completed"),
+    ],
+)
+def test_next_phase_picks_memory_from_the_earlier_judgement(tmp_path, capsys, replies, key):
+    run, image = remembering_run(tmp_path)
+    for body in replies:
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(body)))
+        record_action(tmp_path, run.name, "performed", "I tapped it", "Changed", False)
+    finish(tmp_path, run.name)
+    assert "memories" not in read_json(run / "run.json")
+    assert main(["--runs-dir", str(tmp_path), "next-phase", "--run", run.name]) == 0
+    assert f"페르소나의 기억: {MEMORY[key]}" in capsys.readouterr().out
+    assert read_json(run / "run.json")["memories"] == {"after_meal": key}
+    invoke = Mock(return_value=json.dumps(IN_PROGRESS))
+    step(tmp_path, run.name, image, invoke)
+    prompt = invoke.call_args.args[1]
+    other = "not_completed" if key == "completed" else "completed"
+    assert f"[Earlier]\n{MEMORY[key]}" in prompt and MEMORY[other] not in prompt
+    assert prompt.index("[Earlier]") < prompt.index("[What I have done so far]")
+    invoke.reset_mock()
+    record_action(tmp_path, run.name, "performed", "I tapped it", "Changed", False)
+    step(tmp_path, run.name, image, invoke)
+    assert MEMORY[key] in invoke.call_args.args[1]
+
+
+def test_first_phase_and_memoryless_phases_have_no_memory_block(tmp_path):
+    run, image = remembering_run(tmp_path)
+    invoke = Mock(return_value=json.dumps(COMPLETED))
+    step(tmp_path, run.name, image, invoke)
+    assert "[Earlier]" not in invoke.call_args.args[1]
+    finish(tmp_path, run.name)
+    assert next_phase(tmp_path, run.name)["chosen_memory"] == "MEMORY-COMPLETED"
+    plain, plain_image = phased_run(tmp_path / "plain")[0], tmp_path / "screen.png"
+    step(tmp_path / "plain", plain.name, plain_image, Mock(return_value=json.dumps(COMPLETED)))
+    finish(tmp_path / "plain", plain.name)
+    assert next_phase(tmp_path / "plain", plain.name)["chosen_memory"] is None
+    assert "memories" not in read_json(plain / "run.json")
+
+
+ENTRY_CLAIMS = ("used the app", "noted", "noting", "entered", "typed", "saved", "recorded")
+
+
+@pytest.mark.parametrize("ending", ["leave", "pending"])
+@pytest.mark.parametrize(
+    "case_id", [f"{name}-meal-phased" for name in ("daon", "harin", "jiho", "minwoo", "seoyun")]
+)
+def test_packaged_memory_claims_no_entry_when_nothing_was_done(tmp_path, case_id, ending):
+    run, _ = new_run(tmp_path, case_id)
+    image = tmp_path / "screen.png"
+    image.write_bytes(PNG)
+    if ending == "leave":
+        leave = {**IN_PROGRESS, "next_action": action("leave")}
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(leave)))
+        record_action(tmp_path, run.name, "performed", "I closed the app", "Home screen", False)
+    else:
+        step(tmp_path, run.name, image, Mock(return_value=json.dumps(IN_PROGRESS)))
+        assert finish(tmp_path, run.name)["status"] == "not_done"
+    memory = load_cases(PACKAGE / "inputs")[case_id].data["phases"][1]["memory"]
+    assert next_phase(tmp_path, run.name)["chosen_memory"] == memory["not_completed"]
+    assert read_json(run / "run.json")["memories"] == {"after_meal": "not_completed"}
+    for text in memory.values():
+        assert "intending" in text and not any(claim in text for claim in ENTRY_CLAIMS)
+
+
+def test_packaged_phased_cases_load_with_memory_on_the_later_phase():
+    cases = load_cases(PACKAGE / "inputs")
+    phased = [case for case in cases.values() if "phases" in case.data]
+    assert sorted(case.id for case in phased) == [
+        f"{name}-meal-phased" for name in ("daon", "harin", "jiho", "minwoo", "seoyun")
+    ]
+    assert not any(case.id.endswith("-meal-log") for case in cases.values())
+    for case in phased:
+        first, later = case.data["phases"]
+        assert (first["id"], later["id"]) == ("before_meal", "after_meal")
+        assert "memory" not in first and set(later["memory"]) == {"completed", "not_completed"}
+        assert "app" not in later["scenario"].lower().split()
+        for text in later["memory"].values():
+            assert "saved" not in text.lower() and "first time" not in text.lower()

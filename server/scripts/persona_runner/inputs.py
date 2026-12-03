@@ -1,7 +1,7 @@
 # AI-generated with GPT-6, 2026-12-01, reviewed by Seoyeon Heo
 # Changed: 페르소나 케이스와 참조 입력 검증
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: 화면 케이스의 단계 목록 검증, 예약된 단계 ID main 거부
+# Changed: 화면 케이스의 단계 목록 검증, 예약된 단계 ID main 거부, 결과별 기억 검증
 
 import json
 import re
@@ -15,6 +15,7 @@ CASE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TEMPLATE_FIELDS = ("task", "scenario", "current_screen")
 PHASE_ID = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 PHASE_FIELDS = ("id", "situation", "scenario", "start_hint")
+MEMORY_KEYS = ("completed", "not_completed")
 
 
 def reject_constant(value: str) -> None:
@@ -85,17 +86,32 @@ def check_phases(phases: Any) -> None:
     if not isinstance(phases, list) or not phases:
         raise ValueError("phases는 비어 있지 않은 목록이어야 합니다.")
     seen = set()
-    for phase in phases:
-        if not isinstance(phase, dict) or set(phase) != set(PHASE_FIELDS):
-            raise ValueError("phase에는 id, situation, scenario, start_hint만 씁니다.")
+    for index, phase in enumerate(phases):
+        if not isinstance(phase, dict) or set(phase) - {"memory"} != set(PHASE_FIELDS):
+            raise ValueError(
+                "phase에는 id, situation, scenario, start_hint와 선택 항목 memory만 씁니다."
+            )
         if not all(nonempty(phase[key]) for key in PHASE_FIELDS):
             raise ValueError("phase의 id, situation, scenario, start_hint는 문자열입니다.")
+        if "memory" in phase:
+            check_memory(phase["memory"], index)
         if phase["id"] == MAIN_PHASE:
             # main은 phases 없는 케이스의 단일 단계 ID라서 명시한 단계에는 쓰지 않는다.
             raise ValueError(f"phase ID {MAIN_PHASE}는 phases 없는 케이스용으로 예약되어 있습니다.")
         if not PHASE_ID.fullmatch(phase["id"]) or phase["id"] in seen:
             raise ValueError(f"phase ID가 잘못되었거나 중복되었습니다: {phase['id']}")
         seen.add(phase["id"])
+
+
+def check_memory(memory: Any, index: int) -> None:
+    if index == 0:
+        raise ValueError("첫 phase에는 memory를 쓸 수 없습니다.")
+    if (
+        not isinstance(memory, dict)
+        or set(memory) != set(MEMORY_KEYS)
+        or not all(nonempty(memory[key]) for key in MEMORY_KEYS)
+    ):
+        raise ValueError("phase memory에는 completed와 not_completed 문장이 필요합니다.")
 
 
 def load_case(root: Path, data: Any) -> Case:

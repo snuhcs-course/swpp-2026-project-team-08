@@ -4,12 +4,28 @@
   "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
   "cases": [
     {
-      "id": "minwoo-meal-log",
+      "id": "minwoo-meal-phased",
       "mode": "ui",
       "persona_id": "minwoo",
-      "task": "Save the meal record and the after-meal record for this meal.",
-      "scenario": "Today I served white rice and roasted carrot for dinner at home. I saw Minwoo swallow the white rice. Minwoo tasted the one piece of carrot I set aside from the family side dish and put it down; I did not see it swallowed. I don't know why.",
-      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "phases": [
+        {
+          "id": "before_meal",
+          "situation": "You are about to serve dinner and want to note in the app what you are serving tonight.",
+          "scenario": "It is a weekday evening and you have just got home from work with both children. Dinner at home tonight is white rice, and you set aside one piece of roasted carrot from the family side dish for Minwoo. The food is on the table and the children are about to eat.",
+          "start_hint": "앱 홈 화면"
+        },
+        {
+          "id": "after_meal",
+          "situation": "Dinner is over and the dishes are done. You want to note in the app how dinner went.",
+          "scenario": "It is about an hour and a half after dinner at home. Dinner was white rice, plus one piece of roasted carrot you set aside from the family side dish for Minwoo. You remember Minwoo swallowing some of the rice, but not how much. The carrot: you think Minwoo touched it to the lips and put it down, but you were busy with your older child and didn't really see.",
+          "memory": {
+            "completed": "Before dinner you opened the app intending to note tonight's food, and at one point you felt you were done.",
+            "not_completed": "Before dinner you opened the app intending to note tonight's food, but you never felt you were done."
+          },
+          "start_hint": "앱을 새로 연 홈 화면"
+        }
+      ],
+      "scenario_source": "패키지에서 추가한 가상 단계별 화면 테스트 시나리오",
       "persona": "personas/minwoo.txt"
     },
     {
@@ -23,12 +39,28 @@
       "review_notes": "review/minwoo.md"
     },
     {
-      "id": "seoyun-meal-log",
+      "id": "seoyun-meal-phased",
       "mode": "ui",
       "persona_id": "seoyun",
-      "task": "Save the meal record and the after-meal record for this meal.",
-      "scenario": "Today my spouse served white rice and boiled potatoes for dinner at home. My spouse told me specifically that Seoyun ate the potatoes, but I don't know whether Seoyun ate the white rice. I want to record both foods without photos.",
-      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "phases": [
+        {
+          "id": "before_meal",
+          "situation": "Your spouse is about to serve dinner, and you want to note in the app what Seoyun is having tonight.",
+          "scenario": "It is a weekend evening and your spouse is making dinner at home on their own. Your spouse just told you that tonight's dinner is white rice and boiled potatoes, and Seoyun is sitting down to eat.",
+          "start_hint": "앱 홈 화면"
+        },
+        {
+          "id": "after_meal",
+          "situation": "Dinner is over. You want to note in the app how dinner went.",
+          "scenario": "It is later in the evening. Dinner at home was white rice and boiled potatoes, served by your spouse. Your spouse told you Seoyun ate the potatoes and was sure about that. About the rice, your spouse didn't say, and you didn't think to ask.",
+          "memory": {
+            "completed": "Before dinner you opened the app intending to note tonight's food, and at one point you felt you were done.",
+            "not_completed": "Before dinner you opened the app intending to note tonight's food, but you never felt you were done."
+          },
+          "start_hint": "앱을 새로 연 홈 화면"
+        }
+      ],
+      "scenario_source": "패키지에서 추가한 가상 단계별 화면 테스트 시나리오",
       "persona": "personas/seoyun.txt"
     },
     {
@@ -42,12 +74,28 @@
       "review_notes": "review/seoyun.md"
     },
     {
-      "id": "jiho-meal-log",
+      "id": "jiho-meal-phased",
       "mode": "ui",
       "persona_id": "jiho",
-      "task": "Save the meal record and the after-meal record for this meal.",
-      "scenario": "Today at home I served steamed dumplings from a different company for dinner instead of the ones I usually buy. The ingredients I checked on the package are wheat flour, pork and cabbage. Jiho asked, \"Don't we have the usual ones?\" but did not eat or taste the dumplings. I don't know why.",
-      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "phases": [
+        {
+          "id": "before_meal",
+          "situation": "You are about to serve dinner and want to note in the app what you are serving tonight.",
+          "scenario": "It is a weekday evening at home. The dumplings you usually buy were sold out, so tonight you steamed dumplings from a different company. The ingredients you checked on the package are wheat flour, pork and cabbage. The dumplings are on the table and Jiho is sitting down.",
+          "start_hint": "앱 홈 화면"
+        },
+        {
+          "id": "after_meal",
+          "situation": "Dinner is over and the dishes are done. You want to note in the app how dinner went.",
+          "scenario": "It is about an hour after dinner at home. Dinner was steamed dumplings from a different company (wheat flour, pork and cabbage). You remember Jiho asking, \"Don't we have the usual ones?\" You don't think Jiho ate any of them, but you were in the kitchen for a bit and aren't completely sure there wasn't a bite.",
+          "memory": {
+            "completed": "Before dinner you opened the app intending to note tonight's food, and at one point you felt you were done.",
+            "not_completed": "Before dinner you opened the app intending to note tonight's food, but you never felt you were done."
+          },
+          "start_hint": "앱을 새로 연 홈 화면"
+        }
+      ],
+      "scenario_source": "패키지에서 추가한 가상 단계별 화면 테스트 시나리오",
       "persona": "personas/jiho.txt"
     },
     {
@@ -61,12 +109,28 @@
       "review_notes": "review/jiho.md"
     },
     {
-      "id": "harin-meal-log",
+      "id": "harin-meal-phased",
       "mode": "ui",
       "persona_id": "harin",
-      "task": "Save the meal record and the after-meal record for this meal.",
-      "scenario": "Today before swimming I got noodle soup for dinner at a restaurant. The only ingredient I confirmed was thin wheat noodles. Harin swallowed a few chopstickfuls and then said, \"It's too loud here. Let's go.\" I want to note that Harin said that.",
-      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "phases": [
+        {
+          "id": "before_meal",
+          "situation": "You have just ordered at a restaurant before swimming and want to note in the app what Harin is having.",
+          "scenario": "It is a swimming day. You picked Harin up after work and you are having an early dinner at a restaurant near the pool. You ordered noodle soup for Harin. The only ingredient you could confirm was thin wheat noodles. The soup has just arrived.",
+          "start_hint": "앱 홈 화면"
+        },
+        {
+          "id": "after_meal",
+          "situation": "You are home after swimming. You want to note in the app how dinner went.",
+          "scenario": "It is late evening after the swimming lesson. Dinner was noodle soup with thin wheat noodles at a restaurant near the pool. You think Harin had a few mouthfuls of the noodles, two or three maybe, and then said something like, \"It's too loud here. Let's go.\" You were rushing to get to the pool and didn't look at how much was left.",
+          "memory": {
+            "completed": "Before the meal you opened the app intending to note the restaurant dinner, and at one point you felt you were done.",
+            "not_completed": "Before the meal you opened the app intending to note the restaurant dinner, but you never felt you were done."
+          },
+          "start_hint": "앱을 새로 연 홈 화면"
+        }
+      ],
+      "scenario_source": "패키지에서 추가한 가상 단계별 화면 테스트 시나리오",
       "persona": "personas/harin.txt"
     },
     {
@@ -80,12 +144,28 @@
       "review_notes": "review/harin.md"
     },
     {
-      "id": "daon-meal-log",
+      "id": "daon-meal-phased",
       "mode": "ui",
       "persona_id": "daon",
-      "task": "Save the meal record and the after-meal record for this meal.",
-      "scenario": "Today at home I served a small seaweed rice ball made from the previous day's leftover rice and pieces of raw apple for breakfast. I saw Daon swallow the apple; Daon did not eat or taste the seaweed rice ball. I don't know why Daon did not eat the rice ball.",
-      "scenario_source": "패키지에서 추가한 가상 화면 테스트 시나리오",
+      "phases": [
+        {
+          "id": "before_meal",
+          "situation": "You are about to serve breakfast and want to note in the app what you are serving this morning.",
+          "scenario": "It is a weekday morning at home. For breakfast you made a small seaweed rice ball from the previous day's leftover rice and cut some raw apple into pieces. The plate is on the table and Daon is sitting down.",
+          "start_hint": "앱 홈 화면"
+        },
+        {
+          "id": "after_meal",
+          "situation": "You are at work after the daycare drop-off. You want to note in the app how breakfast went.",
+          "scenario": "It is mid-morning. Breakfast at home was a small seaweed rice ball made from the previous day's leftover rice and pieces of raw apple. You remember Daon eating some of the apple. The rice ball: you think it was still on the plate when you cleared up, but you were getting the bag and water bottle ready and didn't really watch.",
+          "memory": {
+            "completed": "Before breakfast you opened the app intending to note this morning's food, and at one point you felt you were done.",
+            "not_completed": "Before breakfast you opened the app intending to note this morning's food, but you never felt you were done."
+          },
+          "start_hint": "앱을 새로 연 홈 화면"
+        }
+      ],
+      "scenario_source": "패키지에서 추가한 가상 단계별 화면 테스트 시나리오",
       "persona": "personas/daon.txt"
     },
     {

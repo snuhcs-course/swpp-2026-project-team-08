@@ -1,6 +1,6 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 화면 케이스의 단계 정의, 현재 단계 정보와 이력, 단계별 응답 수 상한,
-#   단계 기록 없는 이전 실행 거부
+#   단계 기록 없는 이전 실행 거부, 이전 단계 판단에 따른 기억 선택
 
 # phases가 없는 화면 케이스는 task·scenario를 이 ID의 단일 단계로 쓴다.
 MAIN_PHASE = "main"
@@ -51,6 +51,18 @@ def phase_finished(steps: list[dict], phase_id: str) -> bool:
 def phase_case(case: dict, phase: dict) -> dict:
     """페르소나에게 현재 단계에서 하려는 일과 상황만 task·scenario로 보이도록 케이스를 바꾼다."""
     return {**case, "task": phase["situation"], "scenario": phase["scenario"]}
+
+
+def memory_key(previous: list[dict]) -> str:
+    """앞 단계에서 페르소나가 한 번이라도 completed라고 판단했는지로 기억 문장을 고른다."""
+    if any(entry["response"]["state"] == "completed" for entry in previous):
+        return "completed"
+    return "not_completed"
+
+
+def chosen_memory(metadata: dict, phase: dict) -> str | None:
+    key = metadata.get("memories", {}).get(phase["id"])
+    return phase["memory"][key] if key else None
 
 
 def step_cap(current: list[dict]) -> str | None:

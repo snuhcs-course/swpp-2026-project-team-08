@@ -5,7 +5,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거,
 #   페르소나 프롬프트 영어 번역, 모든 상태에서 필수인 구조화된 next_action(스크롤 방향,
-#   아이콘 target), 관찰 비노출, 실행 전체 단계를 페르소나 관점으로 정리한 이력
+#   아이콘 target), 관찰 비노출, 실행 전체 단계를 페르소나 관점으로 정리한 이력,
+#   앞 단계에서 한 일의 기억 블록
 
 import base64
 import json
@@ -97,8 +98,10 @@ HISTORY_GUIDE = (
 )
 
 
-def screen_prompt(template: str, case: dict, steps: list[dict]) -> str:
+def screen_prompt(template: str, case: dict, steps: list[dict], memory: str | None = None) -> str:
     persona = render_persona(template, case, "See the attached screenshot of the current screen.")
+    if memory is not None:
+        persona = f"{persona}\n\n[Earlier]\n{memory}"
     history = json.dumps(step_history(steps), ensure_ascii=False)
     return (
         f"{persona}\n\n[What I have done so far]\n{history}\n\n"

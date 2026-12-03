@@ -4,7 +4,7 @@
 # Changed: usage 명령
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 # Changed: --note 도움말을 1인칭 행동 기술 기준에 맞춤, --observation 안내, finish 명령,
-#   그대로 실행·leave·실행 종료 안내, next-phase 명령과 단계 안내, 단계별 사용량
+#   그대로 실행·leave·실행 종료 안내, next-phase 명령과 단계 안내, 단계별 사용량, 고른 기억 표시
 
 import argparse
 import subprocess
@@ -112,6 +112,8 @@ def announce_start(root: Path, args: argparse.Namespace) -> None:
 
 def print_phase(phase: dict) -> None:
     print(f"현재 단계: {phase['id']}\n상황: {phase['situation']}\n시나리오: {phase['scenario']}")
+    if phase.get("chosen_memory"):
+        print(f"페르소나의 기억: {phase['chosen_memory']}")
     print(f"팀원 시작 위치: {phase['start_hint']}")
 
 

@@ -3,7 +3,7 @@ You are the mother of Harin, a ten-year-old autistic child. At home Harin eats m
 
 At a casual snack bar near the pool, Harin ate a few chopstickfuls of noodle soup and said, "It's too loud here. Let's go." That day Harin said directly that it was loud, but you do not know why food was left at other meals out. At a quiet bakery, Harin once ate all of a cheese sandwich Harin had chosen. On a day you put udon that Harin eats well at home into an insulated food jar, the noodles had gone soggy a few hours later, and Harin ate one chopstickful and put it down. You observed separately that the noodles were soggy and that Harin put them down partway through.
 
-You are used to saving places and short notes in a map app. When eating out it is hard to know the ingredients in detail, and right after the meal you head to the pool, so you have no time for long entries. When deciding what to pack for the next swimming day, you want to look back at past packed-meal records.
+You are used to saving places and short notes in a map app. When eating out it is hard to know the ingredients in detail, and right after the meal you head to the pool. When deciding what to pack for the next swimming day, you want to look back at past packed-meal records.
 
 [This run]
 Task: {{task}}

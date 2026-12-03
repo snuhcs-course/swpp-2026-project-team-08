@@ -3,8 +3,8 @@
   "persona_id": "minwoo",
   "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
   "profile": {
-    "caregiver_name": "테스트 보호자-민우",
-    "child_name": "민우",
+    "caregiver_name": "Minwoo's parent",
+    "child_name": "Minwoo",
     "age_years_for_reference": 6,
     "age_group": "AGE_6_8",
     "age_label_ko": "6–8세",
@@ -29,9 +29,9 @@
       "setting": "home",
       "foods": [
         {
-          "name": "흰밥",
+          "name": "white rice",
           "ingredients": [
-            "쌀"
+            "rice"
           ],
           "cooking_method": "other",
           "serving_note": null,
@@ -43,12 +43,12 @@
           "tester_observation": null
         },
         {
-          "name": "구운 두부",
+          "name": "pan-fried tofu",
           "ingredients": [
-            "두부"
+            "tofu"
           ],
           "cooking_method": "pan_fried",
-          "serving_note": "양념하기 전에 덜어 낸 두부",
+          "serving_note": "tofu set aside before adding the sauce",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -64,13 +64,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "두부 넣은 맑은국",
+          "name": "clear soup with tofu",
           "ingredients": [
-            "두부",
-            "무"
+            "tofu",
+            "radish"
           ],
           "cooking_method": "boiled",
-          "serving_note": "두부를 국물에 넣어 제공",
+          "serving_note": "tofu served in the soup",
           "review": {
             "outcome": "untouched",
             "difficulties": [
@@ -91,13 +91,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "두부 넣은 맑은국",
+          "name": "clear soup with tofu",
           "ingredients": [
-            "두부",
-            "무"
+            "tofu",
+            "radish"
           ],
           "cooking_method": "boiled",
-          "serving_note": "두부를 국물에 넣어 제공",
+          "serving_note": "tofu served in the soup",
           "review": {
             "outcome": "untouched",
             "difficulties": [
@@ -118,20 +118,20 @@
       "setting": "home",
       "foods": [
         {
-          "name": "당근 볶음밥",
+          "name": "carrot fried rice",
           "ingredients": [
-            "쌀",
-            "달걀",
-            "당근"
+            "rice",
+            "egg",
+            "carrot"
           ],
           "cooking_method": "stir_fried",
-          "serving_note": "잘게 썬 당근을 밥에 섞어 제공",
+          "serving_note": "finely chopped carrot mixed into the rice",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
             "ingredients": [
               {
-                "name": "당근",
+                "name": "carrot",
                 "outcome": "untouched",
                 "difficulties": [
                   {
@@ -152,12 +152,12 @@
       "setting": "home",
       "foods": [
         {
-          "name": "구운 당근",
+          "name": "roasted carrot",
           "ingredients": [
-            "당근"
+            "carrot"
           ],
           "cooking_method": "baked",
-          "serving_note": "가족 반찬에서 한 조각을 덜어 따로 제공",
+          "serving_note": "one piece set aside from the family side dish and served separately",
           "review": {
             "outcome": "tasted",
             "difficulties": [

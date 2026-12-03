@@ -20,7 +20,7 @@
 <!-- AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung -->
 <!-- Changed: 페르소나 러너 사용량 기록 안내 -->
 <!-- AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung -->
-<!-- Changed: record-action --note 작성 기준 안내 -->
+<!-- Changed: record-action --note 작성 기준 안내, 영어 --note 예시 -->
 
 # 서버
 
@@ -104,15 +104,15 @@ uv run python -m scripts.persona_runner list
 uv run python -m scripts.persona_runner start --case minwoo-meal-log --app-version 0.1.0
 uv run python -m scripts.persona_runner step --run "$RUN_ID" --image /path/to/screen.png
 uv run python -m scripts.persona_runner record-action --run "$RUN_ID" --status performed \
-  --note '음식 추가를 눌렀어요' --observation '음식 이름 입력 화면이 열렸어요'
+  --note 'I tapped Add food' --observation 'A food name input screen opened'
 ```
 
 화면 모드에서는 `start`가 보여 주는 이번 한 끼를 사용한다. 제안을 읽고 앱을 직접 조작한 뒤 실제 행동과
 화면 결과를 남긴다. 다른 행동을 했다면 `different`, 진행하지 못했다면 `blocked`를 선택한다.
-`--note`는 다음 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면 멈춘 지점)을 1인칭으로
-짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
-모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다. 모델의 완료·막힘 제안을 확인하고 팀원이 종료할 때 마지막
-`record-action`에 `--finish`를 붙인다. 스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
+`--note`는 영어 화면 프롬프트에 그대로 전달되므로 실제로 한 행동(막혔다면 멈춘 지점)을 영어
+1인칭으로 짧게 적고, 이유나 해석은 덧붙이지 않는다. 다음 화면마다 `step`과 `record-action`을 반복한다.
+모델 호출이나 응답 검증이 실패하면 같은 단계를 다시 실행할 수 있다. 모델의 완료·막힘 제안을 확인하고
+팀원이 종료할 때 마지막 `record-action`에 `--finish`를 붙인다. 스크린샷은 10 MiB 이하의 PNG·JPEG·WebP를 사용한다.
 
 ### 추천 품질
 

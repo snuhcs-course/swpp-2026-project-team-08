@@ -3,8 +3,8 @@
   "persona_id": "daon",
   "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
   "profile": {
-    "caregiver_name": "테스트 보호자-다온",
-    "child_name": "다온",
+    "caregiver_name": "Daon's parent",
+    "child_name": "Daon",
     "age_years_for_reference": 5,
     "age_group": "AGE_4_5",
     "age_label_ko": "4–5세",
@@ -29,13 +29,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "김주먹밥",
+          "name": "seaweed rice ball",
           "ingredients": [
-            "쌀",
-            "김"
+            "rice",
+            "seaweed"
           ],
           "cooking_method": "other",
-          "serving_note": "전날 남은 밥으로 만든 작은 주먹밥",
+          "serving_note": "small rice ball made from the previous day's leftover rice",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -51,9 +51,9 @@
       "setting": "home",
       "foods": [
         {
-          "name": "찐고구마",
+          "name": "steamed sweet potato",
           "ingredients": [
-            "고구마"
+            "sweet potato"
           ],
           "cooking_method": "steamed",
           "serving_note": null,
@@ -77,13 +77,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "김주먹밥",
+          "name": "seaweed rice ball",
           "ingredients": [
-            "쌀",
-            "김"
+            "rice",
+            "seaweed"
           ],
           "cooking_method": "other",
-          "serving_note": "11월 20일과 같은 형태",
+          "serving_note": "same form as on November 20",
           "review": {
             "outcome": "untouched",
             "difficulties": [
@@ -97,12 +97,12 @@
           "tester_observation": null
         },
         {
-          "name": "사과 조각",
+          "name": "apple pieces",
           "ingredients": [
-            "사과"
+            "apple"
           ],
           "cooking_method": "raw",
-          "serving_note": "주먹밥 옆에 제공",
+          "serving_note": "served next to the rice ball",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -118,12 +118,12 @@
       "setting": "home",
       "foods": [
         {
-          "name": "토스트",
+          "name": "toast",
           "ingredients": [
-            "식빵"
+            "white bread"
           ],
           "cooking_method": "other",
-          "serving_note": "토스터에 구워 제공",
+          "serving_note": "toasted in the toaster",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -139,12 +139,12 @@
       "setting": "home",
       "foods": [
         {
-          "name": "찐고구마",
+          "name": "steamed sweet potato",
           "ingredients": [
-            "고구마"
+            "sweet potato"
           ],
           "cooking_method": "steamed",
-          "serving_note": "가족이 먹던 고구마에서 덜어 줌",
+          "serving_note": "set aside from the sweet potato the family was eating",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -160,13 +160,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "김주먹밥",
+          "name": "seaweed rice ball",
           "ingredients": [
-            "쌀",
-            "김"
+            "rice",
+            "seaweed"
           ],
           "cooking_method": "other",
-          "serving_note": "11월 20일과 같은 형태",
+          "serving_note": "same form as on November 20",
           "review": {
             "outcome": "untouched",
             "difficulties": [

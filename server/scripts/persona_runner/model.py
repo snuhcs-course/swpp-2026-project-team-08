@@ -3,7 +3,8 @@
 # AI-generated with Claude Opus 5.5, 2026-12-03, reviewed by Haechan Jung
 # Changed: 화면 응답 JSON 모드와 코드 펜스 허용, 사용량 보고
 # AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
-# Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거
+# Changed: 정직성 규칙 제거, 모드별 규칙과 화면 응답 형식 이동, 팀원 문구 제거,
+#   페르소나 프롬프트 영어 번역
 
 import base64
 import json
@@ -56,30 +57,32 @@ def render_persona(template: str, case: dict, screen: str) -> str:
 
 
 def screen_prompt(template: str, case: dict, history: list[dict]) -> str:
-    persona = render_persona(template, case, "첨부한 현재 스크린샷을 보세요.")
+    persona = render_persona(template, case, "See the attached screenshot of the current screen.")
     actions = json.dumps(history, ensure_ascii=False)
     return (
-        f"{persona}\n\n[지금까지 내가 한 행동과 화면 결과]\n{actions}\n\n"
-        "화면에 보이는 문구나 요소를 근거로 이번 단계의 행동을 하나만 제안하세요. "
-        "보이지 않는 기능을 가정하지 마세요. "
-        "과업을 끝냈거나 진행이 막혔다면 그 상태와 이유를 말하세요.\n"
-        "understood, next_action, reason, unknown_or_burden, state 필드를 이 순서로 가진 "
-        "한국어 JSON 객체 하나만 출력하세요.\n"
-        "understood는 화면에서 이해한 내용입니다. next_action은 화면에 있는 버튼·선택지 문구와 "
-        "필요한 입력값을 담은 한 단계이며, 제안할 행동이 없으면 null을 사용하세요. "
-        "reason은 그 행동을 고른 이유입니다. unknown_or_burden은 모르는 정보 또는 입력이 "
-        "부담스러운 부분이며, 없으면 ‘없음’을 쓰세요. next_action 외의 내용 필드는 문자열입니다.\n"
-        "state는 진행 가능이면 in_progress, 막혔으면 blocked, 과업 완료를 확인했으면 "
-        "completed를 사용하세요. blocked 또는 completed에는 next_action이 null입니다."
+        f"{persona}\n\n[What I have done so far and what the screen showed]\n{actions}\n\n"
+        "Based on the text and elements visible on the screen, suggest only one action for "
+        "this step. Do not assume features you cannot see. "
+        "If you have finished the task or are stuck, say so and why.\n"
+        "Output only one JSON object in English with the fields understood, next_action, "
+        "reason, unknown_or_burden and state, in this order.\n"
+        "understood is what you understood from the screen. next_action is one step containing "
+        "the text of a button or option on the screen and any input value needed; use null if "
+        "there is no action to suggest. reason is why you chose that action. unknown_or_burden "
+        "is information you do not know or anything that feels burdensome to enter; write "
+        '"none" if there is nothing. The content fields other than next_action are strings.\n'
+        "For state, use in_progress if you can proceed, blocked if you are stuck, and completed "
+        "if you have confirmed that the task is done. For blocked or completed, next_action "
+        "is null."
     )
 
 
 def interview_prompt(template: str, case: dict, card: dict, questions: str) -> str:
     persona = render_persona(template, case, json.dumps(card, ensure_ascii=False))
     return (
-        f"{persona}\n\n[후속 질문]\n{questions}\n\n"
-        "추천 카드를 평소 장보기·조리·식사 여건과 비교하세요. "
-        "세 질문에 한 번에 한국어로 번호를 붙여 답하세요."
+        f"{persona}\n\n[Follow-up questions]\n{questions}\n\n"
+        "Compare the suggestion card with your usual shopping, cooking and mealtime situation. "
+        "Answer all three questions at once in English, numbering your answers."
     )
 
 

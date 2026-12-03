@@ -3,8 +3,8 @@
   "persona_id": "harin",
   "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
   "profile": {
-    "caregiver_name": "테스트 보호자-하린",
-    "child_name": "하린",
+    "caregiver_name": "Harin's parent",
+    "child_name": "Harin",
     "age_years_for_reference": 10,
     "age_group": "AGE_9_12",
     "age_label_ko": "9–10세",
@@ -29,13 +29,13 @@
       "setting": "home",
       "foods": [
         {
-          "name": "잔치국수",
+          "name": "noodle soup",
           "ingredients": [
-            "소면",
-            "멸치"
+            "thin wheat noodles",
+            "anchovy"
           ],
           "cooking_method": "boiled",
-          "serving_note": "삶은 면을 바로 제공",
+          "serving_note": "boiled noodles served right away",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -51,19 +51,19 @@
       "setting": "restaurant",
       "foods": [
         {
-          "name": "잔치국수",
+          "name": "noodle soup",
           "ingredients": [
-            "소면"
+            "thin wheat noodles"
           ],
           "cooking_method": "boiled",
-          "serving_note": "수영 전 분식집. 확인한 재료만 입력",
+          "serving_note": "casual snack bar before swimming; only confirmed ingredients entered",
           "review": {
             "outcome": "eaten",
             "difficulties": [
               {
                 "category": "other",
                 "value": "other",
-                "note": "아이가 “여기 너무 시끄러워. 나가자”라고 말함."
+                "note": "Harin said, “It's too loud here. Let's go.”"
               }
             ],
             "ingredients": []
@@ -78,12 +78,12 @@
       "setting": "home",
       "foods": [
         {
-          "name": "우동",
+          "name": "udon",
           "ingredients": [
-            "우동면"
+            "udon noodles"
           ],
           "cooking_method": "boiled",
-          "serving_note": "삶은 면을 바로 제공",
+          "serving_note": "boiled noodles served right away",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -99,13 +99,13 @@
       "setting": "restaurant",
       "foods": [
         {
-          "name": "치즈 샌드위치",
+          "name": "cheese sandwich",
           "ingredients": [
-            "식빵",
-            "치즈"
+            "white bread",
+            "cheese"
           ],
           "cooking_method": "other",
-          "serving_note": "한산한 빵집에서 아이가 직접 고름",
+          "serving_note": "Harin chose it at a quiet bakery",
           "review": {
             "outcome": "eaten",
             "difficulties": [],
@@ -121,12 +121,12 @@
       "setting": "others",
       "foods": [
         {
-          "name": "우동",
+          "name": "udon",
           "ingredients": [
-            "우동면"
+            "udon noodles"
           ],
           "cooking_method": "boiled",
-          "serving_note": "수영 전 먹으려고 아침에 보온통에 담음. 몇 시간 뒤 면이 불어 있었음",
+          "serving_note": "put in an insulated food jar in the morning to eat before swimming; the noodles were soggy a few hours later",
           "review": {
             "outcome": "tasted",
             "difficulties": [

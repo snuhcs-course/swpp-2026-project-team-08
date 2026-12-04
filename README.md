@@ -36,7 +36,6 @@ This branch is current `main` as of 4 December 2026 (`ccd6cc9`). Changes since `
 
 ### Current demo limitations
 
-- Suggestion generation needs `OPENROUTER_API_KEY` in `server/.env`. The server starts without it, and the suggestion screen then reports that the suggestion could not be loaded.
 - Email-change codes are created, but they are not sent by email.
 - My Page's tutorial entry is not a finished guide.
 - Native photo files stay on the device. This demo does not sync photo files across devices.

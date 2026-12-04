@@ -10,6 +10,8 @@
 // Changed: Three-height native meal sheet defaulting to search and filters only
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 식사 기록 탭 헤더의 뒤로가기 제거; 식사 기록 배경색 통일
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 식사 목록 연결 실패 상태 전달
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 음식 결과 필터 전달
 
@@ -58,6 +60,7 @@ type Props = {
   draftMeta: string | null;
   loading: boolean;
   error: boolean;
+  connectionFailed: boolean;
   refreshing: boolean;
   active: boolean;
   sheetRef: Ref<MealLogSheetHandle>;
@@ -101,6 +104,7 @@ export function MealLogView({ sheetRef, ...p }: Props) {
       sheet={<><MealLogList minimum={minimum} onFiltersLayout={setFiltersHeight}
         language={p.language} records={p.records} query={p.query}
         hasMeals={p.hasMeals} loading={p.loading} error={p.error}
+        connectionFailed={p.connectionFailed}
         search={p.search} fromLabel={p.fromLabel} unreviewedOnly={p.unreviewedOnly}
         onSearch={p.onSearch} onSubmitSearch={p.onSubmitSearch}
         onToggleUnreviewed={p.onToggleUnreviewed}

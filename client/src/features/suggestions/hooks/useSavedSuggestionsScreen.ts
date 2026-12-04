@@ -6,12 +6,15 @@
 // Changed: 추천이 식사에 묶이지 않아 원본 식사 조회 제거
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 저장 추천 열기·제거·시도 시작 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 저장 추천 목록·삭제 연결 실패 구분
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
 import { useSavedSuggestionsForCheckin, useMealsForCheckin } from '../../../data/queries/checkinReferenceQueries';
 import { useRemoveSavedSuggestion } from '../../../data/queries/suggestionQueries';
+import { isConnectionError } from '../../../data/network/apiClient';
 
 export function useSavedSuggestionsScreen(userId: string, initialId: string) {
   const saved = useSavedSuggestionsForCheckin(userId);
@@ -61,7 +64,9 @@ export function useSavedSuggestionsScreen(userId: string, initialId: string) {
     }
   };
   return {
-    saved, meals, selectedId, selected, linkedMeals, removeFailed, removeSucceeded,
+    saved, meals, selectedId, selected, linkedMeals, removeSucceeded,
+    removeFailed: removeFailed && !isConnectionError(removal.error),
+    connectionFailed: isConnectionError(saved.error),
     removing: removal.isPending, setSelectedId, close, remove,
     trackTryStart: (id: string) => logTelemetryEvent('try_start', { suggestion_id: id }),
   };

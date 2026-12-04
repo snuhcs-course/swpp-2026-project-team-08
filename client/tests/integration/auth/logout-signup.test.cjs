@@ -8,13 +8,15 @@
 // Changed: 로그아웃·재가입 흐름을 auth 폴더로 이동
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: Include current sensory and refused-food profile fields
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 계정 확인 실패 화면을 UI 대체 범위에 포함
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
 const { React, act, renderHook, waitFor, deferred } = require('../../helpers/react-harness.cjs');
 const navigations = [];
 const uiNames = ['AccountStepView', 'ChoiceStepView', 'ConsentStepView', 'SafeFoodsStepView',
-  'ReviewStepView', 'OnboardingFlowView', 'OnboardingReadyView'];
+  'ReviewStepView', 'OnboardingFlowView', 'OnboardingReadyView', 'EntryScreen'];
 const { values, storage } = require('../../helpers/native-boundaries.cjs').nativeBoundaries(name => {
   if (name === 'expo-router') return { router: {
     replace: route => navigations.push(route), back: () => {},

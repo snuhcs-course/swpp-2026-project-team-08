@@ -124,4 +124,3 @@ test('다른 카드를 저장해 둔 채 두 번째 카드에서 Use now를 눌�
   assert.ok(slot(app, 0).container.textContent.includes('Suggestion saved'));
   assert.deepEqual(decisions, [['31', 'PUT', 'SAVED'], ['32', 'PUT', 'SAVED'], ['32', 'DELETE', 'PENDING']]);
 });
-

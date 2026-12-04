@@ -9,12 +9,16 @@
 // Changed: 홈 추천 생성·재생성, 남은 재생성 횟수 확인 및 추천 결정 요청
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 ID·한도 없이 추천 한 장을 생성하고 LLM 생성 시간에 맞춘 대기 시간 적용
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 추천 생성 요청별 실패 안내 옵션 전달
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 추천 세 장 묶음 생성 요청 추가
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Combine batch suggestions with offline request handling
 
 import type { DismissReason, Suggestion } from '../../types/suggestionRecord';
 import { toSuggestion, toSuggestionDecision } from '../dto/suggestionDto';
-import { apiRequest } from '../network/apiClient';
+import { apiRequest, type RequestFailureOptions } from '../network/apiClient';
 
 // 서버는 추천 생성(LLM 호출과 가드레일 판정)을 최대 60초 기다린다. 응답 전달 여유를 더한다.
 const GENERATION_TIMEOUT_MS = 70_000;
@@ -34,17 +38,17 @@ function generatedCard(value: unknown, userId: string): Suggestion {
   return item;
 }
 
-export async function generateSuggestion(userId: string): Promise<Suggestion> {
+export async function generateSuggestion(userId: string, options?: RequestFailureOptions): Promise<Suggestion> {
   return generatedCard(await apiRequest<unknown>('/api/v1/suggestions', {
     method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
-  }), userId);
+  }, options), userId);
 }
 
 /** 서로 다른 추천 세 장을 한 번에 받는다. 한 장이라도 온전하지 않으면 묶음 전체를 쓰지 않는다. */
-export async function generateSuggestionBatch(userId: string): Promise<Suggestion[]> {
+export async function generateSuggestionBatch(userId: string, options?: RequestFailureOptions): Promise<Suggestion[]> {
   const value = await apiRequest<unknown>('/api/v1/suggestions/batch', {
     method: 'POST', signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
-  });
+  }, options);
   if (!Array.isArray(value) || value.length !== SUGGESTION_BATCH_SIZE) {
     throw new Error('Unexpected suggestion batch');
   }

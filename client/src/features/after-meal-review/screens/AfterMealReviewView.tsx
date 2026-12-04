@@ -17,6 +17,8 @@
 // Changed: 단일 사진 확인 화면에서 수동 결과 입력·초안 저장으로 이동
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식후 검토 완료 화면에서 저장한 추천 목록으로 이동
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 제출 실패 시 초안 보관 안내
 // AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
 // Changed: 결과 입력 화면에 사진 확대 연결
 
@@ -95,6 +97,7 @@ export function AfterMealReviewView(
   ].filter((photo): photo is { uri: string; label: string } => photo !== null);
   if (!savePanelHidden && p.draft.step !== 'complete' && (p.saving || p.finalSaveState === 'error')) return <MealSaveStatusView review
     status={p.saving ? 'saving' : 'error'} language={p.language}
+    errorMessage={p.saveStatus === 'saved' ? a.draftSavedAfterFailure : undefined}
     photos={savePhotos}
     mealDate={p.meal.mealDate} mealType={p.meal.mealType} foods={p.meal.foods}
     onRetry={p.onSave} onSaveExit={p.onSaveExit} onReturn={() => setSavePanelHidden(true)} />;

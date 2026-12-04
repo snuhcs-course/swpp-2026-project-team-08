@@ -28,6 +28,8 @@
 // Changed: 빈 초안 기본값 검증·사진 중복 제거 및 음식 편집기·추천 연결 테스트 분리
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 종합 UI 검증을 담당 기능·컴포넌트별 파일로 분리
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 요청에 따라 식후 리뷰 재시도 설명이 표시되지 않음을 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { React, renderToStaticMarkup } = require('../../helpers/static-view.cjs');
@@ -60,6 +62,6 @@ test("save failure has a dedicated retry screen with the same meal and no extra 
   assert.match(html, /We couldn’t save your meal/);
   assert.match(html, /Caregiver soup/);
   assert.match(html, /Retry/);
-  assert.match(html, /same meal, not a new record/);
+  assert.doesNotMatch(html, /Retry continues|same meal, not a new record/);
   assert.doesNotMatch(html, /Rolled omelet/);
 });

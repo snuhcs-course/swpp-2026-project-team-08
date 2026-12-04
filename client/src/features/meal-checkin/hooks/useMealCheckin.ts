@@ -21,6 +21,8 @@
 // Changed: 식전 사진 건너뛰기 시 초안 사진 초기화
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식사 기록 시작·단계·음식 저장·기록 저장·저장 실패·추천 시도 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 서버 저장 결과·추천 목록 부재 안내와 제출 실패 시 초안 보존
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: Try 진입·새 음식의 추천 연결 시 추천 음식을 식사 음식에 자동 추가
 
@@ -84,7 +86,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
   const [saveStatus, setSaveStatus] = useState<'saving' | 'saved' | 'error'>(
     'saved',
   );
-  const [error, setError] = useState<'permission' | 'image' | 'save' | null>(
+  const [error, setError] = useState<'permission' | 'image' | 'save' | 'suggestion' | null>(
     null,
   );
   const [picking, setPicking] = useState(false);
@@ -324,7 +326,7 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     if (linkSuggestionId && !(value.suggestionLinks ?? []).some((link) => link.suggestionId === linkSuggestionId)) {
       const selected = suggestions.find((item) => item.id === linkSuggestionId);
       if (!selected) {
-        setError('save');
+        setError('suggestion');
         return null;
       }
       if (value.foods.length === 1 && !(value.suggestionLinks ?? []).some((link) => link.foodId === value.foods[0].id)) {
@@ -352,14 +354,15 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     try {
       // Storage queues the final write after all preceding autosaves.
       const result = await saving.mutateAsync(meal);
+      if (result.kind !== 'saved') return mounted.current ? result : null;
       logTelemetryEvent('checkin_save', {
         duration_sec: elapsedSeconds(telemetryStartedAt.current, Date.now()),
-        food_count: result.foods.length,
+        food_count: result.meal.foods.length,
         has_photo: value.photo ? 1 : 0,
         resumed: telemetryResumed.current ? 1 : 0,
       });
       telemetryStartedAt.current = null;
-      for (const link of result.suggestionLinks ?? []) {
+      for (const link of result.meal.suggestionLinks ?? []) {
         logTelemetryEvent('try_confirm', {
           suggestion_id: link.suggestionId,
           entry: link.suggestionId === linkSuggestionId ? 'try' : 'linked',
@@ -368,20 +371,21 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
       if (mounted.current) {
         const complete: MealDraft = {
           ...value,
-          id: result.id,
-          foods: result.foods,
-          suggestionLinks: result.suggestionLinks,
+          id: result.meal.id,
+          foods: result.meal.foods,
+          suggestionLinks: result.meal.suggestionLinks,
           step: 'complete',
-          savedMealId: result.id,
+          savedMealId: result.meal.id,
         };
         current.current = complete;
         resumedWithoutProgress.current = false;
         setDraft(complete);
         setSaveStatus('saved');
       }
-      return mounted.current ? result.id : null;
+      return mounted.current ? result : null;
     } catch {
       logTelemetryEvent('checkin_save_fail', { step: value.step });
+      await persist(value);
       if (mounted.current) setError('save');
       return null;
     } finally {
@@ -480,6 +484,8 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
         ? null : value.editingSuggestionLink,
     });
   };
+  const suggestionMissing = !!initialSuggestionId
+    && !suggestions.some(item => item.id === initialSuggestionId);
   return {
     draft,
     suggestionLinking: {
@@ -551,7 +557,8 @@ export function useMealCheckin(childId: string, startAfterMealId?: string, fresh
     },
     reload: load,
     saveStatus,
-    error,
+    error: error === 'suggestion' && !suggestionMissing
+      ? null : error,
     picking,
     saving: saving.isPending,
     sheet,

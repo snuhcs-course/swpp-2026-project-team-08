@@ -10,6 +10,8 @@
 // Changed: 기기 저장 결과와 무관하게 식사 목록·초안 캐시 갱신
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 식사 저장 시 연결된 홈 추천 카드의 시도 상태 갱신
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 서버 저장·중복 응답 결과 반영
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { updateReviewMealFoods } from '../api/mealFoodsApi';
@@ -76,7 +78,7 @@ export function useSaveMeal() {
   return useMutation({
     mutationFn: writeMeal,
     retry: false,
-    onSuccess: (meal) => {
+    onSuccess: ({ meal }) => {
       for (const link of meal.suggestionLinks ?? []) {
         client.setQueryData<Suggestion>(suggestionKey(meal.childId, link.suggestionId),
           card => card && { ...card, status: 'tried' });

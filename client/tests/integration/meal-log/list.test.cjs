@@ -4,6 +4,8 @@
 // Changed: 서버에서 읽은 음식·재료의 어려움 태그 세부 항목 유지 검증
 // AI-generated with GPT-6, 2026-11-22, reviewed by Haechan Jung
 // Changed: 식사 기록 목록 조회·검색·실패 검증을 기능 폴더로 이동
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 목록의 연결 실패와 HTTP 오류 구분 및 재시도 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -39,15 +41,20 @@ test('날짜를 해제하고 음식 이름 검색을 제출하면 해당 식사�
   assert.deepEqual(hook.current.meals.map(meal => meal.id), ['10', '11']);
 });
 
-test('식사 목록 조회 실패 후 재시도에 성공하면 오류가 사라지고 식사 목록이 표시된다', async t => {
+for (const connection of [false, true]) test(`${connection ? '연결 실패' : 'HTTP 오류'} 후 재시도에 성공하면 식사 목록이 표시된다`, async t => {
   let fail = true;
-  mockList(t, () => fail ? new Response('{}', { status: 503 }) : json([mealResponse()]));
+  mockList(t, () => {
+    if (fail && connection) throw new TypeError('offline');
+    return fail ? new Response('{}', { status: 503 }) : json([mealResponse()]);
+  });
   const hook = await renderHook(t, () => useMealLog('1', '2026-10-23'));
   await waitFor(() => hook.current.error);
+  assert.equal(hook.current.connectionFailed, connection);
   assert.deepEqual(hook.current.meals, []);
   fail = false;
   await act(async () => hook.current.retry());
   await waitFor(() => !hook.current.error && hook.current.hasMeals);
+  assert.equal(hook.current.connectionFailed, false);
   assert.equal(hook.current.meals[0].id, '10');
 });
 

@@ -4,6 +4,8 @@
 // Changed: 식후 검토 진입·사진 확대·완료 후 실제 추천 화면 라우터 지원
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 추천 화면 실제 라우트 연결
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 앱과 동일한 QueryClient 재시도 정책으로 화면 검증
 
 const assert = require('node:assert/strict');
 const { after, beforeEach } = require('node:test');
@@ -54,7 +56,7 @@ mockModules(name => {
 const { createRoot } = require('react-dom/client');
 const { ExpoRoot } = require('expo-router/build/ExpoRoot');
 const { Stack, usePathname } = require('expo-router');
-const { QueryClient, QueryClientProvider, notifyManager } = require('@tanstack/react-query');
+const { QueryClientProvider, notifyManager } = require('@tanstack/react-query');
 const { AuthProvider } = require('../../src/providers/AuthProvider.tsx');
 const { ProfileProvider } = require('../../src/providers/ProfileProvider.tsx');
 const { FontReadyContext } = require('../../src/components/FontReadyContext.tsx');
@@ -79,10 +81,11 @@ async function mountMeal(t, { suggestions = [], meals = [], respond, initialPath
   });
   // 앱이 요청 실패를 처리해도 잘못된 요청을 정상 흐름으로 숨기지 않는다.
   t.after(() => assert.deepEqual(unexpectedRequests, []));
-  const client = new QueryClient({ defaultOptions: {
-    queries: { retry: false, gcTime: Infinity, staleTime: Infinity },
-    mutations: { retry: false, gcTime: Infinity },
-  } });
+  const { createAppQueryClient } = require('../../src/data/queries/createAppQueryClient.ts');
+  const client = createAppQueryClient({
+    queries: { retryDelay: 0, gcTime: Infinity, staleTime: Infinity },
+    mutations: { gcTime: Infinity },
+  });
   let pathname;
   function Layout() {
     pathname = usePathname();

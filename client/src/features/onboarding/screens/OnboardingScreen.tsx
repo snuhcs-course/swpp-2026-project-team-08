@@ -23,6 +23,8 @@
 
 // AI-generated with GPT-6, 2026-11-18, reviewed by Seoyeon Heo
 // Changed: 중복 익숙한 음식 추가 버튼 비활성화
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 계정 확인 실패 안내·중복 가입 방지와 자동 로그인 실패 시 이동
 
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -38,6 +40,7 @@ import { onboardingRouteParams } from '../navigation';
 import { validEmail, validPassword } from '../rules';
 import { isStep, nextStep, previousStep, steps, type OnboardingStep } from '../types';
 import { AccountStepView } from './AccountStepView';
+import { EntryScreen } from './EntryScreen';
 import { ChoiceStepView, type ChoiceStep } from './ChoiceStepView';
 import { ConsentStepView } from './ConsentStepView';
 import { OnboardingFlowView } from './OnboardingFlowView';
@@ -96,15 +99,22 @@ export function OnboardingScreen({ routeStep, from }: { routeStep: string; from?
       return;
     }
     if (step === 'account' && !model.editing && !auth.session) {
+      completionInFlight.current = true;
       setSubmitting(true);
       setAuthError(undefined);
       const result = await auth.signUp({
         email: model.draft.caregiverEmail,
         password: model.password,
         fullName: model.draft.caregiverName,
+      }).finally(() => {
+        completionInFlight.current = false;
+        setSubmitting(false);
       });
-      setSubmitting(false);
       if (!result.ok) {
+        if (result.accountCreated) {
+          router.replace('/login');
+          return;
+        }
         setAuthError(result.error === 'email-taken' ? s.onboarding.emailTaken
           : result.error === 'network' ? s.onboarding.authNetwork
             : s.onboarding.signupFailed);
@@ -190,6 +200,7 @@ export function OnboardingScreen({ routeStep, from }: { routeStep: string; from?
   };
 
   if (!fontReady || !model.ready) return <View style={{ flex: 1, backgroundColor: colors.onboardingBackground }} />;
+  if (model.loadError) return <EntryScreen />;
 
   if (completed) return <OnboardingReadyView language={language} childName={model.draft.childName} onHome={() => router.replace('/home')} />;
 

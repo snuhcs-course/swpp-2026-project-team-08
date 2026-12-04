@@ -17,14 +17,14 @@
 // AI-generated with GPT-6, 2026-10-23, reviewed by Haechan Jung
 // AI-generated with Claude Sonnet 5.5, 2026-11-02, reviewed by Jaemin Kim
 // Changed: 직접 입력·안심 음식 없음 동작 제거
-
 // AI-generated with GPT-6, 2026-11-04, reviewed by Haechan Jung
 // Changed: 프로필 저장·초안 초기화 성공 시 저장 상태 완료 처리
 // AI-generated with GPT-6, 2026-11-16, reviewed by Haechan Jung
 // Changed: 없음 선택 중 입력 보존·제출 목록 분리 및 최신 초안 저장 상태 유지
-
 // AI-generated with GPT-6, 2026-11-18, reviewed by Seoyeon Heo
 // Changed: 익숙한 음식 중복 추가 방지
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 로그인했는데 온보딩 내용이 손상되거나 없는 경우 consent에서 다시 시작
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { archiveDraft, clearArchivedDraft, clearDraft, readArchivedDraft, readDraft, saveDraft } from '../../data/storage/onboardingDraftStorage';
@@ -81,6 +81,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
           accountFieldsInitialized.current = true;
           setDraft({
             ...emptyDraft(),
+            step: 'consent',
             caregiverName: auth.session.user.fullName,
             caregiverEmail: auth.session.user.email,
           });

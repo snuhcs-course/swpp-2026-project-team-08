@@ -6,6 +6,8 @@
 # Changed: 식사 장소 미응답을 null로 요청·응답
 # AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 # Changed: 사용자 지정 어려움 사유 검증
+# AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+# Changed: 식사 저장 응답의 중복 여부 정의
 
 """식사 저장·수정·리뷰의 요청과 응답 모양.
 
@@ -185,6 +187,10 @@ class MealFoodResponse(BaseModel):
 
 class MealDetailResponse(MealWriteResponse):
     foods: list[MealFoodResponse]
+
+
+class MealSaveResponse(MealDetailResponse):
+    already_saved: bool = False
 
 
 class IngredientOutcomeInput(StrictDto):

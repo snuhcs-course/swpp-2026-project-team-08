@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "persona_id": "seoyun",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "profile": {
+    "caregiver_name": "Seoyun's parent",
+    "child_name": "Seoyun",
+    "age_years_for_reference": 4,
+    "age_group": "AGE_4_5",
+    "age_label_ko": "4–5세",
+    "allergies": [
+      "ALLERGY.NONE"
+    ],
+    "restrictions": [],
+    "dietary_pattern": "no_specific_pattern",
+    "sensory_textures": [],
+    "sensory_note": null,
+    "refused_foods": [],
+    "consent": {
+      "account_privacy": true,
+      "meal_data_for_recommendations": true,
+      "ai_training": false
+    }
+  },
+  "meals": [
+    {
+      "date": "2026-11-23",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "grilled mackerel",
+          "ingredients": [
+            "mackerel"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": null,
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        },
+        {
+          "name": "boiled potatoes",
+          "ingredients": [
+            "potato"
+          ],
+          "cooking_method": "boiled",
+          "serving_note": null,
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "thin wheat noodles in anchovy broth",
+          "ingredients": [
+            "thin wheat noodles",
+            "anchovy"
+          ],
+          "cooking_method": "boiled",
+          "serving_note": "thin wheat noodles served in anchovy broth",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "rice in anchovy broth",
+          "ingredients": [
+            "rice",
+            "anchovy"
+          ],
+          "cooking_method": "other",
+          "serving_note": "white rice served in the same anchovy broth as on the noodle day",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": [
+              {
+                "name": "rice",
+                "outcome": "untouched",
+                "difficulties": [
+                  {
+                    "category": "notSure",
+                    "value": "notSure"
+                  }
+                ]
+              }
+            ]
+          },
+          "tester_observation": "음식은 먹음(국물만 몇 숟갈 삼킴). 재료 중 쌀만 먹거나 맛보지 않음"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "small rice balls",
+          "ingredients": [
+            "rice"
+          ],
+          "cooking_method": "other",
+          "serving_note": "four small rice balls of the same size",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": "먹음(한 개를 삼킨 것을 확인)"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "white rice",
+          "ingredients": [
+            "rice"
+          ],
+          "cooking_method": "other",
+          "serving_note": "meal served by my spouse; the foods served are confirmed",
+          "review": {
+            "outcome": "unclear",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "small rice balls",
+          "ingredients": [
+            "rice"
+          ],
+          "cooking_method": "other",
+          "serving_note": "served in the same size as on November 28",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    }
+  ]
+}

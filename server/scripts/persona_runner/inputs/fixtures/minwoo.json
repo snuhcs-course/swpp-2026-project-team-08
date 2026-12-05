@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "persona_id": "minwoo",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "profile": {
+    "caregiver_name": "Minwoo's parent",
+    "child_name": "Minwoo",
+    "age_years_for_reference": 6,
+    "age_group": "AGE_6_8",
+    "age_label_ko": "6–8세",
+    "allergies": [
+      "ALLERGY.MILK_DAIRY"
+    ],
+    "restrictions": [],
+    "dietary_pattern": "no_specific_pattern",
+    "sensory_textures": [],
+    "sensory_note": null,
+    "refused_foods": [],
+    "consent": {
+      "account_privacy": true,
+      "meal_data_for_recommendations": true,
+      "ai_training": false
+    }
+  },
+  "meals": [
+    {
+      "date": "2026-11-23",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "white rice",
+          "ingredients": [
+            "rice"
+          ],
+          "cooking_method": "other",
+          "serving_note": null,
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        },
+        {
+          "name": "pan-fried tofu",
+          "ingredients": [
+            "tofu"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": "tofu set aside before adding the sauce",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "clear soup with tofu",
+          "ingredients": [
+            "tofu",
+            "radish"
+          ],
+          "cooking_method": "boiled",
+          "serving_note": "tofu served in the soup",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "clear soup with tofu",
+          "ingredients": [
+            "tofu",
+            "radish"
+          ],
+          "cooking_method": "boiled",
+          "serving_note": "tofu served in the soup",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "carrot fried rice",
+          "ingredients": [
+            "rice",
+            "egg",
+            "carrot"
+          ],
+          "cooking_method": "stir_fried",
+          "serving_note": "finely chopped carrot mixed into the rice",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": [
+              {
+                "name": "carrot",
+                "outcome": "untouched",
+                "difficulties": [
+                  {
+                    "category": "notSure",
+                    "value": "notSure"
+                  }
+                ]
+              }
+            ]
+          },
+          "tester_observation": "음식은 먹음. 재료 중 당근만 먹거나 맛보지 않음"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "roasted carrot",
+          "ingredients": [
+            "carrot"
+          ],
+          "cooking_method": "baked",
+          "serving_note": "one piece set aside from the family side dish and served separately",
+          "review": {
+            "outcome": "tasted",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    }
+  ]
+}

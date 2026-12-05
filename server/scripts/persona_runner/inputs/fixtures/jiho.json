@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "persona_id": "jiho",
+  "source_url": "https://app.notion.com/p/425582b3bbeb8081927ce97567b5a416",
+  "profile": {
+    "caregiver_name": "Jiho's parent",
+    "child_name": "Jiho",
+    "age_years_for_reference": 8,
+    "age_group": "AGE_6_8",
+    "age_label_ko": "6–8세",
+    "allergies": [
+      "ALLERGY.PEANUTS"
+    ],
+    "restrictions": [],
+    "dietary_pattern": "no_specific_pattern",
+    "sensory_textures": [],
+    "sensory_note": null,
+    "refused_foods": [],
+    "consent": {
+      "account_privacy": true,
+      "meal_data_for_recommendations": true,
+      "ai_training": false
+    }
+  },
+  "meals": [
+    {
+      "date": "2026-11-23",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "steamed dumplings A",
+          "ingredients": [
+            "wheat flour",
+            "pork",
+            "cabbage"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": "the product I usually buy",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "breaded fish cutlets A",
+          "ingredients": [
+            "cod",
+            "wheat flour",
+            "egg"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": "the product I usually buy",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "steamed dumplings B",
+          "ingredients": [
+            "wheat flour",
+            "pork",
+            "cabbage"
+          ],
+          "cooking_method": "steamed",
+          "serving_note": "usual product sold out; a different company's product served the same way",
+          "review": {
+            "outcome": "untouched",
+            "difficulties": [
+              {
+                "category": "notSure",
+                "value": "notSure"
+              }
+            ],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "meal_type": "dinner",
+      "setting": "home",
+      "foods": [
+        {
+          "name": "breaded fish cutlets B",
+          "ingredients": [
+            "cod",
+            "wheat flour",
+            "egg"
+          ],
+          "cooking_method": "pan_fried",
+          "serving_note": "Jiho chose a different company's product",
+          "review": {
+            "outcome": "eaten",
+            "difficulties": [],
+            "ingredients": []
+          },
+          "tester_observation": null
+        }
+      ]
+    }
+  ]
+}

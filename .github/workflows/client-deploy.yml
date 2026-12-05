@@ -1,5 +1,7 @@
 # AI-generated with GPT-6, 2026-12-02, reviewed by Seoyeon Heo
 # Changed: EAS 배포에서 저장소의 Firebase 클라이언트 설정 사용
+# AI-generated with GPT-6.2-Sol, 2026-12-06 (review pending)
+# Changed: Run Android preview and iOS simulator builds in parallel
 name: Client Deploy
 
 on:
@@ -17,7 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  verify:
+    name: Verify client
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -26,7 +29,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "26.0.0"
@@ -39,15 +41,44 @@ jobs:
           npm run lint
           npx --no-install tsc --noEmit
           npm test
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Android preview
+            platform: android
+            profile: preview
+          - name: iOS simulator
+            platform: ios
+            profile: ios-simulator
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.0.0"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build Android for testers
+      - name: Build with EAS
         run: >
           eas build
-          --platform android
-          --profile preview
+          --platform ${{ matrix.platform }}
+          --profile ${{ matrix.profile }}
           --non-interactive
           --wait

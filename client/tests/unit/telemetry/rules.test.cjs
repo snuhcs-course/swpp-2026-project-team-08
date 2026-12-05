@@ -2,6 +2,8 @@
 // Changed: Telemetry 매개변수 계산 규칙 검사
 // AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
 // Changed: 요청 실패 원인 분류 검사
+// AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
+// Changed: 연결 실패·쓸 수 없는 성공 응답 분류 검사
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -124,18 +126,32 @@ for (const { title, input, expected } of ingredientCases) {
 }
 
 const named = (name, message) => Object.assign(new Error(message), { name });
+// apiClient의 ApiError·ConnectionError와 같은 이름·필드를 가진 오류.
 const apiError = (status, errorCode) =>
   Object.assign(named('ApiError', errorCode), { status, errorCode });
+const connectionError = (cause) =>
+  Object.assign(new Error('Network request failed', { cause }), { name: 'ConnectionError' });
 const failureCases = [
   { title: '서버 오류 응답은 상태와 고정 코드를 남긴다', input: apiError(502, 'GENERATION_FAILED'),
     expected: { reason: 'server', status: 502, error_code: 'GENERATION_FAILED' } },
   { title: '고정 코드 형식이 아닌 서버 코드는 OTHER로 바꾼다', input: apiError(500, 'user kim failed'),
     expected: { reason: 'server', status: 500, error_code: 'OTHER' } },
+  { title: '본문을 읽을 수 없는 오류 응답도 server다', input: apiError(400, 'UNKNOWN'),
+    expected: { reason: 'server', status: 400, error_code: 'UNKNOWN' } },
+  { title: '본문을 읽을 수 없는 성공 응답은 bad_response다', input: apiError(200, 'INVALID_RESPONSE'),
+    expected: { reason: 'bad_response' } },
+  { title: '본문을 읽을 수 없는 생성 응답도 bad_response다', input: apiError(201, 'INVALID_RESPONSE'),
+    expected: { reason: 'bad_response' } },
   { title: '대기 시간 초과는 timeout이다', input: named('TimeoutError', 'timed out'),
     expected: { reason: 'timeout' } },
   { title: '중단된 요청은 timeout이다', input: named('AbortError', 'Aborted'),
     expected: { reason: 'timeout' } },
-  { title: '서버에 닿지 못한 요청은 network다', input: new TypeError('Network request failed'),
+  { title: 'API 클라이언트의 연결 실패는 network다',
+    input: connectionError(new TypeError('Network request failed')),
+    expected: { reason: 'network' } },
+  { title: '원인 메시지와 관계없이 API 클라이언트의 연결 실패는 network다',
+    input: connectionError(new TypeError('Load failed')), expected: { reason: 'network' } },
+  { title: '서버에 닿지 못한 fetch 오류는 network다', input: new TypeError('Network request failed'),
     expected: { reason: 'network' } },
   { title: '네트워크와 무관한 TypeError는 bad_response다', input: new TypeError('x is undefined'),
     expected: { reason: 'bad_response' } },

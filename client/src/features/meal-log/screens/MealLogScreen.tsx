@@ -8,6 +8,8 @@
 // Changed: 화면 디자인 및 식사 흐름 개선
 // AI-generated with GPT-6, 2026-10-27, reviewed by Seoyeon Heo
 // Changed: Coordinate native sheet dismissal with every history navigation action
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식사 목록 연결 실패 상태 전달
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 음식 결과 필터 연결
 
@@ -82,6 +84,7 @@ export function MealLogScreen() {
         : null}
       loading={log.loading}
       error={log.error}
+      connectionFailed={log.connectionFailed}
       refreshing={log.refreshing}
       active={active}
       sheetRef={sheetRef}

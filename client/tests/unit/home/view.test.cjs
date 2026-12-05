@@ -30,6 +30,8 @@
 // Changed: 종합 UI 검증을 담당 기능·컴포넌트별 파일로 분리
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 홈 식사 기록·추천 버튼 표시 검증
+// AI-generated with GPT-6, Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
+// Changed: 홈 화면 테스트 이름 한글화
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -72,7 +74,7 @@ function homeProps() {
   };
 }
 
-test("saved-meal home renders real pending-review metadata and current Figma sections", () => {
+test("홈은 저장한 식사의 리뷰 대기 정보와 추천 영역을 표시한다", () => {
   const { HomeView } = require("../../../src/features/home/screens/HomeView.tsx");
   const meal = {
     ...newDraft("home-child"),
@@ -115,7 +117,7 @@ test("saved-meal home renders real pending-review metadata and current Figma sec
   );
 });
 
-test("fresh home shows Sunday-first calendar and honest empty saved-suggestion state", () => {
+test("첫 홈은 일요일부터 시작하는 달력과 저장 추천 없음 상태를 표시한다", () => {
   const { HomeView } = require("../../../src/features/home/screens/HomeView.tsx");
   const html = renderToStaticMarkup(React.createElement(HomeView, homeProps()));
   assert.match(html, /Log this meal/);
@@ -126,7 +128,7 @@ test("fresh home shows Sunday-first calendar and honest empty saved-suggestion s
   assert.doesNotMatch(html, /Awaiting review|Actual saved idea/);
 });
 
-test("home record read errors show retry instead of declaring a fresh account", () => {
+test("홈 기록 조회 실패는 빈 계정 안내 대신 재시도 버튼을 표시한다", () => {
   const { HomeView } = require("../../../src/features/home/screens/HomeView.tsx");
   const html = renderToStaticMarkup(
     React.createElement(HomeView, { ...homeProps(), error: true }),
@@ -136,7 +138,7 @@ test("home record read errors show retry instead of declaring a fresh account", 
   assert.doesNotMatch(html, /No saved suggestions yet|Meal Log Calendar/);
 });
 
-test("pressing a pending home card passes the existing meal ID without creating a new meal", () => {
+test("리뷰 대기 카드를 누르면 새 식사 생성 없이 기존 식사 ID를 전달한다", () => {
   const { HomeView } = require("../../../src/features/home/screens/HomeView.tsx");
   let opened;
   const meal = {

@@ -6,6 +6,8 @@
 // Changed: 저장 목록 제거 후 추천 상태와 식사 기록 보존 검증
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 식사 시도의 추천 제공 팁을 추천 응답의 준비 방법과 맞춤
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 저장 추천 삭제의 연결 오류 Alert와 실패 문구 구분 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -18,6 +20,7 @@ const { clearSession } = require('../../../src/data/storage/authStorage.ts');
 const { useSavedSuggestionsScreen } = require('../../../src/features/suggestions/hooks/useSavedSuggestionsScreen.ts');
 const { suggestionResponse } = require('../../fixtures/server-suggestion.cjs');
 const { mealResponse } = require('../../fixtures/server-meal.cjs');
+const { subscribeRequestFailures } = require('../../../src/util/requestFailureNotice.ts');
 beforeEach(async () => { values.clear(); await clearSession(); });
 const json = value => Response.json(value);
 const noContent = () => new Response(null, { status: 204 });
@@ -154,6 +157,8 @@ test('삭제 대기 중 상세·목록을 유지하고 같은 tick의 중복 삭
 
 for (const failure of ['503', 'network']) {
   test(`삭제 ${failure} 실패는 상세·목록을 보존하고 명시적 재시도로 해당 추천만 제거한다`, async t => {
+    const notices = [];
+    t.after(subscribeRequestFailures(kind => notices.push(kind)));
     const server = setup(t);
     const hook = await mount(t);
     const before = preserved(hook);
@@ -162,7 +167,9 @@ for (const failure of ['503', 'network']) {
     let removed;
     await act(async () => { removed = await hook.current.screen.remove(); });
     assert.equal(removed, false);
-    await waitFor(() => hook.current.screen.removeFailed && !hook.current.screen.removing);
+    await waitFor(() => notices.length === 1 && !hook.current.screen.removing);
+    assert.deepEqual(notices, [failure === 'network' ? 'connection' : 'request']);
+    assert.equal(hook.current.screen.removeFailed, failure === '503');
     assert.equal(hook.current.screen.selectedId, '31');
     assert.equal(hook.current.screen.selected.id, '31');
     assert.deepEqual(hook.current.screen.saved.data, saved);

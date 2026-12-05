@@ -4,10 +4,13 @@
 // Changed: 추천 카드·저장된 추천 기능 추가
 // AI-generated with GPT-6, 2026-11-26, reviewed by Haechan Jung
 // Changed: 사용하지 않는 홈 전용 캐시 무효화 제거
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 홈 자동 조회의 실패 안내 제외
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listMealDetails, getMealDetail } from '../api/mealReadApi';
 import { deleteMealRecord } from '../api/mealHistoryApi';
+import type { RequestFailureOptions } from '../network/apiClient';
 import { deleteAfterMealReview } from '../storage/afterMealReviewStorage';
 import { deleteLocalMeal } from '../storage/mealStorage';
 import { mealKeys, mealLogKeys } from './mealQueryKeys';
@@ -16,11 +19,13 @@ import { mealKeys, mealLogKeys } from './mealQueryKeys';
 export { mealLogKeys } from './mealQueryKeys';
 
 
-export function useMealList(childId: string, date: string | null) {
+export function useMealList(
+  childId: string, date: string | null, options?: RequestFailureOptions,
+) {
   return useQuery({
     queryKey: mealLogKeys.list(childId, date),
     queryFn: async ({ signal }) => {
-      const meals = await listMealDetails(signal);
+      const meals = await listMealDetails(signal, options);
       if (meals.some((meal) => meal.userId !== childId)) throw new Error('Mismatched meal owner');
       return meals;
     },

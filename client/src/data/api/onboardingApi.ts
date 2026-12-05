@@ -12,10 +12,12 @@
 // Changed: 식생활 유형과 선택 입력인 조리 방법을 새 서버 계약으로 변환
 // AI-generated with GPT-6, 2026-11-15, reviewed by Haechan Jung
 // Changed: 익숙한 음식 null 응답과 미응답 목록 구분
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 자동 프로필 복원 요청의 실패 Alert 제외 옵션 전달
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: Sensory Traits 명칭 반영
 
-import { apiRequest } from '../network/apiClient';
+import { apiRequest, type RequestFailureOptions } from '../network/apiClient';
 import { isUserId, type AuthUser } from '../storage/authStorage';
 import { fromDifficultyReason, toDifficultyReason } from '../dto/difficultyReasons';
 import { cookingMethodIds } from '../../types/recordValues';
@@ -165,8 +167,8 @@ export function fromOnboardingResponse(
   };
 }
 
-export async function readOnboarding(): Promise<OnboardingResponse> {
-  return parseResponse(await apiRequest<unknown>('/api/v1/onboarding'));
+export async function readOnboarding(options?: RequestFailureOptions): Promise<OnboardingResponse> {
+  return parseResponse(await apiRequest<unknown>('/api/v1/onboarding', undefined, options));
 }
 
 export async function writeOnboarding(profile: ChildProfile): Promise<OnboardingResponse> {

@@ -13,6 +13,8 @@
 // Changed: 온보딩 테스트 분리 및 화면별 자동 저장·재시작·불러오기 실패 복구 검증
 // AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 // Changed: Resume migrated legacy steps into the current onboarding flow
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 로그인 후 초안이 없으면 동의 화면으로 바로 이동 검증
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { act, waitFor, deferred, values, storage, mountDraft, control, input, click, enter,
@@ -56,12 +58,12 @@ async function reopen(t, app) {
   return restored;
 }
 
-test('저장된 초안이 없으면 시작 버튼을 표시하고 동의 화면에서 새로 시작한다', async t => {
-  const app = await mountDraft(t);
+test('로그인 후 저장된 초안이 없으면 동의 화면에서 바로 시작한다', async t => {
+  const app = await mountDraft(t, undefined, { waitUntilReady: false });
+  await waitFor(() => app.pathname === '/onboarding/consent' && app.current.ready);
   assert.equal(app.container.textContent.includes(s.onboarding.resume), false);
-  await click(control(app, 'button', s.onboarding.start));
-  await waitFor(() => app.pathname === '/onboarding/consent');
   assertStep(app, 'consent');
+  assert.equal(app.current.draft.step, 'consent');
   assert.deepEqual(app.current.draft.consent, emptyDraft().consent);
   assert.equal(next(app).getAttribute('aria-disabled'), 'true');
   assert.deepEqual(app.submissions, []);

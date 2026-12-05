@@ -14,11 +14,14 @@
 // Changed: 기타 사유 연속 입력
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 식후 리뷰 시작·단계·사유·저장·저장 실패 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 캐시 리뷰 복원·연결 오류 안내와 제출 실패 시 초안 보존
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMeal, useMealDetail, useUpdateMealFoods } from '../../../data/queries/mealQueries';
 import { afterMealKeys, useSaveAfterMealReview } from '../../../data/queries/afterMealReviewQueries';
+import { isConnectionError } from '../../../data/network/apiClient';
 import { pickMealPhoto, PhotoError } from '../../../data/device/mealPhotoPicker';
 import {
   clearTelemetryFlow,
@@ -294,7 +297,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
         });
       }
       setEditingFood(null);
-    } catch { setSaveStatus('error'); }
+    } catch (error) { if (!isConnectionError(error)) setSaveStatus('error'); }
     finally { editorBusy.current = false; }
   };
   const removeFood = async (foodId: string) => {
@@ -310,7 +313,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
           difficultyInputs: reconcileDifficultyEntries(value.difficultyInputs, outcomes),
         });
       }
-    } catch { setSaveStatus('error'); }
+    } catch (error) { if (!isConnectionError(error)) setSaveStatus('error'); }
     finally { editorBusy.current = false; }
   };
   const addIngredient = () => {
@@ -347,6 +350,7 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
       return true;
     } catch {
       logTelemetryEvent('review_save_fail', {});
+      await persist(value).catch(() => undefined);
       if (mounted.current && current.current?.mealId === value.mealId) setFinalSaveState('error');
       return false;
     }
@@ -357,7 +361,9 @@ export function useAfterMealReview(profile: ChildProfile | null, mealId: string)
     meal, draft: ready ? draft : null,
     loading: !!mealId && (mealQuery.isPending || detailQuery.isPending || (!!meal && !ready && !loadError)),
     missingMeal: !mealId || (mealQuery.isSuccess && !meal),
-    loadError: mealQuery.isError || detailQuery.isError || loadError,
+    loadError: (!meal && mealQuery.isError) || (!detail && detailQuery.isError) || loadError,
+    connectionFailed: (!meal && isConnectionError(mealQuery.error))
+      || (!detail && isConnectionError(detailQuery.error)),
     retryLoad: () => { void detailQuery.refetch(); setLoadError(false); setLoadedKey(null); setLoadVersion((value) => value + 1); },
     saveStatus, finalSaveState, photoError: pickError ?? (afterPhotoUnreadable ? 'image' : null), picking, afterPhotoUnreadable,
     markImageError: () => {

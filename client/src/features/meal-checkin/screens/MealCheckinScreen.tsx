@@ -18,12 +18,15 @@
 // Changed: Trying 선택 해제와 추천 연결 동기화
 // AI-generated with GPT-6.2 Astra, 2026-11-22, reviewed by Haechan Jung
 // Changed: 초안 저장 표시용 사용자 입력 여부 전달
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 중복 저장 안내와 추천 연결 실패 처리
 
 import { hasMealDraftInput } from '../../../rules/mealDraft';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { showAlreadySavedAlert } from '../../../components/showAlreadySavedAlert';
 import { AppButton } from '../../../components/AppButton';
 import type { Language } from '../../../types/profile';
 import { colors } from '../../../util/colors';
@@ -96,9 +99,12 @@ export function MealCheckinScreen({
   const afterMeal = (mealId: string) =>
     router.replace({ pathname: '/after-meal-review', params: { mealId } });
   const saveCheckin = () => {
-    void model.save(trying ? tryingSuggestionId : undefined).then((id) => {
-      if (!id) return;
-      if (afterMealIntent) afterMeal(id);
+    void model.save(trying ? tryingSuggestionId : undefined).then(async (result) => {
+      if (!result) return;
+      if (result.kind === 'duplicate') {
+        await showAlreadySavedAlert(language);
+        router.replace('/(main)/home');
+      } else if (afterMealIntent) afterMeal(result.meal.id);
     });
   };
   if (!model.draft)
@@ -149,6 +155,7 @@ export function MealCheckinScreen({
       suggestionLinking={model.suggestionLinking}
       suggestionsLoading={saved.loading}
       suggestionsError={saved.error}
+      suggestionsConnectionFailed={saved.connectionFailed}
       onRetrySuggestions={saved.retry}
       tryingSuggestion={tryingSuggestionId ? { checked: trying, onToggle: toggleTrying } : undefined}
       language={language}

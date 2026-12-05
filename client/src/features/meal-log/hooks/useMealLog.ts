@@ -8,6 +8,8 @@
 // Changed: 추천 카드·저장된 추천 기능 추가
 // AI-generated with GPT-6, 2026-11-03, reviewed by Haechan Jung
 // Changed: 오늘 기본값 및 1900년 1월부터 현재 월까지 이동 제한
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 식사 목록의 연결 실패와 서버 오류 구분
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: 캘린더 기본값을 날짜 미선택으로 변경, 음식 결과 필터 상태 추가
 
@@ -16,6 +18,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { localDate, validDate } from '../../../util/date';
 import { useMealList } from '../../../data/queries/mealLogQueries';
 import { useMealDraft } from '../../../data/queries/mealQueries';
+import { isConnectionError } from '../../../data/network/apiClient';
 import type { Outcome } from '../../../types/reviewRecord';
 import { filterMealDetails, monthKey, shiftMonth, sortMealDetailsLatestFirst } from '../rules';
 
@@ -123,6 +126,7 @@ export function useMealLog(childId: string, initialDate?: string) {
     draft: draftQuery.data?.step !== 'complete' ? (draftQuery.data ?? null) : null,
     loading: list.isPending && !list.data,
     error: list.isError,
+    connectionFailed: isConnectionError(list.error),
     refreshing: list.isFetching && !list.isPending,
     goMonth,
     setMonthYear,

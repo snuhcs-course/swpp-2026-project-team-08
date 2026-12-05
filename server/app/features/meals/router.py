@@ -5,6 +5,8 @@
 # Changed: 최신 식사 동작 유지 및 입력·응답 모듈 경로 정리
 # AI-generated with GPT-6, 2026-11-25, reviewed by Seoyeon Heo
 # Changed: 사용자 지정 사유 저장
+# AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+# Changed: 동일한 체크인 내용의 중복 저장 방지
 
 """인증된 사용자의 식사 저장·조회·수정·리뷰 API."""
 
@@ -24,6 +26,7 @@ from app.features.meals.dto import (
     MealFoodsWriteRequest,
     MealFoodUpdateRequest,
     MealReviewWriteRequest,
+    MealSaveResponse,
     MealWriteRequest,
 )
 from app.features.meals.input_dto import (
@@ -80,7 +83,9 @@ MEAL_ERRORS: dict[type[AppError], ErrorSpec] = {
 }
 
 
-@router.put("", response_model=MealDetailResponse, summary="식사 저장")
+@router.put(
+    "", response_model=MealSaveResponse, response_model_exclude_defaults=True, summary="식사 저장"
+)
 @error_specs(
     {
         DuplicateIngredientError: ErrorSpec(status_code=422, error_code="DUPLICATE_INGREDIENT"),
@@ -91,7 +96,7 @@ async def write_meal(
     payload: MealWriteRequest,
     current_user: CurrentUser,
     service: Annotated[MealService, Depends(get_meal_service)],
-) -> MealDetailResponse:
+) -> MealSaveResponse:
     data = MealData(
         meal_date=payload.meal_date,
         meal_type=payload.meal_type,
@@ -99,7 +104,11 @@ async def write_meal(
         before_photo_uri=payload.before_photo_uri,
         foods=[_created_food(food) for food in payload.foods],
     )
-    return meal_detail_response(await service.write(user_id=current_user.id, data=data))
+    result = await service.write(user_id=current_user.id, data=data)
+    return MealSaveResponse(
+        **meal_detail_response(result.records).model_dump(),
+        already_saved=result.already_saved,
+    )
 
 
 @router.get("", response_model=list[MealDetailResponse], summary="식사 기록 목록")

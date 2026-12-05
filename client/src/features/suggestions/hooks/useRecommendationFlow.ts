@@ -18,14 +18,19 @@
 // Changed: 재생성 요청 ID와 일일 한도 없이 추천을 한 장씩 생성·재생성
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: 추천 요청·표시·실패·저장·거절·되돌리기 Telemetry 기록
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 추천 진입 자동 안내 제외와 생성·결정 연결 실패 구분
 // AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
 // Changed: 추천 생성 실패 원인 Telemetry 기록
 // AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
 // Changed: 추천 세 장을 자리별로 결정·재생성하는 흐름으로 변경
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Combine batch suggestions with offline request handling
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SUGGESTION_BATCH_SIZE } from '../../../data/api/suggestionApi';
 import { logTelemetryEvent } from '../../../data/device/telemetry';
+import { isConnectionError, type RequestFailureOptions } from '../../../data/network/apiClient';
 import { requestFailureDetails } from '../../../rules/telemetry';
 import { useSuggestionActions, useSuggestionCards } from '../../../data/queries/suggestionQueries';
 import type { DismissReason, Suggestion } from '../../../types/suggestionRecord';
@@ -61,12 +66,12 @@ export function useRecommendationFlow(userId: string) {
   const setSlot = (setter: typeof setWorking, slot: number, value: SlotWork) =>
     setter(current => current.map((item, index) => index === slot ? value : item));
 
-  const request = useCallback(() => {
+  const request = useCallback((options?: RequestFailureOptions) => {
     if (batchInFlight.current) return;
     batchInFlight.current = true;
     const startedAt = Date.now();
     logTelemetryEvent('suggestion_request', { source: 'recommendation' });
-    requestBatch(undefined, {
+    requestBatch(options, {
       onSuccess: items => {
         items.forEach(item => generationMs.current.set(item.id, Date.now() - startedAt));
         setIds(items.map(item => item.id));
@@ -79,7 +84,7 @@ export function useRecommendationFlow(userId: string) {
       onSettled: () => { batchInFlight.current = false; },
     });
   }, [requestBatch]);
-  useEffect(() => { request(); }, [request]);
+  useEffect(() => { request({ notifyFailure: false }); }, [request]);
 
   /** 카드가 스택 맨 위에 처음 올라왔을 때 한 번만 표시를 기록한다. */
   const trackShown = useCallback((slot: number) => {
@@ -145,7 +150,7 @@ export function useRecommendationFlow(userId: string) {
       } else logTelemetryEvent('suggestion_undo', { suggestion_id: item.id });
       finish(slot, null);
       onSuccess?.(item);
-    }, () => finish(slot, 'decision')).finally(() => onSettled?.());
+    }, (error: unknown) => finish(slot, isConnectionError(error) ? null : 'decision')).finally(() => onSettled?.());
   };
 
   const slots: RecommendationSlot[] = cards.map((card, slot) => ({
@@ -161,7 +166,8 @@ export function useRecommendationFlow(userId: string) {
     /** 묶음 세 장이 모두 도착했다. */
     ready: cards.every(card => card !== null),
     generationFailed: generateBatch.isError,
-    request, regenerate, changeDecision, trackShown,
+    connectionFailed: isConnectionError(generateBatch.error),
+    request: () => request(), regenerate, changeDecision, trackShown,
     deciding: working.some(work => work === 'decision'),
   };
 }

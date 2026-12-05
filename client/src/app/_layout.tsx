@@ -4,6 +4,8 @@
 // Changed: 추천 카드·저장된 추천 기능 추가
 // AI-generated with Claude Fable 5.2, 2026-11-30, reviewed by Luna Kim
 // Changed: Telemetry 경계 컴포넌트 연결
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 앱 전체 요청 실패 Alert와 공통 QueryClient 연결
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +13,8 @@ import { useFonts } from 'expo-font';
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold, Inter_800ExtraBold } from '@expo-google-fonts/inter';
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { StyleSheet, View } from 'react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createAppQueryClient } from '../data/queries/createAppQueryClient';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingProvider } from '../features/onboarding/OnboardingProvider';
 import { AuthProvider } from '../providers/AuthProvider';
@@ -19,9 +22,10 @@ import { ProfileProvider } from '../providers/ProfileProvider';
 import { FontReadyContext } from '../components/FontReadyContext';
 import { QueryScopeBoundary } from '../providers/QueryScopeBoundary';
 import { TelemetryBoundary } from '../providers/TelemetryBoundary';
+import { RequestFailureAlerts } from '../providers/RequestFailureAlerts';
 import { colors } from '../util/colors';
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
+const queryClient = createAppQueryClient();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -34,6 +38,7 @@ export default function RootLayout() {
         <FontReadyContext.Provider value={fontsLoaded || !!fontError}>
           <AuthProvider>
             <ProfileProvider>
+              <RequestFailureAlerts />
               <QueryScopeBoundary />
               <TelemetryBoundary />
               <OnboardingProvider>

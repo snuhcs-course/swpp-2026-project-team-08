@@ -6,6 +6,8 @@
 // Changed: 식후 검토 저장 상태 버튼 디자인 통일; 공통 진행 바 사용
 // AI-generated with Grok 4.7, 2026-11-14, reviewed by Doyeon Kim
 // Changed: 저장 중·실패 화면을 같은 식사 카드로 표시
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 저장 실패 원인별 안내와 식후 리뷰 재시도 설명 제거
 
 import { ProgressBar } from './ProgressBar';
 import { AppHeader, topBarStyles } from './AppHeader';
@@ -20,10 +22,11 @@ import { displayDate } from '../util/date';
 import type { FoodItem, Meal } from '../types/meal';
 import type { Language } from '../types/profile';
 
-export function MealSaveStatusView({ status, review = false, language, photos, mealDate, mealType, foods, onRetry, onSaveExit, onReturn }: {
+export function MealSaveStatusView({ status, review = false, language, photos, mealDate, mealType, foods, onRetry, onSaveExit, onReturn, errorMessage }: {
   status: 'saving' | 'error'; review?: boolean; language: Language; photos: readonly SavedMealPhoto[];
   mealDate: string; mealType: Meal['mealType'] | null; foods: FoodItem[];
   onRetry: () => void; onSaveExit: () => void; onReturn: () => void;
+  errorMessage?: string;
 }) {
   const s = copyFor(language), a = abcCopyFor(language), failed = status === 'error';
   const background = failed ? colors.saveErrorBackground : colors.saveSavingBackground;
@@ -36,12 +39,12 @@ export function MealSaveStatusView({ status, review = false, language, photos, m
     <ScrollView contentContainerStyle={styles.content}>
       <MealSavedPanel status={status}
         title={failed ? (review ? a.reviewSaveFailed : a.mealSaveFailed) : (review ? a.savingReview : a.savingMeal)}
-        message={failed ? a.entriesKept : a.saveWait}
+        message={failed ? (errorMessage ?? a.entriesKept) : a.saveWait}
         photos={photos}
         mealTypeLabel={mealType ? s.mealCheckin.types[mealType] : ''}
         date={displayDate(mealDate, language)}
         foodNames={foods.map((food) => food.name)}
-        note={failed ? (review ? a.retrySameMeal : undefined) : a.draftKept}
+        note={failed ? undefined : a.draftKept}
         actions={<>
           <MealFlowButton label={failed ? s.common.retry : s.common.saving} disabled={!failed} onPress={onRetry}
             icon={failed ? null : <ActivityIndicator color={colors.homePrimary} />}

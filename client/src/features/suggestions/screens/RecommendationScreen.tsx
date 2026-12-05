@@ -14,14 +14,19 @@
 // Changed: 홈 추천의 결정·재생성·체크인 연결과 시도한 카드의 되돌리기 숨김
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 일일 한도 제거, 거절 화면에 추천 음식 이름 표시
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 추천 생성 연결 실패에 공통 안내 표시
 // AI-generated with Claude Fable 5.2, 2026-12-03, reviewed by Haechan Jung
 // Changed: 추천 세 장 스택의 카드별 결정·재생성과 Use now 후 카드 복귀
+// AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim
+// Changed: Combine batch suggestions with offline request handling
 
 import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../../components/AppHeader';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { UiAssetIcon } from '../../../components/UiAssetIcon';
 import { useAuth } from '../../../providers/AuthProvider';
 import { useProfile } from '../../../providers/ProfileProvider';
@@ -117,7 +122,9 @@ function RecommendationContent({ userId }: { userId: string }) {
       {ready
         ? <SuggestionCardStack count={slots.length} front={front} onFrontChange={setFront}
           renderCard={renderCard} cardLabel={index => c.showCard(index + 1, slots.length)} />
-        : <RecommendationStateCard language={language} failed={model.generationFailed} onRetry={model.request} />}
+        : model.connectionFailed
+          ? <ConnectionErrorView language={language} onRetry={model.request} />
+          : <RecommendationStateCard language={language} failed={model.generationFailed} onRetry={model.request} />}
     </ScrollView>
     {/* 결정된 카드와 이유를 고르는 카드에서는 버튼을 숨기되 자리는 남겨 스택 높이가 변하지 않게 한다. */}
     {ready && <View style={[s.recommendationFooter, !choosing && s.hiddenFooter]}

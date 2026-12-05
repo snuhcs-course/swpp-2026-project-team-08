@@ -16,6 +16,9 @@
 <!-- AI-generated with Claude Sonnet 5.5, 2026-11-18, reviewed by Jaemin Kim -->
 <!-- Changed: 가드레일 판정 모델과 위험 임계값 환경변수 설명 추가 -->
 
+<!-- AI-generated with GPT-6.2-Sol, 2026-12-04, reviewed by Jaemin Kim -->
+<!-- Changed: Browser E2E 실행 조건과 실패 트레이스 안내 -->
+
 # 서버 배포 가이드
 
 서버(`server/`)를 AWS에 배포하는 구조와 설정 방법을 설명합니다. 코드 구조는 [architecture.md](architecture.md), 로컬 실행은 [README](../README.md)를 참고하세요.
@@ -77,6 +80,9 @@ PR을 올리기 전에 각 명령의 실행 위치에서 같은 검사를 수행
 
 Client CI는 `client/` 또는 해당 워크플로 파일이 바뀐 PR에서 실행한다.
 루트·Unit·Integration 클라이언트 테스트와 린트·타입 검사를 수행한다.
+
+Browser E2E는 클라이언트·서버 또는 E2E 워크플로가 바뀐 PR에서 실행한다.
+Chromium과 인메모리 SQLite를 사용하며 실패한 테스트의 트레이스를 7일간 보관한다.
 
 ### 2.2 배포 (main 머지)
 

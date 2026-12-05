@@ -5,6 +5,8 @@
 // Changed: 서버·기기 저장 분리 반영 및 완료 화면 흐름으로 중복 검증 이동
 // AI-generated with GPT-6, 2026-11-23, reviewed by Haechan Jung
 // Changed: 기기 식사 목록 쓰기 실패 후 서버 목록·상세 및 기기 초안 재조회 검증
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 판별 결과의 식사와 저장 후 캐시 갱신 검증
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../helpers/register.cjs');
@@ -93,7 +95,7 @@ test('기기 식사 목록 저장이 실패해도 서버 목록과 상세에 새
   assert.equal(queries.current.draft.data.step, 'foods');
 
   failNextWrite('nurturebites.meals.1.v1');
-  await act(async () => { assert.equal((await save()).id, '10'); });
+  await act(async () => { assert.equal((await save()).meal.id, '10'); });
 
   await waitFor(() => hook.current.list.data.length === 2 && queries.current.detail.isSuccess
     && queries.current.meals.isFetchedAfterMount && queries.current.draft.data.step === 'complete');

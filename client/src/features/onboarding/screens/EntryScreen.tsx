@@ -4,12 +4,15 @@
 // Changed: 불러오기 오류 문구 구분
 // AI-generated with Grok 4.6, 2026-10-15, reviewed by Doyeon Kim
 // Changed: 식사 기록·로그인 기능 추가
+// AI-generated with GPT-6, 2026-12-01, reviewed by Haechan Jung
+// Changed: 온보딩 정보가 없으면 첫 단계·계정 불일치 시 로그인 이동
 
 import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '../../../components/AppButton';
+import { ConnectionErrorView } from '../../../components/ConnectionErrorView';
 import { useAuth } from '../../../providers/AuthProvider';
 import { useProfile } from '../../../providers/ProfileProvider';
 import { colors } from '../../../util/colors';
@@ -43,6 +46,12 @@ export function EntryScreen() {
   if (auth.status === 'loading' || !model.ready) return (
     <SafeAreaView style={styles.root}><ActivityIndicator color={colors.onboardingPrimary} /><Text style={styles.loading}>{s.common.loading}</Text></SafeAreaView>
   );
+  if (!auth.session && auth.loginRequired) return <Redirect href="/login" />;
+  if (profile.status === 'error' && profile.connectionFailed) return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.homeBackground }}>
+      <ConnectionErrorView language={profile.language} onRetry={() => { void profile.retryLoad(); }} />
+    </SafeAreaView>
+  );
   if (profile.status === 'error' || model.loadError) return (
     <SafeAreaView style={styles.root}>
       <View style={styles.body}>
@@ -57,6 +66,7 @@ export function EntryScreen() {
   );
   if (auth.session && profile.profile) return <Redirect href="/home" />;
   if (auth.session && !profile.profile) {
+    if (!model.hasDraft) return <Redirect href={{ pathname: '/onboarding/[step]', params: { step: 'consent' } }} />;
     return (
       <SafeAreaView style={styles.root}>
         <View style={styles.body}>

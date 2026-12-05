@@ -54,6 +54,8 @@
 // Changed: 홈 추천 진입·카드 양면·하단 버튼·저장 목록·재생성 문구
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 재생성 한도·식사 기록 필요 문구 제거, 시도해 볼 음식 라벨
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 공통 실패·확인 버튼·초안 보존·추천 연결 안내
 // AI-generated with Claude Fable 5.2, 2026-12-02, reviewed by Haechan Jung
 // Changed: Sensory Traits 명칭, 식후 리뷰 제목 축약, 식사 기록 검색 예시·결과 필터 문구
 // Changed: 추천 카드 묶음 문구
@@ -62,7 +64,17 @@ import type { Language } from '../types/profile';
 import type { CookingMethod } from '../types/recordValues';
 
 const en = {
+  requestError: {
+    title: 'Request failed',
+    message: 'The request could not be completed. Please try again.',
+  },
+  connectionError: {
+    title: 'Unable to connect',
+    message: 'Please check your network connection.',
+    retrying: 'Retrying…',
+  },
   common: {
+    confirm: 'OK',
     privacyPolicy: 'Privacy Policy',
     openLinkFailed: 'Could not open the link. Please try again.',
     brand: 'NurtureBites',
@@ -143,9 +155,10 @@ const en = {
     loginFailed: 'Email or password is incorrect.',
     emailTaken: 'This email is already registered. Log in instead.',
     signupFailed: 'Could not create this account. Try again.',
-    authNetwork: 'Could not reach the server. Use the same Wi-Fi as this computer and start the API with --host 0.0.0.0.',
+    authNetwork: 'Please check your network connection.',
   },
   mealCheckin: {
+    alreadySaved: 'This meal has already been saved.',
     titles: { details: 'Meal details', photo: 'Before-meal photo', preview: 'Check your photo', method: 'Add food items', analyzing: 'Analyzing photo', 'analysis-error': 'Analysis couldn’t finish', foods: 'Review food items', complete: 'Check-in saved' },
     settingTitle: 'Setting of the meal', date: 'Meal date', month: 'Month', day: 'Day', year: 'Year', selectDate: 'Select date', dateHint: 'Today or earlier (caregiver timezone)', confirmDate: 'Confirm date', mealType: 'Meal type', setting: 'Setting',
     types: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' },
@@ -330,7 +343,17 @@ const en = {
 };
 
 const ko = {
+  requestError: {
+    title: '요청을 처리하지 못했어요',
+    message: '요청에 실패했어요. 다시 시도해주세요.',
+  },
+  connectionError: {
+    title: '연결할 수 없어요',
+    message: '네트워크 연결을 확인해주세요',
+    retrying: '다시 시도 중…',
+  },
   common: {
+    confirm: '확인',
     privacyPolicy: '개인정보처리방침',
     openLinkFailed: '링크를 열지 못했어요. 다시 시도해 주세요.',
     brand: 'NurtureBites',
@@ -416,6 +439,7 @@ const ko = {
     authNetwork: '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   mealCheckin: {
+    alreadySaved: '이미 저장된 식사입니다.',
     titles: { details: '식사 정보', photo: '식전 사진', preview: '사진 확인', method: '식사 기록', analyzing: '사진 분석 중', 'analysis-error': '분석 실패', foods: '음식 확인', complete: '식사 저장 완료' },
     settingTitle: '식사 정보', date: '식사 날짜', month: '월', day: '일', year: '연도', selectDate: '날짜 선택', dateHint: '보호자 시간대 기준 오늘 또는 이전 날짜', confirmDate: '날짜 확인', mealType: '식사 유형', setting: '식사 장소',
     types: { breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식' },
@@ -716,7 +740,7 @@ export const suggestionCopyFor = (language: Language) => suggestionCopy[language
 // Final ABC screens share these labels; persistent values remain language independent.
 const abcCopy = {
   en: {
-    saveCheckinHeader: 'Save check-in', mealSaveFailed: 'We couldn’t save your check-in', reviewSaveFailed: 'We couldn’t save your meal', entriesKept: 'Your entries are still here. Please try again.', saveWait: 'Please wait while we save this meal.', returnEdit: 'Return back to edit', retrySameMeal: 'Retry continues saving this same meal, not a new record. Your foods, confirmations and links are kept.', mealCheckinHeader: 'Meal check-in', reviewSavedHeader: 'Save After-meal Review', reviewSavedTitle: 'This Meal Review saved', addFoodLabel: 'Add Food',
+    saveCheckinHeader: 'Save check-in', mealSaveFailed: 'We couldn’t save your check-in', reviewSaveFailed: 'We couldn’t save your meal', entriesKept: 'Your entries are still here. Please try again.', draftSavedAfterFailure: 'Server save could not be confirmed. Your entries are saved as a draft.', saveWait: 'Please wait while we save this meal.', returnEdit: 'Return back to edit', mealCheckinHeader: 'Meal check-in', reviewSavedHeader: 'Save After-meal Review', reviewSavedTitle: 'This Meal Review saved', addFoodLabel: 'Add Food',
     ready: 'You’re ready to begin', readyFor: (name: string) => `Learn what food ${name} can explore`, next: 'Go to home', acceptance: 'Acceptance',
     acceptanceOptions: ['Unfamiliar', 'Often\nRejected', 'Often\nAccepted', 'Always Accepted'] as const,
     acceptanceUnset: 'Not entered',
@@ -727,6 +751,7 @@ const abcCopy = {
     selectFood: 'Which food does this apply to?', link: 'Link suggestion', linked: 'Linked · pending after-meal review',
     linkHint: 'Choose a suggestion, then select its actual served target. Nothing is added to the food list. The suggestion stays untried until a saved after-meal review confirms use.',
     noSuggestions: 'No saved suggestions available.', suggestionsFailed: 'Could not load saved suggestions.',
+    suggestionsConnectionFailed: 'Could not load saved suggestions. Please check your network connection.',
     replaceTitle: 'Replace this photo?', replaceBody: 'Choosing a valid replacement photo will clear your food list, food details, and suggestion links. Your meal date, type, and setting will stay.', replaceHint: 'Cancel or an invalid image keeps everything.',
     savingMeal: 'Saving check-in…', savingReview: 'Saving this review…', draftKept: 'Your draft stays until saving is confirmed.',
     checkInStep: 'Check-in', afterMealStep: 'After-meal review', stepSaved: 'Saved', stepAwaiting: 'Awaiting',
@@ -740,7 +765,7 @@ const abcCopy = {
   },
   ko: {
     linkStep: (step: number) => `2단계 중 ${step}단계`, savedEarlier: '이전에 저장함', selectedSuggestion: '선택한 추천', foodList: '음식 목록', selectMealFood: '추천을 적용한 음식을 선택해 주세요.',
-    saveCheckinHeader: '식사 기록 저장', mealSaveFailed: '식사 기록을 저장하지 못했어요', reviewSaveFailed: '식후 기록을 저장하지 못했어요', entriesKept: '입력한 내용을 확인하고 다시 시도해 주세요.', saveWait: '이 식사를 저장하는 동안 잠시 기다려 주세요.', returnEdit: '편집 화면으로 돌아가기', retrySameMeal: '다시 시도하면 같은 식사를 저장해요. 입력한 음식과 결과, 연결한 추천은 유지돼요.', mealCheckinHeader: '식사 기록', reviewSavedHeader: '식후 기록 저장', reviewSavedTitle: '식후 기록을 저장했어요', addFoodLabel: '음식 추가',
+    saveCheckinHeader: '식사 기록 저장', mealSaveFailed: '식사 기록을 저장하지 못했어요', reviewSaveFailed: '식후 기록을 저장하지 못했어요', entriesKept: '입력한 내용을 확인하고 다시 시도해 주세요.', draftSavedAfterFailure: '서버 저장을 확인하지 못했습니다. 입력한 내용은 초안으로 보관했습니다.', saveWait: '이 식사를 저장하는 동안 잠시 기다려 주세요.', returnEdit: '편집 화면으로 돌아가기', mealCheckinHeader: '식사 기록', reviewSavedHeader: '식후 기록 저장', reviewSavedTitle: '식후 기록을 저장했어요', addFoodLabel: '음식 추가',
     ready: '시작할 준비가 되었어요', readyFor: (_name: string) => '아이의 식사를 기록하고 새로운 음식을 살펴보세요', next: '홈으로 이동', acceptance: '평소에 얼마나 잘 먹나요?',
     acceptanceHint: '아이가 평소 이 음식을 얼마나 편하게 받아들이는지 선택해 주세요.',
     acceptanceOptions: ['낯선 음식', '자주\n거부해요', '자주\n먹어요', '항상 먹어요'] as const,
@@ -752,6 +777,7 @@ const abcCopy = {
     selectFood: '어느 음식에 적용하나요?', link: '추천 연결', linked: '연결됨 · 식후 기록 전',
     linkHint: '추천을 고른 뒤 실제 제공한 음식을 선택해 주세요. 음식은 직접 추가해야 해요. 식후 기록을 저장하면 추천 사용 여부를 확인해요.',
     noSuggestions: '연결할 수 있는 추천이 없어요.', suggestionsFailed: '저장한 추천을 불러오지 못했어요.',
+    suggestionsConnectionFailed: '저장 추천 목록을 불러오려면 네트워크 연결을 확인해 주세요.',
     replaceTitle: '사진을 교체할까요?', replaceBody: '새 사진으로 교체하면 입력한 음식과 음식 상세, 연결한 추천이 삭제돼요. 식사 날짜와 유형, 장소는 유지돼요.', replaceHint: '취소하거나 사용할 수 없는 사진을 고르면 기존 사진과 입력을 모두 유지해요.',
     savingMeal: '식사를 저장하고 있어요…', savingReview: '식후 기록을 저장하고 있어요…', draftKept: '저장을 마칠 때까지 초안을 유지해요.',
     checkInStep: '식사 기록', afterMealStep: '식후 기록', stepSaved: '저장됨', stepAwaiting: '대기',

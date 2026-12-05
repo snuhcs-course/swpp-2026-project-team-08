@@ -10,17 +10,20 @@
 // Changed: 홈 추천에 필요한 식사 기록 확인 및 저장 추천 음식명 표시
 // AI-generated with Claude Opus 5.5, 2026-11-28, reviewed by Jaemin Kim
 // Changed: 저장 추천을 음식 이름·이유로 표시하고 식사 기록 확인 제거
+// AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
+// Changed: 홈 자동 조회와 사용자 재시도의 실패 안내 구분
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSavedSuggestionsForCheckin } from '../../../data/queries/checkinReferenceQueries';
 import { useMealList } from '../../../data/queries/mealLogQueries';
 import { useMealDraft } from '../../../data/queries/mealQueries';
 import { toLegacyMeal } from '../../../data/dto/mealLegacyDto';
+import { notifyFirstRequestFailure } from '../../../data/network/apiClient';
 import type { ChildProfile } from '../../../types/profile';
 
 export function useHome(profile: ChildProfile) {
-  const meals = useMealList(profile.id, null);
-  const saved = useSavedSuggestionsForCheckin(profile.id);
+  const meals = useMealList(profile.id, null, { notifyFailure: false });
+  const saved = useSavedSuggestionsForCheckin(profile.id, { notifyFailure: false });
   const draft = useMealDraft(profile.id);
   const details = meals.data ?? [];
   const [now, setNow] = useState(() => new Date());
@@ -30,6 +33,10 @@ export function useHome(profile: ChildProfile) {
   const refresh = useCallback(() => Promise.all([
     refetchMeals(), refetchSaved(), refetchDraft(),
   ]), [refetchMeals, refetchSaved, refetchDraft]);
+  const refreshByUser = useCallback(async () => {
+    const [mealResult, savedResult] = await refresh();
+    notifyFirstRequestFailure([mealResult.error, savedResult.error]);
+  }, [refresh]);
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
@@ -54,5 +61,6 @@ export function useHome(profile: ChildProfile) {
     error: meals.isError || saved.isError,
     refreshing: meals.isFetching || saved.isFetching,
     refresh,
+    refreshByUser,
   };
 }

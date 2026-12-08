@@ -4,6 +4,8 @@
 // Changed: 요청 실패 원인 분류 검사
 // AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 // Changed: 연결 실패·쓸 수 없는 성공 응답 분류 검사
+// AI-generated with Claude Fable 5.2, 2026-12-08, reviewed by Luna Kim
+// Changed: 요청 경로 이름 규칙 검사
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +13,7 @@ require('../../helpers/register.cjs');
 
 const {
   elapsedSeconds, foodDetailFlags, hasIngredientResults, hoursSince, reviewTelemetrySummary,
-  requestFailureDetails, telemetryScreenName,
+  apiEndpointName, requestFailureDetails, telemetryScreenName,
 } = require('../../../src/rules/telemetry.ts');
 
 const food = (patch = {}) => ({
@@ -167,4 +169,24 @@ for (const { title, input, expected } of failureCases) {
 test('실패 원인에는 오류 메시지 글이 들어가지 않는다', () => {
   const details = requestFailureDetails(new Error('private text from a response'));
   assert.equal(JSON.stringify(details).includes('private'), false);
+});
+
+const endpointCases = [
+  { title: '고정 경로는 그대로 둔다', path: '/api/v1/meals', expected: '/api/v1/meals' },
+  { title: '숫자 ID는 :id로 바꾼다', path: '/api/v1/meals/128', expected: '/api/v1/meals/:id' },
+  { title: 'UUID는 :id로 바꾼다',
+    path: '/api/v1/suggestions/3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f/decision',
+    expected: '/api/v1/suggestions/:id/decision' },
+  { title: '하이픈이 있는 고정 이름은 그대로 둔다', path: '/api/v1/auth/email-change/confirm',
+    expected: '/api/v1/auth/email-change/confirm' },
+  { title: '쿼리 문자열은 뺀다', path: '/api/v1/meals?search=carrot&date=2026-12-01',
+    expected: '/api/v1/meals' },
+  { title: '인코딩된 값은 :id로 바꾼다', path: '/api/v1/meals/a%20b', expected: '/api/v1/meals/:id' },
+];
+for (const { title, path, expected } of endpointCases) {
+  test(title, () => assert.equal(apiEndpointName(path), expected));
+}
+
+test('요청 경로 이름은 100자를 넘지 않는다', () => {
+  assert.equal(apiEndpointName(`/api/${'segment/'.repeat(40)}`).length, 100);
 });

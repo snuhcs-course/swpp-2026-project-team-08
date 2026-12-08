@@ -2,9 +2,13 @@
 // Changed: 식사 기록·로그인 기능 추가
 // AI-generated with GPT-6, 2026-12-02, reviewed by Haechan Jung
 // Changed: 안내·재시도의 공통 오류 판별과 첫 실패 안내·자동 요청 안내 제외
+// AI-generated with Claude Fable 5.2, 2026-12-08, reviewed by Luna Kim
+// Changed: 서버 요청 응답 시간 Telemetry 기록
 
 import Constants from 'expo-constants';
+import { apiEndpointName, requestFailureDetails } from '../../rules/telemetry';
 import { notifyRequestFailure, type RequestFailureKind } from '../../util/requestFailureNotice';
+import { logTelemetryEvent } from '../device/telemetry';
 import { readSession, saveSession, type AuthSession } from '../storage/authStorage';
 
 export class ApiError extends Error {
@@ -143,12 +147,30 @@ export function notifyFirstRequestFailure(errors: readonly unknown[]): void {
   }
 }
 
+/** Reports how long a finished request took. A cancelled request has no response time. */
+function trackApiResponse(path: string, init: RequestInit, startedAt: number, error?: unknown) {
+  if (error !== undefined && (init.signal?.aborted || isAbort(error))) return;
+  const failure = error === undefined ? undefined : requestFailureDetails(error);
+  logTelemetryEvent('api_response', {
+    endpoint: apiEndpointName(path),
+    method: (init.method ?? 'GET').toUpperCase(),
+    duration_ms: Date.now() - startedAt,
+    ok: failure ? 0 : 1,
+    reason: failure?.reason,
+    status: failure?.status,
+  });
+}
+
 export async function apiRequest<T>(
   path: string, init: RequestInit = {}, { notifyFailure = true }: RequestFailureOptions = {},
 ): Promise<T> {
+  const startedAt = Date.now();
   try {
-    return await performApiRequest<T>(path, init);
+    const result = await performApiRequest<T>(path, init);
+    trackApiResponse(path, init, startedAt);
+    return result;
   } catch (error) {
+    trackApiResponse(path, init, startedAt, error);
     if (notifyFailure && !init.signal?.aborted && !isAbort(error)) {
       notifyRequestFailureFor(error);
     }

@@ -38,6 +38,7 @@
 | `review_save_fail` | 식후 리뷰 저장에 실패했을 때 | 없음 |
 | `suggestion_request` | 추천 화면이 추천 세 장 묶음을 요청하거나 카드 한 장을 다시 생성할 때 | `source`(`recommendation`·`regenerate`) |
 | `suggestion_show` | 추천 카드가 스택 맨 위에 처음 올라올 때, 카드마다 한 번 | `suggestion_id`, `wait_ms`(그 카드를 만든 생성 요청에 걸린 시간) |
+| `api_response` | 서버 요청이 응답을 받았거나 실패했을 때 (취소한 요청 제외) | `endpoint`, `method`, `duration_ms`, `ok`, `reason`, `status` |
 | `suggestion_fail` | 추천 생성 또는 재생성에 실패했을 때 | `error_type`(`generation`·`regeneration`), `wait_ms`, `reason`, `status`, `error_code` |
 | `suggestion_save` | 추천을 저장했을 때 | `suggestion_id`, `action`(`use_now`·`save`) |
 | `suggestion_dismiss` | 거절 사유를 고르고 추천을 거절했을 때 | `suggestion_id`, `reasons`, `reason_count` |
@@ -54,6 +55,9 @@
 - `duration_sec`은 화면을 연 시점부터 저장까지의 시간이다. 초안을 이어서 작성하면 이어서 연 시점부터 잰다.
 - `hours_since_checkin`은 식사 기록을 저장한 시점부터 리뷰를 연 시점까지의 시간이며 소수 첫째 자리까지다.
 - `has_ingredient_results`는 음식 전체가 아니라 재료 단위로 결과를 고른 음식이 하나라도 있으면 1이다.
+- `endpoint`는 요청 경로에서 쿼리 문자열을 빼고 ID 자리를 `:id`로 바꾼 이름이다. 예: `/api/v1/meals/:id`.
+- `duration_ms`는 요청을 보낸 시점부터 응답을 다 받은 시점까지의 시간이며, 토큰 재발급 뒤 다시 보낸 시간도 포함한다.
+  응답 시간 목표(500 ms)는 AI 생성을 기다리는 `POST /api/v1/suggestions`·`/api/v1/suggestions/batch`를 뺀 요청에 적용한다.
 - `action`은 바로 사용으로 저장했으면 `use_now`, 나중을 위해 저장했으면 `save`다.
 - 초안 삭제를 되돌려도 `checkin_discard`는 취소하지 않는다.
 - `entry`는 바로 사용·시도 기록으로 연 식사 기록이면 `try`, 음식 편집에서 연결했으면 `linked`다.

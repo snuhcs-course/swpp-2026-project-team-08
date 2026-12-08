@@ -2,6 +2,8 @@
 // Changed: Telemetry 이벤트 이름과 매개변수 타입 정의
 // AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
 // Changed: 추천 생성 실패 원인 매개변수 추가
+// AI-generated with Claude Fable 5.2, 2026-12-08, reviewed by Luna Kim
+// Changed: 서버 요청 응답 시간 이벤트 추가
 
 /** 1 = yes, 0 = no. Analytics accepts only strings and numbers. */
 export type TelemetryFlag = 0 | 1;
@@ -75,6 +77,18 @@ export type TelemetryEventParams = {
     is_edit: TelemetryFlag;
   };
   review_save_fail: Record<string, never>;
+  /**
+   * One finished server request. `endpoint` is the path with IDs replaced by `:id`;
+   * `duration_ms` runs from sending the request to having its response.
+   */
+  api_response: {
+    endpoint: string;
+    method: string;
+    duration_ms: number;
+    ok: TelemetryFlag;
+    reason?: TelemetryFailureReason;
+    status?: number;
+  };
   suggestion_request: { source: 'recommendation' | 'regenerate' };
   suggestion_show: { suggestion_id: string; wait_ms?: number };
   suggestion_fail: {

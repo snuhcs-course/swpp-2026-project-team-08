@@ -2,6 +2,8 @@
 // Changed: Telemetry 매개변수를 계산하는 순수 규칙
 // AI-generated with Claude Fable 5.2, 2026-12-01, reviewed by Luna Kim
 // Changed: 요청 실패 원인을 분류하는 규칙 추가
+// AI-generated with Claude Fable 5.2, 2026-12-08, reviewed by Luna Kim
+// Changed: 응답 시간 이벤트에 쓰는 요청 경로 이름 규칙 추가
 // AI-generated with Claude Opus 5.5, 2026-12-04, reviewed by Haechan Jung
 // Changed: 연결 실패를 network로, 쓸 수 없는 성공 응답을 bad_response로 분류
 
@@ -69,6 +71,18 @@ export function hasIngredientResults(outcomes: readonly FoodOutcome[]): Telemetr
 }
 
 const serverCode = /^[A-Z0-9_]{1,40}$/;
+const fixedPathPart = /^(?:[a-z][a-z-]*|v\d+)$/;
+
+/**
+ * Names a request path for reporting. The query string is dropped and every part
+ * that is not a fixed word, such as a meal or suggestion ID, becomes `:id`.
+ */
+export function apiEndpointName(path: string): string {
+  const parts = path.split(/[?#]/)[0].split('/').filter(Boolean);
+  const name = `/${parts.map((part) => (fixedPathPart.test(part) ? part : ':id')).join('/')}`;
+  return name.slice(0, 100);
+}
+
 const isSuccessStatus = (status: number) => status >= 200 && status < 300;
 
 /**
